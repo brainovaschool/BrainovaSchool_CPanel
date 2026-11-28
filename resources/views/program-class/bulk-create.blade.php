@@ -18,6 +18,17 @@
             </div>
         </div>
 
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                <strong>Please fix the following before importing:</strong>
+                <ul class="mb-0">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="card ot-card mb-3">
             <div class="card-body">
                 <h5 class="mb-2">How this works</h5>
@@ -41,7 +52,11 @@
                     @csrf
                     <div class="mb-3">
                         <label class="form-label">Zip file</label>
-                        <input type="file" name="zip_file" accept=".zip" class="form-control ot-input" required>
+                        <div class="ot_fileUploader left-side mb-1">
+                            <input class="form-control ot-input" type="text" value="" placeholder="No file chosen" readonly>
+                            <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-lg ot-btn-primary">Browse</span></button>
+                            <input type="file" class="d-none" name="zip_file" accept=".zip">
+                        </div>
                     </div>
                     <button type="submit" class="btn ot-btn-primary">Import lessons</button>
                     <a href="{{ route('program-class.create', $data['program']->id) }}" class="btn btn-outline-secondary">Cancel</a>
@@ -51,3 +66,27 @@
 
     </div>
 @endsection
+
+@push('script')
+<script>
+(function () {
+    // Same "Browse" file-picker convention as the single-lesson form
+    // (program-class._form) - the theme's own main.js hides every
+    // input[type=file] on the page, so the visible placeholder + Browse
+    // button pair is what the user actually sees and clicks.
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.ot-browse-btn');
+        if (!btn) return;
+        var input = btn.closest('.ot_fileUploader')?.querySelector('input[type="file"]');
+        if (input) input.click();
+    });
+    document.addEventListener('change', function (e) {
+        if (!e.target.matches('.ot_fileUploader input[type="file"]')) return;
+        var placeholder = e.target.closest('.ot_fileUploader')?.querySelector('input[type="text"]');
+        if (placeholder && e.target.files && e.target.files[0]) {
+            placeholder.value = e.target.files[0].name;
+        }
+    });
+})();
+</script>
+@endpush
