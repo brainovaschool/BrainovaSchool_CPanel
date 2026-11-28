@@ -70,6 +70,244 @@ class ProgramClassRepository
         }
     }
 
+    /** Imports a whole course's lessons (+ materials) from one zip, instead
+     *  of the single-lesson form repeated by hand. Expected shape, found
+     *  anywhere at the zip's top level or one folder deep (tolerates the
+     *  common "zipped the containing folder, not its contents" mistake):
+     *    lessons.csv    - one row per lesson: serial, title, date
+     *                     (optional), description (optional), video_url
+     *                     (optional). serial doubles as the lesson order
+     *                     and the join key materials.csv uses.
+     *    materials.csv  - optional, one row per material: serial (which
+     *                     lesson), label, file (either a filename found
+     *                     under files/, or a plain http(s) link - same
+     *                     "upload a file, or paste a link instead" choice
+     *                     the single-lesson form offers).
+     *    files/         - the actual documents materials.csv's file
+     *                     column points to (also accepts a folder named
+     *                     "materials" instead of "files").
+     *  A row missing something it needs is skipped with a warning rather
+     *  than failing the whole import - the lessons.csv file itself missing
+     *  or empty is the only thing that aborts everything. */
+    public function bulkStore($zipFile, int $programId, ?int $staffId): array
+    {
+        $tmpDir = storage_path('app/tmp/program-class-bulk-' . uniqid());
+        if (!is_dir($tmpDir) && !mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
+            return $this->responseWithError("Could not create a temporary folder to unzip into.", []);
+        }
+
+        try {
+            $zip = new \ZipArchive();
+            if ($zip->open($zipFile->getRealPath()) !== true) {
+                return $this->responseWithError('That file could not be opened as a zip.', []);
+            }
+            $zip->extractTo($tmpDir);
+            $zip->close();
+
+            $root = $this->resolveBulkRoot($tmpDir);
+
+            $lessonsCsvPath = $this->findEntryCaseInsensitive($root, 'lessons.csv', isDir: false);
+            if (!$lessonsCsvPath) {
+                return $this->responseWithError("No lessons.csv found in that zip (looked at its top level and one folder deep).", []);
+            }
+
+            $lessonRows = $this->readCsvAssoc($lessonsCsvPath);
+            if (!$lessonRows) {
+                return $this->responseWithError('lessons.csv has no rows.', []);
+            }
+
+            $materialsCsvPath = $this->findEntryCaseInsensitive($root, 'materials.csv', isDir: false);
+            $materialRows     = $materialsCsvPath ? $this->readCsvAssoc($materialsCsvPath) : [];
+
+            $filesDir = $this->findEntryCaseInsensitive($root, 'files', isDir: true)
+                ?? $this->findEntryCaseInsensitive($root, 'materials', isDir: true);
+
+            $materialsBySerial = [];
+            foreach ($materialRows as $m) {
+                $serial = trim((string) ($m['serial'] ?? ''));
+                if ($serial === '') {
+                    continue;
+                }
+                $materialsBySerial[$serial][] = $m;
+            }
+
+            $warnings         = [];
+            $createdLessons   = 0;
+            $createdMaterials = 0;
+
+            DB::beginTransaction();
+            try {
+                foreach ($lessonRows as $i => $row) {
+                    $title  = trim((string) ($row['title'] ?? ''));
+                    $serial = trim((string) ($row['serial'] ?? ''));
+
+                    if ($title === '') {
+                        $warnings[] = 'Row ' . ($i + 2) . ' in lessons.csv has no title - skipped.';
+                        continue;
+                    }
+
+                    $class              = new ProgramClass();
+                    $class->program_id  = $programId;
+                    $class->title       = $title;
+                    $class->description = ($row['description'] ?? '') !== '' ? $row['description'] : null;
+                    $class->video_url   = ($row['video_url'] ?? '') !== '' ? $row['video_url'] : null;
+                    $class->class_date  = ($row['date'] ?? '') !== '' ? $row['date'] : null;
+                    $class->sort_order  = $serial !== '' ? (int) $serial : $i;
+                    $class->created_by  = $staffId;
+                    $class->save();
+                    $createdLessons++;
+
+                    foreach (($materialsBySerial[$serial] ?? []) as $mi => $mat) {
+                        $label   = trim((string) ($mat['label'] ?? '')) ?: 'Material';
+                        $fileRef = trim((string) ($mat['file'] ?? ''));
+
+                        if ($fileRef === '') {
+                            $warnings[] = "Lesson \"{$title}\": a materials.csv row has no file or link - skipped.";
+                            continue;
+                        }
+
+                        $storageKey = null;
+                        $originalFilename = null;
+                        $url = null;
+
+                        if (preg_match('#^https?://#i', $fileRef)) {
+                            $url = $fileRef;
+                        } else {
+                            $realPath = $filesDir ? $this->findEntryCaseInsensitive($filesDir, $fileRef, isDir: false) : null;
+                            if (!$realPath) {
+                                $warnings[] = "Lesson \"{$title}\": file \"{$fileRef}\" was not found in the zip's files folder - skipped.";
+                                continue;
+                            }
+                            $uploadedFile = new \Illuminate\Http\UploadedFile($realPath, basename($fileRef), null, null, true);
+                            $uploaded = $this->storage->upload($uploadedFile, 'program-class-materials');
+                            if (!$uploaded['ok']) {
+                                $warnings[] = "Lesson \"{$title}\", material \"{$label}\": " . $uploaded['message'];
+                                continue;
+                            }
+                            $storageKey       = $uploaded['storage_key'];
+                            $originalFilename = $uploaded['original_filename'];
+                        }
+
+                        ProgramClassMaterial::create([
+                            'program_class_id'  => $class->id,
+                            'label'             => $label,
+                            'url'               => $storageKey ? null : $url,
+                            'storage_key'       => $storageKey,
+                            'original_filename' => $originalFilename,
+                            'sort_order'        => $mi,
+                        ]);
+                        $createdMaterials++;
+                    }
+                }
+
+                DB::commit();
+            } catch (\Throwable $th) {
+                DB::rollBack();
+                throw $th;
+            }
+
+            if ($createdLessons === 0) {
+                return $this->responseWithError('No lessons could be imported - every row in lessons.csv was missing a title.', []);
+            }
+
+            $message = "Imported {$createdLessons} lesson" . ($createdLessons === 1 ? '' : 's')
+                . " and {$createdMaterials} material" . ($createdMaterials === 1 ? '' : 's') . '.';
+            if ($warnings) {
+                $message .= ' Some rows were skipped - ' . implode(' ', $warnings);
+            }
+
+            return $this->responseWithSuccess($message, ['created' => $createdLessons, 'materials' => $createdMaterials]);
+        } catch (\Throwable $th) {
+            \Log::error('ProgramClass Bulk Import Error: ' . $th->getMessage());
+            return $this->responseWithError('Something went wrong reading that zip: ' . $th->getMessage(), []);
+        } finally {
+            $this->deleteDirectoryRecursively($tmpDir);
+        }
+    }
+
+    /** Tolerates the common "zipped the folder itself, not its contents"
+     *  mistake - if lessons.csv isn't at the top, looks one level down. */
+    private function resolveBulkRoot(string $tmpDir): string
+    {
+        if ($this->findEntryCaseInsensitive($tmpDir, 'lessons.csv', isDir: false)) {
+            return $tmpDir;
+        }
+        foreach (scandir($tmpDir) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $sub = $tmpDir . '/' . $entry;
+            if (is_dir($sub) && $this->findEntryCaseInsensitive($sub, 'lessons.csv', isDir: false)) {
+                return $sub;
+            }
+        }
+        return $tmpDir;
+    }
+
+    private function findEntryCaseInsensitive(?string $dir, string $name, bool $isDir): ?string
+    {
+        if ($dir === null || !is_dir($dir)) {
+            return null;
+        }
+        foreach (scandir($dir) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $path = $dir . '/' . $entry;
+            if (strtolower($entry) === strtolower($name) && ($isDir ? is_dir($path) : is_file($path))) {
+                return $path;
+            }
+        }
+        return null;
+    }
+
+    /** Reads a CSV into an array of associative rows keyed by its header
+     *  row (lower-cased, trimmed) - so column order in the source file
+     *  doesn't matter, only the column names do. */
+    private function readCsvAssoc(string $path): array
+    {
+        $handle = fopen($path, 'r');
+        if (!$handle) {
+            return [];
+        }
+
+        $header = fgetcsv($handle);
+        if (!$header) {
+            fclose($handle);
+            return [];
+        }
+        $header = array_map(fn ($h) => strtolower(trim((string) $h)), $header);
+
+        $rows = [];
+        while (($row = fgetcsv($handle)) !== false) {
+            if (count($row) === 1 && trim((string) $row[0]) === '') {
+                continue;
+            }
+            $assoc = [];
+            foreach ($header as $i => $key) {
+                $assoc[$key] = isset($row[$i]) ? trim((string) $row[$i]) : '';
+            }
+            $rows[] = $assoc;
+        }
+        fclose($handle);
+        return $rows;
+    }
+
+    private function deleteDirectoryRecursively(string $dir): void
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+        foreach (scandir($dir) ?: [] as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+            $path = $dir . '/' . $item;
+            is_dir($path) ? $this->deleteDirectoryRecursively($path) : @unlink($path);
+        }
+        @rmdir($dir);
+    }
+
     public function update($request, int $id): array
     {
         try {

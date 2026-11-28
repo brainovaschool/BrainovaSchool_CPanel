@@ -99,6 +99,51 @@ class ProgramClassController extends Controller
         return back()->withInput()->with('danger', $result['message']);
     }
 
+    /** Bulk-import a whole course's lessons (+ their materials) from one
+     *  zip, instead of filling the single-lesson form over and over - see
+     *  ProgramClassRepository::bulkStore() for the exact zip format. */
+    public function bulkCreate($programId)
+    {
+        $program = Program::find($programId);
+        if (!$program) {
+            return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
+        }
+        $this->authorizeProgram($program);
+        $data['program'] = $program;
+        $data['title']   = 'Bulk Import Lessons — ' . $program->title;
+        return view('program-class.bulk-create', compact('data'));
+    }
+
+    public function bulkStore(Request $request, $programId)
+    {
+        $program = Program::find($programId);
+        if (!$program) {
+            return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
+        }
+        $this->authorizeProgram($program);
+
+        $request->validate([
+            'zip_file' => 'required|file|mimes:zip|max:102400',
+        ]);
+
+        $staffId = $this->teacherStaffId() ?? Auth::user()->staff?->id;
+        $result  = $this->repo->bulkStore($request->file('zip_file'), (int) $programId, $staffId !== null ? (int) $staffId : null);
+
+        if ($result['status']) {
+            return $this->redirectToCourseDetails($program)->with('success', $result['message']);
+        }
+        return back()->with('danger', $result['message']);
+    }
+
+    public function downloadBulkSample()
+    {
+        $path = public_path('samples/program-class-bulk-sample.zip');
+        if (file_exists($path)) {
+            return response()->download($path, 'program-class-bulk-sample.zip');
+        }
+        return redirect()->back()->with('danger', 'Sample file not found.');
+    }
+
     public function edit($id)
     {
         $data['item'] = $this->repo->show($id);

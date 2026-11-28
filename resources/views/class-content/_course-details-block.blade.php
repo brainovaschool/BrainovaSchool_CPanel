@@ -168,6 +168,7 @@
                 <div class="d-flex align-items-center gap-3">
                     @if ($cd_can_manage)
                         <a class="cc-cd-manage-link" href="{{ route('program-class.create', $cd_selected->id) }}"><i class="fa-solid fa-plus"></i> Add a lesson</a>
+                        <a class="cc-cd-manage-link" href="{{ route('program-class.bulk-create', $cd_selected->id) }}"><i class="fa-solid fa-file-zipper"></i> Bulk import</a>
                     @endif
                     @if ($cd_is_admin)
                         <a class="cc-cd-manage-link" href="{{ route('program.edit', $cd_selected->id) }}">Manage in Website Setup <i class="fa-solid fa-arrow-right"></i></a>

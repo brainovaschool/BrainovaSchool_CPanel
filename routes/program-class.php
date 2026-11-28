@@ -54,6 +54,13 @@ Route::middleware(saasMiddleware())->group(function () {
                 Route::controller(ProgramClassController::class)->prefix('program-class')->name('program-class.')->group(function () {
                     Route::get('/{programId}/create',    'create')->name('create');
                     Route::post('/{programId}/store',     'store')->name('store')->middleware('DemoCheck');
+                    // Bulk-import a whole course's lessons (+ their materials)
+                    // from one zip in a single go - see ProgramClassRepository::
+                    // bulkStore() for the lessons.csv/materials.csv/files
+                    // format this expects.
+                    Route::get('/{programId}/bulk-create', 'bulkCreate')->name('bulk-create');
+                    Route::post('/{programId}/bulk-store',  'bulkStore')->name('bulk-store')->middleware('DemoCheck');
+                    Route::get('/bulk-sample-zip',           'downloadBulkSample')->name('bulk-sample-zip');
                     Route::get('/edit/{id}',               'edit')->name('edit');
                     Route::put('/update/{id}',              'update')->name('update')->middleware('DemoCheck');
                     Route::delete('/delete/{id}',           'delete')->name('delete')->middleware('DemoCheck');
