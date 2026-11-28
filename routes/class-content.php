@@ -25,6 +25,11 @@ Route::middleware(saasMiddleware())->group(function () {
 
             Route::group(['middleware' => ['auth.routes', 'AdminPanel']], function () {
 
+                // Course Details' "Preview" button calls this via fetch() -
+                // see ClassContentMaterialController::previewUrl().
+                Route::get('/class-content/materials/{material}/preview-url', [ClassContentMaterialController::class, 'previewUrl'])
+                    ->name('class-content-material.preview-url');
+
                 Route::controller(ClassContentModuleController::class)->prefix('class-content')->name('class-content-module.')->group(function () {
                     Route::get('/',               'index')->name('index')->middleware('PermissionCheck:class_content_read');
                     Route::get('/create',         'create')->name('create')->middleware('PermissionCheck:class_content_create');

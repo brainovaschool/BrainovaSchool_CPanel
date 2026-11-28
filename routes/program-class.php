@@ -84,6 +84,11 @@ Route::middleware(saasMiddleware())->group(function () {
 
                 Route::get('/program-class-grading', [ProgramClassGradingController::class, 'index'])->name('program-class-grading.index');
 
+                // Course Details' "Preview" button calls this via fetch() -
+                // see ProgramClassMaterialController::previewUrl().
+                Route::get('/program-class/materials/{material}/preview-url', [ProgramClassMaterialController::class, 'previewUrl'])
+                    ->name('program-class-material.preview-url');
+
                 Route::controller(ProgramClassCoordinatorController::class)->prefix('program-class-coordinator')->name('program-class-coordinator.')->group(function () {
                     Route::get('/',             'index')->name('index')->middleware('PermissionCheck:class_content_coordinator_review');
                     Route::get('/show/{id}',    'show')->name('show')->middleware('PermissionCheck:class_content_coordinator_review');

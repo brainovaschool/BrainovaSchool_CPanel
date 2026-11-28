@@ -69,6 +69,88 @@
     @endpush
 @endonce
 
+{{-- "Preview" button next to each resource's Download link - fetches
+     {program-class,class-content}-material.preview-url (see
+     FilePreviewService) and renders a PDF/image inline, or embeds Office
+     files via Microsoft's free Office Online Viewer, in a panel under the
+     row. Delegated once for the whole page, same reasoning as the chip
+     click handler above. --}}
+@once
+    @push('script')
+    <script>
+    (function () {
+        function clearPanel(panel) {
+            while (panel.firstChild) { panel.removeChild(panel.firstChild); }
+        }
+
+        function showMessage(panel, text) {
+            clearPanel(panel);
+            var p = document.createElement('p');
+            p.className = 'cc-cd-preview-msg';
+            p.textContent = text;
+            panel.appendChild(p);
+        }
+
+        function closePreview(btn) {
+            btn.setAttribute('aria-expanded', 'false');
+            btn.textContent = 'Preview';
+            var li = btn.closest('.cc-cd-res-item');
+            var panel = li ? li.querySelector('.cc-cd-preview-panel') : null;
+            if (panel) { panel.hidden = true; clearPanel(panel); }
+        }
+
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('.cc-cd-preview-btn');
+            if (!btn) { return; }
+            e.preventDefault();
+
+            var li = btn.closest('.cc-cd-res-item');
+            var panel = li ? li.querySelector('.cc-cd-preview-panel') : null;
+            if (!panel) { return; }
+
+            if (btn.getAttribute('aria-expanded') === 'true') {
+                closePreview(btn);
+                return;
+            }
+
+            // Only one preview open at a time.
+            document.querySelectorAll('.cc-cd-preview-btn[aria-expanded="true"]').forEach(closePreview);
+
+            btn.setAttribute('aria-expanded', 'true');
+            btn.textContent = 'Hide preview';
+            panel.hidden = false;
+            showMessage(panel, 'Loading preview…');
+            panel.querySelector('.cc-cd-preview-msg').className = 'cc-cd-preview-loading';
+
+            fetch(btn.getAttribute('data-preview-url'), { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.type === 'pdf' || data.type === 'office') {
+                        clearPanel(panel);
+                        var frame = document.createElement('iframe');
+                        frame.src = data.url;
+                        panel.appendChild(frame);
+                    } else if (data.type === 'image') {
+                        clearPanel(panel);
+                        var img = document.createElement('img');
+                        img.src = data.url;
+                        img.alt = '';
+                        panel.appendChild(img);
+                    } else if (data.type === 'denied') {
+                        showMessage(panel, "Your role doesn't have access to preview this file.");
+                    } else {
+                        showMessage(panel, "This file type can't be previewed here — use Download instead.");
+                    }
+                })
+                .catch(function () {
+                    showMessage(panel, "Couldn't load the preview. Try Download instead.");
+                });
+        });
+    })();
+    </script>
+    @endpush
+@endonce
+
 @php
     // The 4 parent Overview controllers put everything into $data (e.g.
     // $data['courseOptions']) rather than passing bare variables, and
@@ -329,9 +411,12 @@
                                 <div class="cc-cd-sub-body">
                                     <ul class="cc-cd-res-list">
                                         @foreach ($pc->materials as $m)
-                                            <li>
+                                            <li class="cc-cd-res-item">
                                                 <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
-                                                <a href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">{{ $m->label }}</a>
+                                                <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                                <button type="button" class="cc-cd-preview-btn" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">Preview</button>
+                                                <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                                <div class="cc-cd-preview-panel" hidden></div>
                                             </li>
                                         @endforeach
                                     </ul>
@@ -513,9 +598,12 @@
                                         <div class="cc-cd-sub-body">
                                             <ul class="cc-cd-res-list">
                                                 @foreach ($lesson->materials as $m)
-                                                    <li>
+                                                    <li class="cc-cd-res-item">
                                                         <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
-                                                        <a href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">{{ $m->label }}</a>
+                                                        <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                                        <button type="button" class="cc-cd-preview-btn" data-preview-url="{{ route('class-content-material.preview-url', $m->id) }}">Preview</button>
+                                                        <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                                        <div class="cc-cd-preview-panel" hidden></div>
                                                     </li>
                                                 @endforeach
                                             </ul>
@@ -812,6 +900,31 @@
         .cc-cd-res-list li { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; }
         .cc-cd-out-list li { font-size: 1rem; color: #475569; line-height: 1.5; }
         .cc-cd-ico { flex-shrink: 0; }
+        {{-- Preview/Download split per resource row - .cc-cd-res-item wraps
+             so the preview panel can drop onto its own full-width line
+             underneath the name/buttons when opened. --}}
+        .cc-cd-res-item { flex-wrap: wrap; }
+        .cc-cd-res-name { flex: 1 1 auto; }
+        .cc-cd-preview-btn {
+            flex-shrink: 0; cursor: pointer;
+            border: 1px solid var(--bn-primary-tint-border, #bfdbfe);
+            background: var(--bn-primary-tint-1, #eff6ff);
+            color: #0f172a; font-weight: 700; font-size: 0.82rem;
+            padding: 0.25rem 0.7rem; border-radius: 999px;
+            transition: background .15s ease;
+        }
+        .cc-cd-preview-btn:hover { background: var(--bn-primary-tint-2, #dbeafe); }
+        .cc-cd-preview-btn[aria-expanded="true"] { background: var(--bn-primary-tint-3, #bfdbfe); }
+        .cc-cd-download-btn { flex-shrink: 0; font-weight: 700; font-size: 0.82rem; color: #0097b2; text-decoration: none; }
+        .cc-cd-download-btn:hover { text-decoration: underline; }
+        .cc-cd-preview-panel {
+            flex: 0 0 100%; margin-top: 0.5rem; border: 1px solid #e2e8f0;
+            border-radius: 10px; overflow: hidden; background: #f8fafc;
+        }
+        .cc-cd-preview-panel iframe { width: 100%; height: 420px; border: 0; display: block; }
+        .cc-cd-preview-panel img { max-width: 100%; max-height: 420px; display: block; margin: 0 auto; }
+        .cc-cd-preview-panel .cc-cd-preview-msg,
+        .cc-cd-preview-panel .cc-cd-preview-loading { padding: 0.9rem 1rem; font-size: 0.9rem; color: #64748b; margin: 0; }
         {{-- "Open quiz/project/.../activity →" etc. look like plain text
              by default (an <a> inside a colored-text parent doesn't
              automatically read as a link) - make them unmistakably

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ClassContent;
 use App\Http\Controllers\Controller;
 use App\Models\ClassContent\ClassContentMaterial;
 use App\Services\B2Storage;
+use App\Services\FilePreviewService;
 
 class ClassContentMaterialController extends Controller
 {
@@ -37,5 +38,25 @@ class ClassContentMaterialController extends Controller
         }
 
         abort(404);
+    }
+
+    /** Called via fetch() from Course Details' "Preview" button - returns
+     *  what to embed rather than redirecting, since the caller is already
+     *  on an authenticated admin page (no signed-URL dance needed here). */
+    public function previewUrl($material, B2Storage $storage, FilePreviewService $preview)
+    {
+        $user = auth()->user();
+        if (!lessonMaterialDownloadRoleAllowed($user ? (int) $user->role_id : null)) {
+            return response()->json(['type' => 'denied']);
+        }
+
+        $row = ClassContentMaterial::find($material);
+        if (!$row) {
+            return response()->json(['type' => 'none']);
+        }
+
+        $fileUrl = $row->storage_key ? $storage->temporaryDownloadUrl($row->storage_key, 1800) : $row->url;
+
+        return response()->json($preview->resolve($fileUrl, $row->original_filename ?: $row->label));
     }
 }
