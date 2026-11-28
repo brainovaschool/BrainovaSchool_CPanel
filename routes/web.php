@@ -70,6 +70,12 @@ Route::middleware(saasMiddleware())->group(function () {
     Route::middleware(['auth.routes'])->get('/assessment-system/access', [AssessmentSystemController::class, 'accessForm'])->name('assessment-system.access-form');
     Route::middleware(['auth.routes'])->post('/assessment-system/access', [AssessmentSystemController::class, 'accessUpdate'])->name('assessment-system.access-update');
 
+    // Admin-only checklist of which roles may download lesson materials/
+    // files (both Program Class and Class Content) - see
+    // lessonMaterialDownloadRoleAllowed() for where this is enforced.
+    Route::middleware(['auth.routes'])->get('/lesson-material-access', [\App\Http\Controllers\LessonMaterialAccessController::class, 'form'])->name('lesson-material-access.form');
+    Route::middleware(['auth.routes'])->post('/lesson-material-access', [\App\Http\Controllers\LessonMaterialAccessController::class, 'update'])->name('lesson-material-access.update');
+
     // Admin management of the public "book an assessment" funnel: the
     // bookable time slots, and the resulting leads - see
     // AssessmentSlotController/AssessmentLeadController. Gated the same

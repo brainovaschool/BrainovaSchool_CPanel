@@ -9,12 +9,18 @@ use App\Services\B2Storage;
 /** Resolves a Project/Quiz/Worksheet/Assignment's uploaded file (or its
  *  plain pasted link, as a fallback) - mirrors ProgramClassMaterialController,
  *  just keyed by {id, type} instead of a child row, since these four are
- *  single fields directly on the ProgramClass itself. No role/guard check
- *  on purpose - the signed-URL middleware is the access control. */
+ *  single fields directly on the ProgramClass itself. Download access can
+ *  be restricted by role via Lesson Materials -> Download Access - see
+ *  lessonMaterialDownloadRoleAllowed(). */
 class ProgramClassFileController extends Controller
 {
     public function download(int $id, string $type, B2Storage $storage)
     {
+        $user = auth()->user();
+        if (!lessonMaterialDownloadRoleAllowed($user ? (int) $user->role_id : null)) {
+            abort(403, "Your role doesn't have download access to this file. Ask your administrator.");
+        }
+
         if (!in_array($type, ['project', 'quiz', 'worksheet', 'assignment'], true)) {
             abort(404);
         }

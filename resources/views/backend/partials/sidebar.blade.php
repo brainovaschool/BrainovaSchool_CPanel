@@ -1218,6 +1218,11 @@
                                     <a href="{{ route('program-waitlist.index') }}">Program Waitlist</a>
                                 </li>
                             @endif
+                            @if (in_array((int) auth()->user()?->role_id, [1, 2]))
+                                <li class="sidebar-menu-item {{ set_menu(['lesson-material-access*']) }}">
+                                    <a href="{{ route('lesson-material-access.form') }}">Lesson Download Access</a>
+                                </li>
+                            @endif
                         </ul>
                     </li>
                 @endif

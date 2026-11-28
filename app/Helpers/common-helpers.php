@@ -365,6 +365,42 @@ if (!function_exists('assessmentSystemRoleAllowed')) {
     }
 }
 
+if (!function_exists('lessonMaterialDownloadAllowedRoleIds')) {
+    /** Which roles (besides Superadmin/Admin, who always get in) may
+     *  download a lesson's materials/files - Lesson Materials Access
+     *  Admin-only checklist, covering both the Program Class system
+     *  (Academics Boost etc.) and the older Class Content system's
+     *  downloads. Returns null when nothing has been saved yet, meaning
+     *  "not configured" - downloads stay open to everyone, exactly how
+     *  they behaved before this setting existed, so adding this never
+     *  silently locks anyone out until an admin actually picks roles. */
+    function lessonMaterialDownloadAllowedRoleIds(): ?array
+    {
+        $setting = Setting::where('name', 'lesson_material_download_allowed_roles')->first();
+        if (!$setting) {
+            return null;
+        }
+        return array_map('intval', (array) $setting->value);
+    }
+}
+
+if (!function_exists('lessonMaterialDownloadRoleAllowed')) {
+    function lessonMaterialDownloadRoleAllowed(?int $roleId): bool
+    {
+        if ($roleId === null) {
+            return false;
+        }
+        if (in_array($roleId, [1, 2], true)) {
+            return true; // Superadmin/Admin
+        }
+        $allowed = lessonMaterialDownloadAllowedRoleIds();
+        if ($allowed === null) {
+            return true; // not configured yet - unrestricted
+        }
+        return in_array($roleId, $allowed, true);
+    }
+}
+
 if (!function_exists('isTeachingStaff')) {
     /** The logged-in user has a Staff record whose role carries
      *  class_content_create - the same "is a teacher" signal used

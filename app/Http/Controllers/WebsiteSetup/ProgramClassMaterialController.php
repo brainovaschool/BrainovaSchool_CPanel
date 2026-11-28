@@ -8,11 +8,18 @@ use App\Services\B2Storage;
 
 class ProgramClassMaterialController extends Controller
 {
-    /** No role/guard check here on purpose - mirrors ClassContentMaterialController.
-     *  The signed-URL middleware is the access control; this just resolves
-     *  the material to wherever its actual file lives. */
+    /** The signed-URL middleware is still the base access control (this
+     *  route sits outside AdminPanel, same as ClassContentMaterialController),
+     *  but download access can additionally be restricted by role via
+     *  Lesson Materials -> Download Access - see
+     *  lessonMaterialDownloadRoleAllowed(). */
     public function download($material, B2Storage $storage)
     {
+        $user = auth()->user();
+        if (!lessonMaterialDownloadRoleAllowed($user ? (int) $user->role_id : null)) {
+            abort(403, "Your role doesn't have download access to this file. Ask your administrator.");
+        }
+
         $row = ProgramClassMaterial::find($material);
         if (!$row) {
             abort(404);
