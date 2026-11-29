@@ -33,10 +33,13 @@
     // and deletes them all in one request, for cleaning up duplicates from
     // an accidental double-upload without clicking Delete one at a time.
     (function () {
-        var bar = document.getElementById('bulkDeleteBar');
         var countEl = document.getElementById('bulkDeleteCount');
         var btn = document.getElementById('bulkDeleteBtn');
+        var selectAll = document.getElementById('bulkSelectAll');
 
+        function all() {
+            return Array.prototype.slice.call(document.querySelectorAll('.lesson-select-checkbox'));
+        }
         function checked() {
             return Array.prototype.slice.call(document.querySelectorAll('.lesson-select-checkbox:checked'));
         }
@@ -44,8 +47,14 @@
         function refresh() {
             var n = checked().length;
             countEl.textContent = n;
-            bar.classList.toggle('d-none', n === 0);
+            btn.disabled = n === 0;
+            selectAll.checked = n > 0 && n === all().length;
         }
+
+        selectAll.addEventListener('change', function () {
+            all().forEach(function (c) { c.checked = selectAll.checked; });
+            refresh();
+        });
 
         document.addEventListener('change', function (e) {
             if (e.target.classList && e.target.classList.contains('lesson-select-checkbox')) {
@@ -108,9 +117,14 @@
         </div>
     </div>
 
-    <div id="bulkDeleteBar" class="d-none alert alert-warning d-flex align-items-center justify-content-between gap-2 flex-wrap">
-        <span><span id="bulkDeleteCount">0</span> lesson(s) selected</span>
-        <button type="button" id="bulkDeleteBtn" class="btn btn-sm btn-danger">Delete selected</button>
+    <div id="bulkDeleteBar" class="alert alert-warning d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
+            <input type="checkbox" id="bulkSelectAll">
+            <span>Select all lessons on this page</span>
+        </label>
+        <span><span id="bulkDeleteCount">0</span> selected
+            <button type="button" id="bulkDeleteBtn" class="btn btn-sm btn-danger ms-2" disabled>Delete selected</button>
+        </span>
     </div>
 
     @if ($errors->any())
