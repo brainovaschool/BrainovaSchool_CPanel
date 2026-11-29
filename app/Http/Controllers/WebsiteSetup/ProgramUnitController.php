@@ -28,7 +28,7 @@ class ProgramUnitController extends Controller
     {
         $this->requireAdmin();
 
-        $program = Program::with('units.modules')->find($programId);
+        $program = Program::with('units.modules.lessons')->find($programId);
         if (!$program) {
             return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
         }

@@ -135,6 +135,17 @@
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Delete Module</button>
                                     </form>
+
+                                    <hr>
+                                    <p class="fw-bold mb-2" style="font-size: 13px;">Lessons in this module ({{ $module->lessons->count() }})</p>
+                                    @forelse ($module->lessons as $moduleLesson)
+                                        <div class="d-flex align-items-center justify-content-between" style="font-size: 13px; padding: 4px 0; border-bottom: 1px solid #eef0f3;">
+                                            <span>{{ $moduleLesson->sort_order }}. {{ $moduleLesson->title }}</span>
+                                            <a href="{{ route('program-class.edit', $moduleLesson->id) }}" class="text-decoration-none">Edit</a>
+                                        </div>
+                                    @empty
+                                        <p class="text-secondary" style="font-size: 13px;">No lessons assigned to this module yet — the CSV you imported either had no matching "lesson" column filled in for this module's rows, or none yet exist with those titles.</p>
+                                    @endforelse
                                 </div>
                             </details>
                         @empty
