@@ -147,14 +147,21 @@ class ProgramClassRepository
                         continue;
                     }
 
-                    $class              = new ProgramClass();
+                    // Match by exact title so re-uploading the same (or a
+                    // refined) zip updates the existing lesson instead of
+                    // creating a duplicate - re-running this by accident,
+                    // or on purpose to refresh content, is now safe.
+                    $class = ProgramClass::firstOrNew(['program_id' => $programId, 'title' => $title]);
+                    $wasNew = !$class->exists;
                     $class->program_id  = $programId;
                     $class->title       = $title;
                     $class->description = ($row['description'] ?? '') !== '' ? $row['description'] : null;
                     $class->video_url   = ($row['video_url'] ?? '') !== '' ? $row['video_url'] : null;
                     $class->class_date  = ($row['date'] ?? '') !== '' ? $row['date'] : null;
                     $class->sort_order  = $serial !== '' ? (int) $serial : $i;
-                    $class->created_by  = $staffId;
+                    if ($wasNew) {
+                        $class->created_by = $staffId;
+                    }
                     $class->save();
                     $createdLessons++;
 
@@ -164,6 +171,13 @@ class ProgramClassRepository
 
                         if ($fileRef === '') {
                             $warnings[] = "Lesson \"{$title}\": a materials.csv row has no file or link - skipped.";
+                            continue;
+                        }
+
+                        // Same title + label already attached to this
+                        // lesson from an earlier run of this same zip -
+                        // don't attach a second copy of it.
+                        if (!$wasNew && $class->materials()->where('label', $label)->exists()) {
                             continue;
                         }
 
@@ -211,8 +225,9 @@ class ProgramClassRepository
                 return $this->responseWithError('No lessons could be imported - every row in lessons.csv was missing a title.', []);
             }
 
-            $message = "Imported {$createdLessons} lesson" . ($createdLessons === 1 ? '' : 's')
-                . " and {$createdMaterials} material" . ($createdMaterials === 1 ? '' : 's') . '.';
+            $message = "Imported or updated {$createdLessons} lesson" . ($createdLessons === 1 ? '' : 's')
+                . " and attached {$createdMaterials} material" . ($createdMaterials === 1 ? '' : 's') . '.'
+                . ' A lesson is matched by its exact title, so re-uploading the same zip is safe - it updates what\'s there instead of duplicating it.';
             if ($warnings) {
                 $message .= ' Some rows were skipped - ' . implode(' ', $warnings);
             }

@@ -34,7 +34,7 @@ class ProgramUnitController extends Controller
 
     public function index($programId)
     {
-        $program = Program::with(['units.modules.lessons', 'terms.units.modules.lessons'])->find($programId);
+        $program = Program::with(['units.modules.lessons', 'terms.units.modules.lessons', 'programClasses'])->find($programId);
         if (!$program) {
             return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
         }

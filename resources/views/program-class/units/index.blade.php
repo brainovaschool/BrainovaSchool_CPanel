@@ -3,6 +3,12 @@
     {{ @$data['title'] }}
 @endsection
 
+{{-- Provides the delete_row() JS a lesson's "Delete" button calls - same
+     confirm-then-ajax-delete helper used everywhere else in the admin
+     dashboard (this page doesn't share Course Details' own @once include
+     of it, since lesson deletion wasn't reachable from here before). --}}
+@include('backend.partials.delete-ajax')
+
 @push('script')
 <script>
     // Same ".ot_fileUploader" Browse-button pattern as program-class/_form.blade.php -
@@ -39,9 +45,6 @@
             <div class="col-sm-4 text-end">
                 <a href="{{ route('program-class.create', $data['program']->id) }}" class="btn btn-outline-secondary btn-sm">
                     <i class="fa-solid fa-plus"></i> Add a lesson
-                </a>
-                <a href="{{ route('program-class.bulk-create', $data['program']->id) }}" class="btn btn-outline-secondary btn-sm">
-                    <i class="fa-solid fa-file-zipper"></i> Bulk import
                 </a>
                 <a href="{{ route('program.edit', $data['program']->id) }}" class="btn btn-outline-secondary btn-sm">
                     <i class="fa-solid fa-arrow-left"></i> Back to Program
@@ -165,6 +168,27 @@
             </div>
         @endforelse
 
+    @endif
+
+    @php $unassignedLessons = $data['program']->programClasses->whereNull('program_module_id'); @endphp
+    @if ($unassignedLessons->isNotEmpty())
+        <div class="card ot-card mb-4">
+            <div class="card-body">
+                <h5 class="mb-2 text-secondary">Lessons not in any Module</h5>
+                <p class="text-secondary mb-2" style="font-size: 13px;">
+                    These still show on Course Details in a plain flat list. Assign one to a Module from its own Edit screen, or above via "Add a unit"/"Add a module".
+                </p>
+                @foreach ($unassignedLessons as $lesson)
+                    <div id="row_{{ $lesson->id }}" class="d-flex align-items-center justify-content-between" style="font-size: 13px; padding: 6px 0; border-bottom: 1px solid #eef0f3;">
+                        <span>{{ $lesson->sort_order }}. {{ $lesson->title }}</span>
+                        <span class="d-flex align-items-center gap-2">
+                            <a href="{{ route('program-class.edit', $lesson->id) }}" class="text-decoration-none">Edit</a>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" onclick="delete_row('program-class/delete', {{ $lesson->id }}, true)">Delete</button>
+                        </span>
+                    </div>
+                @endforeach
+            </div>
+        </div>
     @endif
 
 </div>
