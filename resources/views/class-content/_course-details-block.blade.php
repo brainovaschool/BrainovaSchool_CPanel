@@ -69,12 +69,15 @@
     @endpush
 @endonce
 
-{{-- "Preview" button next to each resource's Download link - fetches
-     {program-class,class-content}-material.preview-url (see
-     FilePreviewService) and renders a PDF/image inline, or embeds Office
-     files via Microsoft's free Office Online Viewer, in a panel under the
-     row. Delegated once for the whole page, same reasoning as the chip
-     click handler above. --}}
+{{-- Each lesson's Resources list is a split pane: a column of resource
+     buttons on the left, one shared preview window on the right. Clicking
+     a button fetches {program-class,class-content}-material.preview-url
+     (see FilePreviewService) and renders the result into that lesson's own
+     preview pane - a PDF/image shows inline, Office files embed via
+     Microsoft's free Office Online Viewer. Delegated once for the whole
+     page, same reasoning as the chip click handler above; scoped per
+     lesson via the nearest .cc-cd-res-split ancestor, since a page can have
+     many lessons each with their own resources + preview pane. --}}
 @once
     @push('script')
     <script>
@@ -83,44 +86,30 @@
             while (panel.firstChild) { panel.removeChild(panel.firstChild); }
         }
 
-        function showMessage(panel, text) {
+        function showMessage(panel, text, loading) {
             clearPanel(panel);
+            panel.classList.remove('cc-cd-preview-panel--slides');
             var p = document.createElement('p');
-            p.className = 'cc-cd-preview-msg';
+            p.className = loading ? 'cc-cd-preview-loading' : 'cc-cd-preview-msg';
             p.textContent = text;
             panel.appendChild(p);
         }
 
-        function closePreview(btn) {
-            btn.setAttribute('aria-expanded', 'false');
-            btn.textContent = 'Preview';
-            var li = btn.closest('.cc-cd-res-item');
-            var panel = li ? li.querySelector('.cc-cd-preview-panel') : null;
-            if (panel) { panel.hidden = true; panel.classList.remove('cc-cd-preview-panel--slides'); clearPanel(panel); }
-        }
-
         document.addEventListener('click', function (e) {
-            var btn = e.target.closest('.cc-cd-preview-btn');
+            var btn = e.target.closest('.cc-cd-res-btn');
             if (!btn) { return; }
             e.preventDefault();
 
-            var li = btn.closest('.cc-cd-res-item');
-            var panel = li ? li.querySelector('.cc-cd-preview-panel') : null;
+            var split = btn.closest('.cc-cd-res-split');
+            var panel = split ? split.querySelector('.cc-cd-preview-panel') : null;
             if (!panel) { return; }
 
-            if (btn.getAttribute('aria-expanded') === 'true') {
-                closePreview(btn);
-                return;
-            }
+            split.querySelectorAll('.cc-cd-res-btn[aria-pressed="true"]').forEach(function (other) {
+                other.setAttribute('aria-pressed', 'false');
+            });
+            btn.setAttribute('aria-pressed', 'true');
 
-            // Only one preview open at a time.
-            document.querySelectorAll('.cc-cd-preview-btn[aria-expanded="true"]').forEach(closePreview);
-
-            btn.setAttribute('aria-expanded', 'true');
-            btn.textContent = 'Hide preview';
-            panel.hidden = false;
-            showMessage(panel, 'Loading preview…');
-            panel.querySelector('.cc-cd-preview-msg').className = 'cc-cd-preview-loading';
+            showMessage(panel, 'Loading preview…', true);
 
             fetch(btn.getAttribute('data-preview-url'), { headers: { 'Accept': 'application/json' } })
                 .then(function (r) { return r.json(); })
@@ -128,8 +117,9 @@
                     if (data.type === 'pdf' || data.type === 'office' || data.type === 'slides') {
                         clearPanel(panel);
                         // Slides get a slide-shaped (16:9), width-capped box
-                        // instead of the full-row-wide one pdf/office use -
-                        // see FilePreviewService's PRESENTATION_EXTENSIONS.
+                        // instead of the full-column-wide one pdf/office
+                        // use - see FilePreviewService's
+                        // PRESENTATION_EXTENSIONS.
                         panel.classList.toggle('cc-cd-preview-panel--slides', data.type === 'slides');
                         var frame = document.createElement('iframe');
                         frame.src = data.url;
@@ -413,17 +403,26 @@
                                     <span class="cc-cd-sub-chev">&#9662;</span>
                                 </summary>
                                 <div class="cc-cd-sub-body">
-                                    <ul class="cc-cd-res-list">
-                                        @foreach ($pc->materials as $m)
-                                            <li class="cc-cd-res-item">
-                                                <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
-                                                <span class="cc-cd-res-name">{{ $m->label }}</span>
-                                                <button type="button" class="cc-cd-preview-btn" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">Preview</button>
-                                                <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
-                                                <div class="cc-cd-preview-panel" hidden></div>
-                                            </li>
-                                        @endforeach
-                                    </ul>
+                                    <div class="cc-cd-res-split">
+                                        <div class="cc-cd-res-list-col">
+                                            <ul class="cc-cd-res-list">
+                                                @foreach ($pc->materials as $m)
+                                                    <li class="cc-cd-res-item">
+                                                        <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
+                                                            <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
+                                                            <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                                        </button>
+                                                        <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                        <div class="cc-cd-res-preview-col">
+                                            <div class="cc-cd-preview-panel cc-cd-preview-panel--empty">
+                                                <p class="cc-cd-preview-msg">Select a resource on the left to preview it here.</p>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </details>
                         @endif
@@ -600,17 +599,26 @@
                                             <span class="cc-cd-sub-chev">&#9662;</span>
                                         </summary>
                                         <div class="cc-cd-sub-body">
-                                            <ul class="cc-cd-res-list">
-                                                @foreach ($lesson->materials as $m)
-                                                    <li class="cc-cd-res-item">
-                                                        <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
-                                                        <span class="cc-cd-res-name">{{ $m->label }}</span>
-                                                        <button type="button" class="cc-cd-preview-btn" data-preview-url="{{ route('class-content-material.preview-url', $m->id) }}">Preview</button>
-                                                        <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
-                                                        <div class="cc-cd-preview-panel" hidden></div>
-                                                    </li>
-                                                @endforeach
-                                            </ul>
+                                            <div class="cc-cd-res-split">
+                                                <div class="cc-cd-res-list-col">
+                                                    <ul class="cc-cd-res-list">
+                                                        @foreach ($lesson->materials as $m)
+                                                            <li class="cc-cd-res-item">
+                                                                <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('class-content-material.preview-url', $m->id) }}">
+                                                                    <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
+                                                                    <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                                                </button>
+                                                                <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                                            </li>
+                                                        @endforeach
+                                                    </ul>
+                                                </div>
+                                                <div class="cc-cd-res-preview-col">
+                                                    <div class="cc-cd-preview-panel cc-cd-preview-panel--empty">
+                                                        <p class="cc-cd-preview-msg">Select a resource on the left to preview it here.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </details>
                                 @endif
@@ -904,37 +912,47 @@
         .cc-cd-res-list li { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; }
         .cc-cd-out-list li { font-size: 1rem; color: #475569; line-height: 1.5; }
         .cc-cd-ico { flex-shrink: 0; }
-        {{-- Preview/Download split per resource row - .cc-cd-res-item wraps
-             so the preview panel can drop onto its own full-width line
-             underneath the name/buttons when opened. --}}
-        .cc-cd-res-item { flex-wrap: wrap; }
-        .cc-cd-res-name { flex: 1 1 auto; }
-        .cc-cd-preview-btn {
-            flex-shrink: 0; cursor: pointer;
-            border: 1px solid var(--bn-primary-tint-border, #bfdbfe);
-            background: var(--bn-primary-tint-1, #eff6ff);
-            color: #0f172a; font-weight: 700; font-size: 0.82rem;
-            padding: 0.25rem 0.7rem; border-radius: 999px;
-            transition: background .15s ease;
+        {{-- Split pane: a column of resource buttons on the left, one
+             shared preview window on the right - both the same bordered
+             "block" look, and the same height (align-items:stretch makes
+             the shorter one match the taller), stacking on narrow screens. --}}
+        .cc-cd-res-split { display: flex; align-items: stretch; gap: 1rem; flex-wrap: wrap; }
+        .cc-cd-res-list-col, .cc-cd-res-preview-col {
+            flex: 1 1 280px; min-width: 240px;
+            border: 1px solid #e2e8f0; border-radius: 10px;
+            background: #f8fafc; padding: 0.6rem;
         }
-        .cc-cd-preview-btn:hover { background: var(--bn-primary-tint-2, #dbeafe); }
-        .cc-cd-preview-btn[aria-expanded="true"] { background: var(--bn-primary-tint-3, #bfdbfe); }
+        .cc-cd-res-item { display: flex; align-items: center; gap: 0.4rem; }
+        .cc-cd-res-btn {
+            flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem;
+            min-width: 0; cursor: pointer; text-align: left;
+            border: 1px solid transparent; background: transparent;
+            color: #0f172a; font-weight: 700; font-size: 0.95rem;
+            padding: 0.4rem 0.6rem; border-radius: 8px;
+            transition: background .15s ease, border-color .15s ease;
+        }
+        .cc-cd-res-btn .cc-cd-res-name { overflow-wrap: anywhere; }
+        .cc-cd-res-btn:hover { background: var(--bn-primary-tint-1, #eff6ff); }
+        .cc-cd-res-btn[aria-pressed="true"] {
+            background: var(--bn-primary-tint-2, #dbeafe);
+            border-color: var(--bn-primary-tint-border, #bfdbfe);
+        }
         .cc-cd-download-btn { flex-shrink: 0; font-weight: 700; font-size: 0.82rem; color: #0097b2; text-decoration: none; }
         .cc-cd-download-btn:hover { text-decoration: underline; }
+        .cc-cd-res-preview-col { display: flex; }
         .cc-cd-preview-panel {
-            flex: 0 0 100%; margin-top: 0.5rem; border: 1px solid #e2e8f0;
-            border-radius: 10px; overflow: hidden; background: #f8fafc;
+            width: 100%; min-height: 320px; border-radius: 8px; overflow: hidden;
+            background: #fff; display: flex; align-items: center; justify-content: center;
         }
-        .cc-cd-preview-panel iframe { width: 100%; height: 420px; border: 0; display: block; }
-        .cc-cd-preview-panel img { max-width: 100%; max-height: 420px; display: block; margin: 0 auto; }
+        .cc-cd-preview-panel iframe { width: 100%; height: 100%; min-height: 320px; border: 0; display: block; }
+        .cc-cd-preview-panel img { max-width: 100%; max-height: 100%; display: block; }
         .cc-cd-preview-panel .cc-cd-preview-msg,
-        .cc-cd-preview-panel .cc-cd-preview-loading { padding: 0.9rem 1rem; font-size: 0.9rem; color: #64748b; margin: 0; }
-        {{-- A slide deck is 16:9, not the full width of the resource row -
-             shrink the box to that shape (capped + centred) instead of
-             stretching the embed viewer wide and leaving black bars either
-             side of the slide. --}}
-        .cc-cd-preview-panel--slides { max-width: 720px; margin-left: auto; margin-right: auto; }
-        .cc-cd-preview-panel--slides iframe { height: auto; aspect-ratio: 16 / 9; }
+        .cc-cd-preview-panel .cc-cd-preview-loading { padding: 0.9rem 1rem; font-size: 0.9rem; color: #64748b; margin: 0; text-align: center; }
+        {{-- A slide deck is 16:9 - shrink the iframe to that shape instead
+             of stretching it to the full preview-window height, which
+             would letterbox the embed viewer with black bars either side
+             of the slide. --}}
+        .cc-cd-preview-panel--slides iframe { height: auto; min-height: 0; aspect-ratio: 16 / 9; align-self: center; }
         {{-- "Open quiz/project/.../activity →" etc. look like plain text
              by default (an <a> inside a colored-text parent doesn't
              automatically read as a link) - make them unmistakably
