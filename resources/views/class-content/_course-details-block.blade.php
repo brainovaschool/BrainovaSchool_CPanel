@@ -783,8 +783,8 @@
         .cc-cd-unit-project {
             margin-top: 1rem; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 0.9rem 1rem;
         }
-        /* Objectives/outcomes/keywords ("premium" info block) CSS ships with
-           its own partial - see _unit-info-block.blade.php's @once style. */
+        /* Objectives/outcomes/keywords ("premium" info block) CSS ships
+           with its own partial file - see _unit-info-block.blade.php. */
     </style>
     @endpush
 @endonce
