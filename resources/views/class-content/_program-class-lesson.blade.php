@@ -34,123 +34,23 @@
                 </span>
             @endif
         </span>
-        @php
-            $cd_coord_can_decide = $cd_is_coordinator
-                && in_array((int) $pc->created_by, $cd_coordinatee_ids, true)
-                && in_array($pc->review_status, [\App\Models\WebsiteSetup\ProgramClass::SUBMITTED, \App\Models\WebsiteSetup\ProgramClass::CHANGES_REQUESTED], true);
-            // Admin can delete any lesson, any status (same
-            // bypass used everywhere else); the owning
-            // teacher only while it's still theirs to edit.
-            $cd_can_delete = $cd_is_admin
-                || ((int) $pc->created_by === (int) $cd_viewer_staff_id && $pc->isEditableByTeacher());
-        @endphp
         @if ($cd_can_manage || $cd_is_coordinator || $cd_can_approve)
             <span class="cc-cd-status-tag cc-cd-status-tag--{{ $pc->review_status }}"><i></i>{{ \App\Models\WebsiteSetup\ProgramClass::REVIEW_STATUSES[$pc->review_status] ?? $pc->review_status }}</span>
-        @endif
-        @if ($cd_can_manage && !empty($pc->gradableItems()))
-            <a href="{{ route('program-class.grade.edit', $pc->program_id) }}" class="cc-cd-grade-btn" title="Grade marks" onclick="event.stopPropagation();">
-                <i class="fa-solid fa-marker"></i>
-            </a>
-        @endif
-        @if ($cd_can_delete)
-            <button type="button" class="cc-cd-delete-btn" title="Delete this lesson"
-                onclick="event.stopPropagation(); delete_row('program-class/delete', {{ $pc->id }});">
-                <i class="fa-solid fa-trash-can"></i>
-            </button>
         @endif
         <span class="cc-cd-lesson-chev">&#9662;</span>
     </summary>
     <div class="cc-cd-lesson-body">
-        @php
-            $cd_admin_can_decide = $cd_can_approve && in_array($pc->review_status, [\App\Models\WebsiteSetup\ProgramClass::SUBMITTED, \App\Models\WebsiteSetup\ProgramClass::COORDINATOR_REVIEWED], true);
-            $cd_is_owner_or_admin = $cd_is_admin || (int) $pc->created_by === (int) $cd_viewer_staff_id;
-        @endphp
-        @if ($cd_admin_can_decide)
-            <div class="cc-cd-manage-row">
-                <p class="cc-cd-empty-sub">
-                    Submitted by {{ trim(optional($pc->creator)->first_name . ' ' . optional($pc->creator)->last_name) ?: 'the teacher' }}
-                    @if ($pc->review_status === \App\Models\WebsiteSetup\ProgramClass::COORDINATOR_REVIEWED)
-                        &middot; reviewed by {{ trim(optional($pc->coordinator)->first_name . ' ' . optional($pc->coordinator)->last_name) ?: 'the coordinator' }}
-                    @endif
-                </p>
-                @if ($pc->coordinator_feedback)
-                    <p class="cc-cd-empty-sub" style="color:#6d28d9;"><strong>Coordinator's note:</strong> {{ $pc->coordinator_feedback }}</p>
-                @endif
-                <form action="{{ route('program-class-admin.decide', $pc->id) }}" method="post">
-                    @csrf
-                    <textarea name="feedback" class="form-control form-control-sm mb-2" rows="2" placeholder="Feedback for the teacher (optional, required if sending back)"></textarea>
-                    <div class="d-flex gap-2 flex-wrap">
-                        <button type="submit" name="decision" value="approve" class="btn btn-sm ot-btn-primary">Approve</button>
-                        <button type="submit" name="decision" value="request_changes" class="btn btn-sm btn-outline-danger" onclick="return confirm('Send this back to the teacher with your feedback?');">Request changes</button>
-                    </div>
-                </form>
-            </div>
-        @elseif ($cd_coord_can_decide)
-            <div class="cc-cd-manage-row">
-                <p class="cc-cd-empty-sub">
-                    Submitted by {{ trim(optional($pc->creator)->first_name . ' ' . optional($pc->creator)->last_name) ?: 'the teacher' }}
-                    @if ($pc->submitted_at) &middot; {{ $pc->submitted_at->diffForHumans() }} @endif
-                </p>
-                <form action="{{ route('program-class-coordinator.decide', $pc->id) }}" method="post">
-                    @csrf
-                    <textarea name="feedback" class="form-control form-control-sm mb-2" rows="2" placeholder="Feedback for the teacher (optional, required if sending back)"></textarea>
-                    <div class="d-flex gap-2 flex-wrap">
-                        <button type="submit" name="decision" value="send_to_admin" class="btn btn-sm ot-btn-primary">Accept &amp; send to admin</button>
-                        <button type="submit" name="decision" value="request_changes" class="btn btn-sm btn-outline-danger" onclick="return confirm('Send this back to the teacher with your feedback?');">Request changes</button>
-                    </div>
-                </form>
-            </div>
-        @elseif ($cd_can_manage && $cd_is_owner_or_admin && ($cd_is_admin || $pc->isEditableByTeacher()))
-            <div class="cc-cd-manage-row">
-                @if ($pc->review_status === \App\Models\WebsiteSetup\ProgramClass::CHANGES_REQUESTED)
-                    @if ($pc->coordinator_feedback)
-                        <p class="cc-cd-empty-sub" style="color:#b45309;"><strong>Coordinator's feedback:</strong> {{ $pc->coordinator_feedback }}</p>
-                    @endif
-                    @if ($pc->admin_feedback)
-                        <p class="cc-cd-empty-sub" style="color:#b45309;"><strong>Admin's feedback:</strong> {{ $pc->admin_feedback }}</p>
-                    @endif
-                @endif
-                {{-- An Admin can edit at ANY status, including Approved/live -
-                     a Teacher only ever reaches this branch pre-approval
-                     (isEditableByTeacher()), where "Submit for review" still
-                     applies. Once Approved, submitting again is meaningless
-                     (the repo itself refuses it), so that button is skipped
-                     and the same "live" status line the read-only branch below
-                     would otherwise show is kept visible here too. --}}
-                @if ($pc->review_status === \App\Models\WebsiteSetup\ProgramClass::APPROVED)
-                    <p class="cc-cd-empty-sub">Approved{{ $pc->approved_at ? ' ' . $pc->approved_at->diffForHumans() : '' }} — live on Course Details.</p>
-                    <a href="{{ route('program-class.edit', $pc->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                @else
-                    <div class="d-flex gap-2 flex-wrap">
-                        <a href="{{ route('program-class.edit', $pc->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                        <form action="{{ route('program-class.submit', $pc->id) }}" method="post" class="d-inline" onsubmit="return confirm('Submit this lesson for review?');">
-                            @csrf
-                            <button type="submit" class="btn btn-sm ot-btn-primary">Submit for review</button>
-                        </form>
-                    </div>
-                @endif
-            </div>
-        @elseif ($cd_can_manage && $cd_is_owner_or_admin)
-            <p class="cc-cd-empty-sub">
-                @if ($pc->review_status === \App\Models\WebsiteSetup\ProgramClass::SUBMITTED)
-                    Submitted — waiting on a coordinator or admin to review it.
-                @elseif ($pc->review_status === \App\Models\WebsiteSetup\ProgramClass::COORDINATOR_REVIEWED)
-                    Reviewed by the coordinator — waiting on admin's final approval.
-                @elseif ($pc->review_status === \App\Models\WebsiteSetup\ProgramClass::APPROVED)
-                    Approved{{ $pc->approved_at ? ' ' . $pc->approved_at->diffForHumans() : '' }} — live on Course Details.
-                @endif
-            </p>
-        @elseif ($cd_is_coordinator && $pc->review_status === \App\Models\WebsiteSetup\ProgramClass::COORDINATOR_REVIEWED)
-            <p class="cc-cd-empty-sub">Sent to admin — awaiting their decision.</p>
-        @elseif ($cd_is_coordinator && $pc->review_status === \App\Models\WebsiteSetup\ProgramClass::APPROVED)
-            <p class="cc-cd-empty-sub">Approved by admin.</p>
-        @endif
+        {{-- Adding/editing a lesson (Project/Quiz/Worksheet/Assignment,
+             Submit for review, Approve/Request changes, Delete) now all
+             happens from Units & Modules instead of here - Course Details
+             is a read-only display of what's there, plus Resources below,
+             which stays editable right here. --}}
 
         @if ($pc->description)
             <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->description }}</p>
         @endif
 
-        @if ($pc->materials->isNotEmpty())
+        @if ($pc->materials->isNotEmpty() || $cd_can_manage)
             <details class="cc-cd-sub" data-section="materials" open>
                 <summary>
                     <span class="cc-cd-section-pill cc-cd-section-pill--resources">Resources</span>
@@ -158,26 +58,44 @@
                     <span class="cc-cd-sub-chev">&#9662;</span>
                 </summary>
                 <div class="cc-cd-sub-body">
-                    <div class="cc-cd-res-split">
-                        <div class="cc-cd-res-list-col">
-                            <ul class="cc-cd-res-list">
-                                @foreach ($pc->materials as $m)
-                                    <li class="cc-cd-res-item">
-                                        <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
-                                            <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
-                                            <span class="cc-cd-res-name">{{ $m->label }}</span>
-                                        </button>
-                                        <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </div>
-                        <div class="cc-cd-res-preview-col">
-                            <div class="cc-cd-preview-panel cc-cd-preview-panel--empty">
-                                <p class="cc-cd-preview-msg">Select a resource on the left to preview it here.</p>
+                    @if ($pc->materials->isNotEmpty())
+                        <div class="cc-cd-res-split">
+                            <div class="cc-cd-res-list-col">
+                                <ul class="cc-cd-res-list">
+                                    @foreach ($pc->materials as $m)
+                                        <li class="cc-cd-res-item">
+                                            <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
+                                                <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
+                                                <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                            </button>
+                                            <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                            <div class="cc-cd-res-preview-col">
+                                <div class="cc-cd-preview-panel cc-cd-preview-panel--empty">
+                                    <p class="cc-cd-preview-msg">Select a resource on the left to preview it here.</p>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    @else
+                        <p class="cc-cd-empty-sub">No resources added yet.</p>
+                    @endif
+
+                    @if ($cd_can_manage)
+                        <form action="{{ route('program-class-material.quick-add', $pc->id) }}" method="post" enctype="multipart/form-data" class="cc-cd-res-add-form">
+                            @csrf
+                            <input type="text" name="label" class="form-control ot-input" placeholder="Label, e.g. Extra worksheet" required>
+                            <input type="text" name="url" class="form-control ot-input" placeholder="Link (optional)">
+                            <div class="ot_fileUploader left-side">
+                                <input class="form-control ot-input" type="text" value="" placeholder="No file chosen" readonly>
+                                <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>
+                                <input type="file" class="d-none" name="file">
+                            </div>
+                            <button type="submit" class="btn btn-sm ot-btn-primary">Add resource</button>
+                        </form>
+                    @endif
                 </div>
             </details>
         @endif

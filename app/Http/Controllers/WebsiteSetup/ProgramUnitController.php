@@ -6,32 +6,38 @@ use App\Http\Controllers\Controller;
 use App\Models\WebsiteSetup\Program;
 use App\Models\WebsiteSetup\ProgramClass;
 use App\Models\WebsiteSetup\ProgramUnit;
+use App\Services\B2Storage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** Lets an admin organise a Program Class course's lessons into real
- *  Units (and, inside each, Modules - see ProgramModuleController) instead
- *  of the flat list Program Class normally renders. One page per Program;
- *  nothing here is required - a program with no units keeps rendering
- *  exactly as it always has. Admin-only, same as the "Manage in Website
- *  Setup" link this screen is reached from. */
+/** Lets whoever can manage a Program Class course (its assigned teacher, or
+ *  an admin - same rule ProgramClassController uses) organise its lessons
+ *  into real Units (and, inside each, Modules - see ProgramModuleController)
+ *  instead of the flat list Program Class normally renders. One page per
+ *  Program; nothing here is required - a program with no units keeps
+ *  rendering exactly as it always has. This is also now where a lesson
+ *  itself gets added/edited from (Course Details only displays them, plus
+ *  Resources, which stays editable there). */
 class ProgramUnitController extends Controller
 {
-    private function requireAdmin(): void
+    private function authorizeProgram(Program $program): void
     {
-        if ((int) (Auth::user()->role_id ?? 0) !== 1) {
-            abort(403, 'Only an admin can organise units and modules.');
+        $user = Auth::user();
+        if ($user && (int) $user->role_id !== 1) {
+            $staffId = $user->staff->id ?? null;
+            if (!$staffId || !$program->teachers()->where('staff.id', $staffId)->exists()) {
+                abort(403, "You're not assigned to teach this program.");
+            }
         }
     }
 
     public function index($programId)
     {
-        $this->requireAdmin();
-
         $program = Program::with('units.modules.lessons')->find($programId);
         if (!$program) {
             return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
         }
+        $this->authorizeProgram($program);
 
         $data['program'] = $program;
         $data['title']   = 'Units & Modules — ' . $program->title;
@@ -41,12 +47,11 @@ class ProgramUnitController extends Controller
 
     public function store(Request $request, $programId)
     {
-        $this->requireAdmin();
-
         $program = Program::find($programId);
         if (!$program) {
             return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
         }
+        $this->authorizeProgram($program);
 
         $this->validateUnit($request);
 
@@ -57,9 +62,9 @@ class ProgramUnitController extends Controller
 
     public function update(Request $request, $id)
     {
-        $this->requireAdmin();
+        $unit = ProgramUnit::with('program')->findOrFail($id);
+        $this->authorizeProgram($unit->program);
 
-        $unit = ProgramUnit::findOrFail($id);
         $this->validateUnit($request);
         $unit->update($this->unitFields($request));
 
@@ -68,9 +73,9 @@ class ProgramUnitController extends Controller
 
     public function destroy($id)
     {
-        $this->requireAdmin();
+        $unit = ProgramUnit::with('program')->findOrFail($id);
+        $this->authorizeProgram($unit->program);
 
-        $unit = ProgramUnit::findOrFail($id);
         $programId = $unit->program_id;
         // Lessons that belonged to this unit's modules simply fall back to
         // flat (program_module_id nulls via the FK's nullOnDelete) - nothing
@@ -145,27 +150,53 @@ class ProgramUnitController extends Controller
      *  updating the old one - matching on anything fuzzier than an exact
      *  title risks silently overwriting the wrong lesson). Never deletes
      *  anything, and never touches a lesson's materials/quiz/marks - only
-     *  title/description/sort_order/which Module it belongs to. */
-    public function importCsv(Request $request, $programId)
+     *  title/description/sort_order/which Module it belongs to.
+     *
+     *  Also accepts a ZIP in that same "format already there" as the
+     *  course-level bulk import (ProgramClassRepository::bulkStore()):
+     *  a curriculum.csv (same columns as above) at the zip's top level or
+     *  one folder deep, plus an optional materials.csv (columns: lesson,
+     *  label, file - "file" is either a filename found under files/, or a
+     *  plain http(s) link) and a files/ folder holding the actual
+     *  documents. Materials are matched to a lesson by its exact title,
+     *  same as the lesson row itself. */
+    public function importCsv(Request $request, $programId, B2Storage $storage)
     {
-        $this->requireAdmin();
-
         $program = Program::find($programId);
         if (!$program) {
             return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
         }
+        $this->authorizeProgram($program);
 
         $request->validate([
-            'curriculum_file' => 'required|file|mimes:csv,txt|max:5120',
+            'curriculum_file' => 'required|file|mimes:csv,txt,zip|max:20480',
         ]);
 
-        $handle = fopen($request->file('curriculum_file')->getRealPath(), 'r');
+        $file = $request->file('curriculum_file');
+        if (strtolower($file->getClientOriginalExtension()) === 'zip') {
+            return $this->importZip($file, $program, $programId, $storage);
+        }
+
+        $handle = fopen($file->getRealPath(), 'r');
         $header = fgetcsv($handle);
         if (!$header) {
             fclose($handle);
             return redirect()->route('program-unit.index', $programId)->with('danger', 'That file has no header row - nothing was imported.');
         }
 
+        $result = $this->processCurriculumCsv($handle, $header, $program);
+        fclose($handle);
+
+        return redirect()->route('program-unit.index', $programId)->with('success', $this->importMessage($result));
+    }
+
+    /** Shared row-processing for importCsv()'s plain-CSV path and
+     *  importZip()'s curriculum.csv - creates/updates Units, Modules and
+     *  Lessons exactly as importCsv()'s own doc comment describes.
+     *  @return array{units:int,modules:int,lessons:ProgramClass[]} lessons
+     *  keyed by title, for importZip() to match materials.csv rows against. */
+    private function processCurriculumCsv($handle, array $header, Program $program): array
+    {
         $colIndex = [];
         foreach ($header as $i => $h) {
             $colIndex[strtolower(trim((string) $h))] = $i;
@@ -175,10 +206,10 @@ class ProgramUnitController extends Controller
             return ($i !== null && isset($row[$i])) ? trim((string) $row[$i]) : '';
         };
 
-        $units       = [];
-        $modules     = [];
-        $unitOrder   = 0;
-        $lessonCount = 0;
+        $units   = [];
+        $modules = [];
+        $lessons = [];
+        $unitOrder = 0;
 
         while (($row = fgetcsv($handle)) !== false) {
             $unitTitle = $get($row, 'unit');
@@ -191,10 +222,10 @@ class ProgramUnitController extends Controller
                 $isNewUnit = !$unit->exists;
                 $unit->program_id = $program->id;
 
-                $desc     = $get($row, 'unit_description');
-                $objs     = $get($row, 'unit_objectives');
-                $outcomes = $get($row, 'unit_outcomes');
-                $keywords = $get($row, 'unit_keywords');
+                $desc      = $get($row, 'unit_description');
+                $objs      = $get($row, 'unit_objectives');
+                $outcomes  = $get($row, 'unit_outcomes');
+                $keywords  = $get($row, 'unit_keywords');
                 $projTitle = $get($row, 'unit_project_title');
                 $projDesc  = $get($row, 'unit_project_description');
 
@@ -251,14 +282,171 @@ class ProgramUnitController extends Controller
             }
 
             $lesson->save();
-            $lessonCount++;
+            $lessons[$lessonTitle] = $lesson;
         }
 
-        fclose($handle);
+        return ['units' => count($units), 'modules' => count($modules), 'lessons' => $lessons];
+    }
 
-        $message = count($units) . ' unit(s), ' . count($modules) . ' module(s), ' . $lessonCount . ' lesson(s) imported or updated.'
-            . ' A lesson is matched by its exact title - if a title in the CSV doesn\'t exactly match an existing lesson here, it was added as a new one rather than updating it.';
+    private function importMessage(array $result, int $materialsImported = 0): string
+    {
+        $message = $result['units'] . ' unit(s), ' . $result['modules'] . ' module(s), ' . count($result['lessons']) . ' lesson(s) imported or updated.';
+        if ($materialsImported > 0) {
+            $message .= ' ' . $materialsImported . ' material(s) attached.';
+        }
+        $message .= ' A lesson is matched by its exact title - if a title in the file doesn\'t exactly match an existing lesson here, it was added as a new one rather than updating it.';
 
-        return redirect()->route('program-unit.index', $programId)->with('success', $message);
+        return $message;
+    }
+
+    /** The ZIP path: curriculum.csv (same columns as the plain-CSV import)
+     *  plus an optional materials.csv (lesson, label, file) and a files/
+     *  folder - same shape as ProgramClassRepository::bulkStore(), just
+     *  matching materials to a lesson by title instead of a serial number. */
+    private function importZip($zipFile, Program $program, $programId, B2Storage $storage)
+    {
+        $tmpDir = storage_path('app/tmp/program-unit-bulk-' . uniqid());
+        if (!is_dir($tmpDir) && !mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
+            return redirect()->route('program-unit.index', $programId)->with('danger', 'Could not create a temporary folder to unzip into.');
+        }
+
+        try {
+            $zip = new \ZipArchive();
+            if ($zip->open($zipFile->getRealPath()) !== true) {
+                return redirect()->route('program-unit.index', $programId)->with('danger', 'That file could not be opened as a zip.');
+            }
+            $zip->extractTo($tmpDir);
+            $zip->close();
+
+            $root = $this->findEntry($tmpDir, 'curriculum.csv', false)
+                ? $tmpDir
+                : $this->firstSubdirContaining($tmpDir, 'curriculum.csv');
+
+            $curriculumPath = $root ? $this->findEntry($root, 'curriculum.csv', false) : null;
+            if (!$curriculumPath) {
+                return redirect()->route('program-unit.index', $programId)->with('danger', 'No curriculum.csv found in that zip (looked at its top level and one folder deep).');
+            }
+
+            $handle = fopen($curriculumPath, 'r');
+            $header = fgetcsv($handle);
+            if (!$header) {
+                fclose($handle);
+                return redirect()->route('program-unit.index', $programId)->with('danger', 'curriculum.csv has no header row.');
+            }
+            $result = $this->processCurriculumCsv($handle, $header, $program);
+            fclose($handle);
+
+            $materialsPath = $this->findEntry($root, 'materials.csv', false);
+            $filesDir      = $this->findEntry($root, 'files', true) ?? $this->findEntry($root, 'materials', true);
+            $materialsImported = 0;
+
+            if ($materialsPath) {
+                $mHandle = fopen($materialsPath, 'r');
+                $mHeader = fgetcsv($mHandle);
+                if ($mHeader) {
+                    $mColIndex = [];
+                    foreach ($mHeader as $i => $h) {
+                        $mColIndex[strtolower(trim((string) $h))] = $i;
+                    }
+
+                    while (($mRow = fgetcsv($mHandle)) !== false) {
+                        $lessonTitle = isset($mColIndex['lesson'], $mRow[$mColIndex['lesson']]) ? trim((string) $mRow[$mColIndex['lesson']]) : '';
+                        $label       = isset($mColIndex['label'], $mRow[$mColIndex['label']]) ? trim((string) $mRow[$mColIndex['label']]) : '';
+                        $fileRef     = isset($mColIndex['file'], $mRow[$mColIndex['file']]) ? trim((string) $mRow[$mColIndex['file']]) : '';
+
+                        $lesson = $result['lessons'][$lessonTitle] ?? null;
+                        if (!$lesson || $fileRef === '') {
+                            continue;
+                        }
+
+                        $storageKey = null;
+                        $originalFilename = null;
+                        $url = null;
+
+                        if (preg_match('#^https?://#i', $fileRef)) {
+                            $url = $fileRef;
+                        } else {
+                            $realPath = $filesDir ? $this->findEntry($filesDir, $fileRef, false) : null;
+                            if (!$realPath) {
+                                continue;
+                            }
+                            $uploadedFile = new \Illuminate\Http\UploadedFile($realPath, basename($fileRef), null, null, true);
+                            $uploaded = $storage->upload($uploadedFile, 'program-class-materials');
+                            if (!$uploaded['ok']) {
+                                continue;
+                            }
+                            $storageKey       = $uploaded['storage_key'];
+                            $originalFilename = $uploaded['original_filename'];
+                        }
+
+                        \App\Models\WebsiteSetup\ProgramClassMaterial::create([
+                            'program_class_id'  => $lesson->id,
+                            'label'             => $label ?: 'Material',
+                            'url'               => $storageKey ? null : $url,
+                            'storage_key'       => $storageKey,
+                            'original_filename' => $originalFilename,
+                            'sort_order'        => $lesson->materials()->count(),
+                        ]);
+                        $materialsImported++;
+                    }
+                }
+                fclose($mHandle);
+            }
+
+            return redirect()->route('program-unit.index', $programId)->with('success', $this->importMessage($result, $materialsImported));
+        } catch (\Throwable $th) {
+            \Log::error('Program Unit Bulk Import Error: ' . $th->getMessage());
+            return redirect()->route('program-unit.index', $programId)->with('danger', 'Something went wrong reading that zip: ' . $th->getMessage());
+        } finally {
+            $this->deleteDirectoryRecursively($tmpDir);
+        }
+    }
+
+    private function firstSubdirContaining(string $tmpDir, string $filename): ?string
+    {
+        foreach (scandir($tmpDir) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $sub = $tmpDir . '/' . $entry;
+            if (is_dir($sub) && $this->findEntry($sub, $filename, false)) {
+                return $sub;
+            }
+        }
+        return null;
+    }
+
+    /** Same case-insensitive top-level lookup as
+     *  ProgramClassRepository::findEntryCaseInsensitive(). */
+    private function findEntry(?string $dir, string $name, bool $isDir): ?string
+    {
+        if ($dir === null || !is_dir($dir)) {
+            return null;
+        }
+        foreach (scandir($dir) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $path = $dir . '/' . $entry;
+            if (strtolower($entry) === strtolower($name) && ($isDir ? is_dir($path) : is_file($path))) {
+                return $path;
+            }
+        }
+        return null;
+    }
+
+    private function deleteDirectoryRecursively(string $dir): void
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+        foreach (scandir($dir) ?: [] as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+            $path = $dir . '/' . $item;
+            is_dir($path) ? $this->deleteDirectoryRecursively($path) : @unlink($path);
+        }
+        @rmdir($dir);
     }
 }

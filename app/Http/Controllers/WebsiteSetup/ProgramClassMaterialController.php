@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\WebsiteSetup;
 
 use App\Http\Controllers\Controller;
+use App\Models\WebsiteSetup\ProgramClass;
 use App\Models\WebsiteSetup\ProgramClassMaterial;
 use App\Services\B2Storage;
 use App\Services\FilePreviewService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ProgramClassMaterialController extends Controller
 {
@@ -59,5 +62,59 @@ class ProgramClassMaterialController extends Controller
         $fileUrl = $row->storage_key ? $storage->temporaryDownloadUrl($row->storage_key, 1800) : $row->url;
 
         return response()->json($preview->resolve($fileUrl, $row->original_filename ?: $row->label));
+    }
+
+    /** Lets whoever can manage this lesson (its teacher, or an admin) add
+     *  one Resource straight from Course Details, without opening the full
+     *  lesson Edit screen - a label plus either an uploaded file or a
+     *  pasted link. Same upload path bulk import and the Edit form's own
+     *  materials repeater already use. */
+    public function quickAdd(Request $request, $programClass, B2Storage $storage)
+    {
+        $class = ProgramClass::with('program.teachers')->find($programClass);
+        if (!$class) {
+            return redirect()->back()->with('danger', 'Lesson not found.');
+        }
+
+        $user = Auth::user();
+        $isAdmin = (int) ($user->role_id ?? 0) === 1;
+        if (!$isAdmin) {
+            $staffId = $user->staff->id ?? null;
+            if (!$staffId || !$class->program->teachers->contains('id', $staffId)) {
+                abort(403, "You're not assigned to teach this program.");
+            }
+        }
+
+        $request->validate([
+            'label' => 'required|string|max:150',
+            'url'   => 'nullable|string|max:500',
+            'file'  => 'nullable|file|max:51200',
+        ]);
+
+        if (!$request->hasFile('file') && trim((string) $request->url) === '') {
+            return redirect()->back()->with('danger', 'Add either a file or a link for that resource.');
+        }
+
+        $storageKey = null;
+        $originalFilename = null;
+        if ($request->hasFile('file')) {
+            $uploaded = $storage->upload($request->file('file'), 'program-class-materials');
+            if (!$uploaded['ok']) {
+                return redirect()->back()->with('danger', $uploaded['message']);
+            }
+            $storageKey = $uploaded['storage_key'];
+            $originalFilename = $uploaded['original_filename'];
+        }
+
+        ProgramClassMaterial::create([
+            'program_class_id'  => $class->id,
+            'label'             => $request->label,
+            'url'               => $storageKey ? null : (trim((string) $request->url) ?: null),
+            'storage_key'       => $storageKey,
+            'original_filename' => $originalFilename,
+            'sort_order'        => $class->materials()->count(),
+        ]);
+
+        return redirect()->back()->with('success', 'Resource added.');
     }
 }

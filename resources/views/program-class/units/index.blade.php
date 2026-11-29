@@ -37,6 +37,12 @@
                 </ol>
             </div>
             <div class="col-sm-4 text-end">
+                <a href="{{ route('program-class.create', $data['program']->id) }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-plus"></i> Add a lesson
+                </a>
+                <a href="{{ route('program-class.bulk-create', $data['program']->id) }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-file-zipper"></i> Bulk import
+                </a>
                 <a href="{{ route('program.edit', $data['program']->id) }}" class="btn btn-outline-secondary btn-sm">
                     <i class="fa-solid fa-arrow-left"></i> Back to Program
                 </a>
@@ -63,9 +69,11 @@
 
     <div class="card ot-card mb-4">
         <div class="card-body">
-            <h5 class="mb-1"><i class="fa-solid fa-file-csv me-1"></i> Upload curriculum CSV</h5>
+            <h5 class="mb-1"><i class="fa-solid fa-file-csv me-1"></i> Upload curriculum</h5>
             <p class="text-secondary mb-2" style="font-size:.85rem;">
-                Upload a CSV to create or update this program's Units, Modules and Lessons in one go, instead of typing them in by hand below.
+                Upload a CSV (text only) or a zip to create or update this program's Units, Modules and Lessons in one go, instead of typing them in by hand below.
+                A zip also attaches Resources: a <code>curriculum.csv</code> (same columns as the plain CSV) at its top level, plus an optional <code>materials.csv</code>
+                (columns: lesson, label, file) and a <code>files/</code> folder — same shape as the course-level "Bulk import" zip, just matching a lesson by its title instead of a serial number.
                 Matches by exact title to update what's already here rather than duplicate it — re-uploading a refined version of the same file is safe.
                 <a href="{{ route('program-unit.sample-csv') }}">Download the column format</a>.
             </p>
@@ -74,7 +82,7 @@
                 <div class="ot_fileUploader left-side mb-1" style="max-width: 360px;">
                     <input class="form-control ot-input" type="text" value="" placeholder="No file chosen" readonly>
                     <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-lg ot-btn-primary">Browse</span></button>
-                    <input type="file" class="d-none" name="curriculum_file" accept=".csv,.txt" required>
+                    <input type="file" class="d-none" name="curriculum_file" accept=".csv,.txt,.zip" required>
                 </div>
                 <button type="submit" class="btn ot-btn-primary">Import</button>
             </form>

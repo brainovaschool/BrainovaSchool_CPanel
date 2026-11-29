@@ -9,21 +9,26 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /** A Unit's Modules - see ProgramUnitController for the parent screen this
- *  is managed from. Admin-only, same reasoning as that controller. */
+ *  is managed from, and its authorizeProgram() for the teacher-or-admin rule
+ *  used here too (named that, not authorize(), to avoid colliding with the
+ *  base Controller's own public authorize() from AuthorizesRequests). */
 class ProgramModuleController extends Controller
 {
-    private function requireAdmin(): void
+    private function authorizeProgram(\App\Models\WebsiteSetup\Program $program): void
     {
-        if ((int) (Auth::user()->role_id ?? 0) !== 1) {
-            abort(403, 'Only an admin can organise units and modules.');
+        $user = Auth::user();
+        if ($user && (int) $user->role_id !== 1) {
+            $staffId = $user->staff->id ?? null;
+            if (!$staffId || !$program->teachers()->where('staff.id', $staffId)->exists()) {
+                abort(403, "You're not assigned to teach this program.");
+            }
         }
     }
 
     public function store(Request $request, $unitId)
     {
-        $this->requireAdmin();
-
-        $unit = ProgramUnit::findOrFail($unitId);
+        $unit = ProgramUnit::with('program')->findOrFail($unitId);
+        $this->authorizeProgram($unit->program);
         $this->validateModule($request);
 
         $unit->modules()->create([
@@ -37,9 +42,8 @@ class ProgramModuleController extends Controller
 
     public function update(Request $request, $id)
     {
-        $this->requireAdmin();
-
-        $module = ProgramModule::with('unit')->findOrFail($id);
+        $module = ProgramModule::with('unit.program')->findOrFail($id);
+        $this->authorizeProgram($module->unit->program);
         $this->validateModule($request);
 
         $module->update([
@@ -53,9 +57,8 @@ class ProgramModuleController extends Controller
 
     public function destroy($id)
     {
-        $this->requireAdmin();
-
-        $module = ProgramModule::with('unit')->findOrFail($id);
+        $module = ProgramModule::with('unit.program')->findOrFail($id);
+        $this->authorizeProgram($module->unit->program);
         $programId = $module->unit->program_id;
         // Lessons in this module simply fall back to flat (program_module_id
         // nulls via the FK's nullOnDelete) - they are never deleted.

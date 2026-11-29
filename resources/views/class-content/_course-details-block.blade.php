@@ -145,6 +145,30 @@
     @endpush
 @endonce
 
+{{-- The "Add resource" mini-form's file picker - same ".ot_fileUploader"
+     Browse-button pattern as program-class/_form.blade.php: the theme's own
+     main.js hides every <input type="file"> on the page, so the visible
+     placeholder + Browse button are what actually trigger it. --}}
+@once
+    @push('script')
+    <script>
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('.ot-browse-btn');
+            if (!btn) return;
+            var input = btn.closest('.ot_fileUploader')?.querySelector('input[type="file"]');
+            if (input) input.click();
+        });
+        document.addEventListener('change', function (e) {
+            if (!e.target.matches('.ot_fileUploader input[type="file"]')) return;
+            var placeholder = e.target.closest('.ot_fileUploader')?.querySelector('input[type="text"]');
+            if (placeholder && e.target.files && e.target.files[0]) {
+                placeholder.value = e.target.files[0].name;
+            }
+        });
+    </script>
+    @endpush
+@endonce
+
 @php
     // The 4 parent Overview controllers put everything into $data (e.g.
     // $data['courseOptions']) rather than passing bare variables, and
@@ -243,8 +267,7 @@
                 <p class="cc-cd-label mb-0">Lessons in this course</p>
                 <div class="d-flex align-items-center gap-3">
                     @if ($cd_can_manage)
-                        <a class="cc-cd-manage-link" href="{{ route('program-class.create', $cd_selected->id) }}"><i class="fa-solid fa-plus"></i> Add a lesson</a>
-                        <a class="cc-cd-manage-link" href="{{ route('program-class.bulk-create', $cd_selected->id) }}"><i class="fa-solid fa-file-zipper"></i> Bulk import</a>
+                        <a class="cc-cd-manage-link" href="{{ route('program-unit.index', $cd_selected->id) }}"><i class="fa-solid fa-layer-group"></i> Manage lessons (Units &amp; Modules)</a>
                     @endif
                     @if ($cd_is_admin)
                         <a class="cc-cd-manage-link" href="{{ route('program.edit', $cd_selected->id) }}">Manage in Website Setup <i class="fa-solid fa-arrow-right"></i></a>
@@ -720,6 +743,12 @@
         .cc-cd-download-btn { flex-shrink: 0; font-weight: 700; font-size: 0.82rem; color: #0097b2; text-decoration: none; }
         .cc-cd-download-btn:hover { text-decoration: underline; }
         .cc-cd-res-preview-col { display: flex; }
+        .cc-cd-res-add-form {
+            display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+            margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0;
+        }
+        .cc-cd-res-add-form input[type="text"].form-control { max-width: 180px; }
+        .cc-cd-res-add-form .ot_fileUploader { max-width: 220px; }
         .cc-cd-preview-panel {
             width: 100%; min-height: 320px; border-radius: 8px; overflow: hidden;
             background: #fff; display: flex; align-items: center; justify-content: center;
