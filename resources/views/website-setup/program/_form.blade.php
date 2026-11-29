@@ -1,6 +1,123 @@
 @php $p = $data['program'] ?? null; @endphp
 @php $accents = ['teal', 'ocean', 'amber', 'indigo', 'violet', 'rose', 'coral', 'slate']; @endphp
 
+@if (!$p)
+    {{-- Only on Add Program - there's no program yet for the Edit page's
+         server-side "Upload course info CSV" import to update, so this
+         reads the CSV in the browser and fills in the content fields below
+         directly, same column format, before Category/Teachers/Students
+         etc. are picked by hand and the whole form is actually saved. --}}
+    <div class="col-md-12 mb-3">
+        <div class="card" style="background:#f8fafc; border:1px solid #e2e8f0;">
+            <div class="card-body">
+                <h5 class="mb-1"><i class="fa-solid fa-file-csv me-1"></i> Fill in from a course info CSV</h5>
+                <p class="text-secondary mb-2" style="font-size:.85rem;">
+                    Same column format as the Edit page's importer - fills in Title, Badge, Course Type, Description and the other content fields below from one CSV row.
+                    You still pick Category, Focus Area, Teachers and Students yourself, then Submit as normal.
+                    <a href="{{ route('program.info-sample-csv') }}">Download the column format</a>.
+                </p>
+                <div class="ot_fileUploader left-side mb-1" style="max-width: 360px;">
+                    <input class="form-control ot-input" type="text" id="programInfoCsvName" value="" placeholder="No file chosen" readonly>
+                    <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-lg ot-btn-primary">Browse</span></button>
+                    <input type="file" class="d-none" id="programInfoCsvInput" accept=".csv,.txt">
+                </div>
+                <div id="programInfoCsvMsg" class="small mt-1"></div>
+            </div>
+        </div>
+    </div>
+
+    @push('script')
+    <script>
+    (function () {
+        // Same ".ot_fileUploader" Browse-button pattern used elsewhere -
+        // the theme's own main.js hides every <input type="file">, so the
+        // visible placeholder + Browse button are what actually trigger it.
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('.ot-browse-btn');
+            if (!btn) return;
+            var input = btn.closest('.ot_fileUploader')?.querySelector('input[type="file"]');
+            if (input) input.click();
+        });
+
+        // Minimal single-row CSV parser - handles quoted fields, commas
+        // and escaped "" quotes inside them. Good enough for one header
+        // row + one data row; not a general multi-row CSV parser.
+        function parseCsvLine(line) {
+            var cells = [];
+            var cur = '';
+            var inQuotes = false;
+            for (var i = 0; i < line.length; i++) {
+                var ch = line[i];
+                if (inQuotes) {
+                    if (ch === '"') {
+                        if (line[i + 1] === '"') { cur += '"'; i++; } else { inQuotes = false; }
+                    } else {
+                        cur += ch;
+                    }
+                } else if (ch === '"') {
+                    inQuotes = true;
+                } else if (ch === ',') {
+                    cells.push(cur); cur = '';
+                } else {
+                    cur += ch;
+                }
+            }
+            cells.push(cur);
+            return cells;
+        }
+
+        var LIST_FIELDS = ['overview', 'highlights', 'course_learning_outcomes'];
+
+        var fileInput = document.getElementById('programInfoCsvInput');
+        fileInput.addEventListener('change', function () {
+            var file = fileInput.files && fileInput.files[0];
+            var nameBox = document.getElementById('programInfoCsvName');
+            var msg = document.getElementById('programInfoCsvMsg');
+            if (!file) return;
+            nameBox.value = file.name;
+
+            var reader = new FileReader();
+            reader.onload = function () {
+                var lines = String(reader.result).replace(/\r\n/g, '\n').split('\n').filter(function (l) { return l.trim() !== ''; });
+                if (lines.length < 2) {
+                    msg.textContent = 'That file has no data row below the header.';
+                    msg.className = 'small mt-1 text-danger';
+                    return;
+                }
+                var header = parseCsvLine(lines[0]).map(function (h) { return h.trim().toLowerCase(); });
+                var data = parseCsvLine(lines[1]);
+
+                var filled = [];
+                header.forEach(function (col, i) {
+                    var value = (data[i] || '').trim();
+                    if (value === '') return;
+
+                    if (col === 'course_type') {
+                        var select = document.querySelector('[name="course_type"]');
+                        var slug = value.toLowerCase().replace(/\s+/g, '_');
+                        if (select && select.querySelector('option[value="' + slug + '"]')) {
+                            select.value = slug;
+                            filled.push(col);
+                        }
+                        return;
+                    }
+
+                    var field = document.querySelector('[name="' + col + '"]');
+                    if (!field) return;
+                    field.value = LIST_FIELDS.indexOf(col) !== -1 ? value.split('|').map(function (v) { return v.trim(); }).join('\n') : value;
+                    filled.push(col);
+                });
+
+                msg.textContent = filled.length ? ('Filled in: ' + filled.join(', ') + '.') : 'No matching columns found in that file.';
+                msg.className = 'small mt-1 ' + (filled.length ? 'text-success' : 'text-danger');
+            };
+            reader.readAsText(file);
+        });
+    })();
+    </script>
+    @endpush
+@endif
+
 <div class="row">
     <div class="col-md-6 mb-3">
         <label class="form-label">{{ ___('settings.category') }} <span class="fillable">*</span></label>
