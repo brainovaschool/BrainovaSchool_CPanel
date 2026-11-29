@@ -41,6 +41,22 @@
 
     <div class="card ot-card mb-4">
         <div class="card-body">
+            <h5 class="mb-1"><i class="fa-solid fa-file-csv me-1"></i> Upload curriculum CSV</h5>
+            <p class="text-secondary mb-2" style="font-size:.85rem;">
+                Upload a CSV to create or update this program's Units, Modules and Lessons in one go, instead of typing them in by hand below.
+                Matches by exact title to update what's already here rather than duplicate it — re-uploading a refined version of the same file is safe.
+                <a href="{{ route('program-unit.sample-csv') }}">Download the column format</a>.
+            </p>
+            <form action="{{ route('program-unit.import', $data['program']->id) }}" method="post" enctype="multipart/form-data" class="d-flex align-items-center gap-2 flex-wrap">
+                @csrf
+                <input type="file" name="curriculum_file" accept=".csv,.txt" class="form-control" style="max-width: 360px;" required>
+                <button type="submit" class="btn ot-btn-primary">Import</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card ot-card mb-4">
+        <div class="card-body">
             <details>
                 <summary style="cursor:pointer; font-weight: 700;"><i class="fa-solid fa-plus"></i> Add a new unit</summary>
                 <form action="{{ route('program-unit.store', $data['program']->id) }}" method="post" class="mt-3">

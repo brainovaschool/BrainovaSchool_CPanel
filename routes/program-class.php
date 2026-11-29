@@ -105,10 +105,12 @@ Route::middleware(saasMiddleware())->group(function () {
                 // modules are created/edited/deleted from forms on that same
                 // page, so there's no separate create/edit view for either.
                 Route::controller(ProgramUnitController::class)->prefix('program-class-units')->name('program-unit.')->group(function () {
-                    Route::get('/{programId}',     'index')->name('index');
-                    Route::post('/{programId}',    'store')->name('store')->middleware('DemoCheck');
-                    Route::put('/unit/{id}',       'update')->name('update')->middleware('DemoCheck');
-                    Route::delete('/unit/{id}',    'destroy')->name('destroy')->middleware('DemoCheck');
+                    Route::get('/sample-csv',       'downloadSample')->name('sample-csv');
+                    Route::get('/{programId}',      'index')->name('index');
+                    Route::post('/{programId}',     'store')->name('store')->middleware('DemoCheck');
+                    Route::post('/{programId}/import', 'importCsv')->name('import')->middleware('DemoCheck');
+                    Route::put('/unit/{id}',        'update')->name('update')->middleware('DemoCheck');
+                    Route::delete('/unit/{id}',     'destroy')->name('destroy')->middleware('DemoCheck');
                 });
 
                 Route::controller(ProgramModuleController::class)->prefix('program-class-modules')->name('program-module.')->group(function () {
