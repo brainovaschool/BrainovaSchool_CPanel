@@ -236,8 +236,19 @@
         <span class="q-num">{{ $i + 1 }}</span>
         <div class="flex-grow-1 min-w-0">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                <p class="mb-0 fw-semibold" style="font-size:14px;color:var(--bt)">{{ $q['question'] }}</p>
+                <p class="mb-0 fw-semibold" style="font-size:14px;color:var(--bt)">
+                    {{ $q['question'] }}
+                    @if(!empty($q['tag']))
+                        <span class="badge bg-secondary ms-1" style="font-size:10px;vertical-align:middle">{{ $q['tag'] }}</span>
+                    @endif
+                </p>
                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    @if(!empty($q['marks']))
+                        <span class="text-muted" style="font-size:12px">{{ rtrim(rtrim(number_format($q['marks'], 2, '.', ''), '0'), '.') }} mark{{ (float) $q['marks'] === 1.0 ? '' : 's' }}</span>
+                    @endif
+                    @if(!empty($q['avg_seconds_spent']))
+                        <span class="text-muted" style="font-size:12px"><i class="fa-regular fa-clock me-1"></i>avg {{ gmdate($q['avg_seconds_spent'] >= 3600 ? 'H:i:s' : 'i:s', $q['avg_seconds_spent']) }}</span>
+                    @endif
                     <span class="acc-badge {{ $accBg }}">{{ $pct }}% correct</span>
                     <span class="text-muted" style="font-size:12px">{{ $q['correct_count'] }} / {{ max($q['total_attempts'], 1) }} responses</span>
                 </div>

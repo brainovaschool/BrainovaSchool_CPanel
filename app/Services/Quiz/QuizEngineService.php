@@ -41,7 +41,12 @@ class QuizEngineService
      *  HomeworkRepository::processQuizCsv(). Refuses (does nothing
      *  destructive) if this owner already has recorded attempts, so a
      *  re-upload can never silently invalidate a student's result.
-     *  @return array{status:string,message?:string,imported?:int} */
+     *  Columns 9 ("Marks") and 10 ("Tag") are optional and new - an older
+     *  CSV without them still imports fine, it just leaves those columns
+     *  null. When EVERY imported row has its own mark, `marks_total` is
+     *  returned so the caller can set the quiz's total marks to match
+     *  instead of the admin having to add them up by hand.
+     *  @return array{status:string,message?:string,imported?:int,marks_total?:float} */
     public function replaceQuestions(UploadedFile $file, string $ownerColumn, int $ownerId): array
     {
         if ($this->hasAnyAttempts($ownerColumn, $ownerId)) {
@@ -56,13 +61,19 @@ class QuizEngineService
         $handle = fopen($file->getRealPath(), 'r');
         fgetcsv($handle); // skip the header row
 
-        $imported = 0;
-        $now      = now();
+        $imported     = 0;
+        $marksSum     = 0.0;
+        $allHaveMarks = true;
+        $now          = now();
 
         while (($row = fgetcsv($handle, 1000, ',')) !== false) {
             if (count($row) < 6 || empty(trim($row[0]))) {
                 continue;
             }
+
+            $marks        = (isset($row[8]) && trim((string) $row[8]) !== '') ? (float) $row[8] : null;
+            $allHaveMarks = $allHaveMarks && $marks !== null;
+            $marksSum    += $marks ?? 0;
 
             DB::table('homework_quiz_questions')->insert([
                 $ownerColumn     => $ownerId,
@@ -74,6 +85,8 @@ class QuizEngineService
                 'correct_answer' => trim($row[5] ?? ''),
                 'hint'           => isset($row[6]) && $row[6] !== '' ? trim($row[6]) : null,
                 'explanation'    => isset($row[7]) && $row[7] !== '' ? trim($row[7]) : null,
+                'marks'          => $marks,
+                'tag'            => isset($row[9]) && trim((string) $row[9]) !== '' ? trim($row[9]) : null,
                 'created_at'     => $now,
                 'updated_at'     => $now,
             ]);
@@ -82,20 +95,32 @@ class QuizEngineService
 
         fclose($handle);
 
-        return ['status' => 'ok', 'imported' => $imported];
+        $result = ['status' => 'ok', 'imported' => $imported];
+        if ($imported > 0 && $allHaveMarks) {
+            $result['marks_total'] = round($marksSum, 2);
+        }
+
+        return $result;
     }
 
-    /** Grades a submitted attempt against $questions - same scoring rule as
-     *  the Homework quiz: each correct answer earns (maxMarks / question
-     *  count), halved if that question's hint was used. Returns the earned
-     *  total plus the per-question answer rows and any skill-mastery events
-     *  to record - writing those rows/events to the right tables is left to
-     *  the caller, since where they land differs per owner type.
+    /** Grades a submitted attempt against $questions - each correct answer
+     *  earns that question's own `marks` value (halved if that question's
+     *  hint was used); for a question set with no per-question marks at
+     *  all (an older CSV, or any set that never got one), it falls back to
+     *  the original rule of splitting maxMarks evenly across every
+     *  question, so nothing already graded this way changes. $secondsSpent
+     *  is optional ({question_id: seconds}, from the take-quiz page's own
+     *  per-question stopwatch) and is only ever recorded for reporting -
+     *  it never affects the score. Returns the earned total plus the
+     *  per-question answer rows and any skill-mastery events to record -
+     *  writing those rows/events to the right tables is left to the
+     *  caller, since where they land differs per owner type.
      *  @return array{earned:float, answer_rows:array, skill_events:array} */
-    public function grade(Collection $questions, array $answers, array $hintsUsed, float $maxMarks): array
+    public function grade(Collection $questions, array $answers, array $hintsUsed, float $maxMarks, array $secondsSpent = []): array
     {
         $totalQuestions   = $questions->count();
         $marksPerQuestion = ($totalQuestions > 0 && $maxMarks > 0) ? $maxMarks / $totalQuestions : 1.0;
+        $anyExplicitMarks = $questions->contains(fn ($q) => isset($q->marks) && $q->marks !== null);
 
         $earnedMarks = 0.0;
         $answerRows  = [];
@@ -110,8 +135,12 @@ class QuizEngineService
             $expected  = strtolower(trim((string) ($question->correct_answer ?? '')));
             $isCorrect = $picked !== '' && $picked === $expected;
 
+            $worth = $anyExplicitMarks
+                ? (float) ($question->marks ?? 1)
+                : $marksPerQuestion;
+
             if ($isCorrect) {
-                $points = $marksPerQuestion;
+                $points = $worth;
                 $qKey   = (string) $questionId;
                 if (!empty($hintsUsed[$questionId]) || !empty($hintsUsed[$qKey])) {
                     $points *= 0.5;
@@ -123,10 +152,13 @@ class QuizEngineService
                 $skillEvents[] = ['skill_id' => (int) $question->skill_id, 'correct' => $isCorrect];
             }
 
+            $seconds = $secondsSpent[$questionId] ?? $secondsSpent[(string) $questionId] ?? null;
+
             $answerRows[] = [
                 'question_id'     => $questionId,
                 'selected_answer' => $selected !== '' ? $selected : null,
                 'is_correct'      => $isCorrect ? 1 : 0,
+                'seconds_spent'   => is_numeric($seconds) ? (int) $seconds : null,
             ];
         }
 
@@ -145,9 +177,10 @@ class QuizEngineService
             return;
         }
 
-        $now  = now();
-        $rows = array_map(function (array $row) use ($ownerColumn, $ownerId, $studentId, $now) {
-            return [
+        $hasSeconds = Schema::hasColumn('homework_quiz_answers', 'seconds_spent');
+        $now        = now();
+        $rows       = array_map(function (array $row) use ($ownerColumn, $ownerId, $studentId, $now, $hasSeconds) {
+            $insert = [
                 $ownerColumn      => $ownerId,
                 'student_id'      => $studentId,
                 'question_id'     => $row['question_id'],
@@ -156,6 +189,11 @@ class QuizEngineService
                 'created_at'      => $now,
                 'updated_at'      => $now,
             ];
+            if ($hasSeconds) {
+                $insert['seconds_spent'] = $row['seconds_spent'] ?? null;
+            }
+
+            return $insert;
         }, $answerRows);
 
         foreach (array_chunk($rows, 100) as $chunk) {
@@ -232,19 +270,25 @@ class QuizEngineService
                 'skipped' => max(0, $submittedCount - $attempts),
             ];
 
+            $timedAnswers    = $qAnswers->pluck('seconds_spent')->filter(fn ($s) => $s !== null && is_numeric($s));
+            $avgSecondsSpent = $timedAnswers->isNotEmpty() ? (int) round($timedAnswers->avg()) : null;
+
             $result[] = [
-                'id'             => $q->id,
-                'question'       => $q->question,
-                'option_a'       => $q->option_a,
-                'option_b'       => $q->option_b,
-                'option_c'       => $q->option_c,
-                'option_d'       => $q->option_d,
-                'correct_answer' => $q->correct_answer,
-                'hint'           => $q->hint,
-                'total_attempts' => $attempts,
-                'correct_count'  => $correctCount,
-                'accuracy_pct'   => $accuracyPct,
-                'option_counts'  => $optionCounts,
+                'id'               => $q->id,
+                'question'         => $q->question,
+                'option_a'         => $q->option_a,
+                'option_b'         => $q->option_b,
+                'option_c'         => $q->option_c,
+                'option_d'         => $q->option_d,
+                'correct_answer'   => $q->correct_answer,
+                'hint'             => $q->hint,
+                'marks'            => isset($q->marks) && $q->marks !== null ? (float) $q->marks : null,
+                'tag'              => $q->tag ?? null,
+                'total_attempts'   => $attempts,
+                'correct_count'    => $correctCount,
+                'accuracy_pct'     => $accuracyPct,
+                'option_counts'    => $optionCounts,
+                'avg_seconds_spent' => $avgSecondsSpent,
             ];
         }
 

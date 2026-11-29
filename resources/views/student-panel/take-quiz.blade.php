@@ -183,6 +183,11 @@
     let userAnswers = {};   // { question_id: 'option_text' }
     let hintsUsed   = {};   // { question_id: true }
 
+    // Per-question time tracking - accumulates across Previous/Next, since a
+    // student can revisit a question more than once before submitting.
+    let questionSeconds   = {};   // { question_id: seconds }
+    let questionEnteredAt = null; // set once the first question is shown
+
     // Count-up stopwatch
     let elapsedSeconds = 0;
     let timerInterval;
@@ -220,9 +225,21 @@
     // Radio VALUES are the actual option text — NOT A/B/C/D letters.
     // This ensures comparison with DB correct_answer (which stores full text) works.
     // =========================================================================
+    // Adds the time since the current question was shown to its running
+    // total, before we either switch away from it or submit the quiz.
+    function stashCurrentQuestionTime() {
+        if (questionEnteredAt === null) return;
+        let q = questions[currentIndex];
+        if (!q) return;
+        let elapsed = Math.round((Date.now() - questionEnteredAt) / 1000);
+        questionSeconds[q.id] = (questionSeconds[q.id] || 0) + elapsed;
+    }
+
     function loadQuestion(index) {
         if (index < 0 || index >= questions.length) return;
+        stashCurrentQuestionTime();
         currentIndex = index;
+        questionEnteredAt = Date.now();
 
         let q = questions[index];
         $('#current-q-num').text(index + 1);
@@ -310,6 +327,7 @@
     // =========================================================================
     function submitQuiz() {
         stopTimer();
+        stashCurrentQuestionTime();
         $('#btn-submit').html('<i class="fa-solid fa-spinner fa-spin"></i> Submitting...').prop('disabled', true);
 
         // Build client-side review HTML (shown after server confirms)
@@ -362,6 +380,7 @@
                 program_class_id: ownerType === 'program_class' ? homeworkId : null,
                 answers:          userAnswers,
                 hints:            hintsUsed,
+                question_seconds: questionSeconds,
             },
             function (response) {
                 if (response.status === 'already_submitted') {

@@ -593,7 +593,11 @@ class ProgramClassRepository
      *  existing student-facing "Open quiz →" anchor on Course Details
      *  needs no changes at all. A quiz with no CSV ever uploaded keeps its
      *  plain typed-in link exactly as before - this only ever runs when a
-     *  file was actually submitted. Returns a warning string, or null. */
+     *  file was actually submitted. When every row in the CSV carries its
+     *  own "Marks" value, quiz_max_marks is set to their sum automatically
+     *  (replacing whatever was typed in that field) so the total shown to
+     *  students always matches what the questions actually add up to.
+     *  Returns a warning string, or null. */
     private function applyQuizCsv(ProgramClass $row, $request): ?string
     {
         if (!$request->hasFile('bulk_questions_file')) {
@@ -611,6 +615,12 @@ class ProgramClassRepository
         }
 
         $row->quiz_link_url = route('student-panel-program-class-quiz.take-quiz', $row->id);
+        if (isset($result['marks_total'])) {
+            // quiz_max_marks is a whole-number column; a question's marks
+            // can carry decimals (e.g. 0.5), but the quiz total shown to
+            // students is rounded to the nearest whole mark.
+            $row->quiz_max_marks = (int) round($result['marks_total']);
+        }
         $row->save();
 
         return null;

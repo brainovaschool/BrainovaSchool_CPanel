@@ -135,10 +135,11 @@ class ProgramClassQuizController extends Controller
         $questions = $this->quizEngine->questionsForOwner(QuizEngineService::OWNER_PROGRAM_CLASS, $classId);
         $maxMarks  = (float) ($class->quiz_max_marks ?? 0);
 
-        $answers   = is_array($request->answers) ? $request->answers : [];
-        $hintsUsed = is_array($request->hints) ? $request->hints : [];
+        $answers      = is_array($request->answers) ? $request->answers : [];
+        $hintsUsed    = is_array($request->hints) ? $request->hints : [];
+        $secondsSpent = is_array($request->question_seconds) ? $request->question_seconds : [];
 
-        $graded = $this->quizEngine->grade($questions, $answers, $hintsUsed, $maxMarks);
+        $graded = $this->quizEngine->grade($questions, $answers, $hintsUsed, $maxMarks, $secondsSpent);
 
         DB::beginTransaction();
         try {

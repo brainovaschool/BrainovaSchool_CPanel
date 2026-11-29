@@ -282,6 +282,7 @@
             </div>
             <div class="col-md-2 mb-2">
                 <input type="number" min="0" class="form-control ot-input" name="quiz_max_marks" value="{{ old('quiz_max_marks', $l->quiz_max_marks ?? '') }}" placeholder="Max marks">
+                <small class="text-secondary d-block mt-1" style="font-size:.75rem;">Only used if your CSV doesn't give each question its own Marks — if it does, this is set automatically from their total.</small>
             </div>
             <div class="col-md-12 mb-2">
                 <textarea class="form-control ot-textarea" name="quiz_description" rows="2" placeholder="What the quiz covers">{{ old('quiz_description', $l->quiz_description ?? '') }}</textarea>
@@ -295,6 +296,7 @@
                 </div>
                 <small class="text-secondary d-block mt-1">
                     Upload a CSV of multiple-choice questions to turn this into an auto-graded quiz students take right here, instead of a plain link — the Link field above will be filled in for you.
+                    Columns: Question, Option A–D, Correct Answer, Hint, Explanation, and optionally Marks (that question's own mark value) and Tag (e.g. "Strengthen" — for your own reference, not shown to students).
                     <a href="{{ route('program-class.quiz-sample-csv') }}">Download a sample CSV</a>.
                     @if ($l && $l->hasQuizQuestions())
                         <br><span class="text-success"><i class="fa-solid fa-circle-check"></i> {{ $l->quizQuestions()->count() }} question(s) attached — <a href="{{ route('program-class.quiz-analytics', $l->id) }}">View analytics</a>.</span>
