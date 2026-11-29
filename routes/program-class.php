@@ -114,6 +114,9 @@ Route::middleware(saasMiddleware())->group(function () {
                     Route::get('/{programId}',      'index')->name('index');
                     Route::post('/{programId}',     'store')->name('store')->middleware('DemoCheck');
                     Route::post('/{programId}/import', 'importCsv')->name('import')->middleware('DemoCheck');
+                    // Checkbox "Delete selected" on this page - see
+                    // ProgramUnitController::bulkDeleteLessons().
+                    Route::post('/{programId}/bulk-delete-lessons', 'bulkDeleteLessons')->name('bulk-delete-lessons')->middleware('DemoCheck');
                     // Academic curriculum only - a zip scoped to one of the
                     // program's 6 Terms (see ProgramUnitController::importTermZip()).
                     Route::post('/term/{termId}/import', 'importTermZip')->name('term.import')->middleware('DemoCheck');

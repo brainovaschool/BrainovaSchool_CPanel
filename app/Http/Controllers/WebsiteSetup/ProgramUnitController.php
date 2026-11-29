@@ -82,6 +82,30 @@ class ProgramUnitController extends Controller
         return redirect()->route('program-unit.index', $programId)->with('success', 'Unit added.');
     }
 
+    /** Deletes several lessons at once (checkboxes on this page, e.g. to
+     *  clean up duplicates from an accidental double-upload) - same
+     *  underlying delete as program-class.delete, just batched. Called via
+     *  fetch() from this page's own "Delete selected" button. Scoped to
+     *  lessons that actually belong to this program, so a tampered id in
+     *  the request can't delete someone else's lesson. */
+    public function bulkDeleteLessons(Request $request, $programId)
+    {
+        $program = Program::find($programId);
+        if (!$program) {
+            return response()->json(['message' => 'Program not found.'], 404);
+        }
+        $this->authorizeProgram($program);
+
+        $ids = array_values(array_filter((array) $request->input('lesson_ids', []), fn ($id) => is_numeric($id)));
+        if (empty($ids)) {
+            return response()->json(['message' => 'No lessons were selected.'], 422);
+        }
+
+        $deleted = ProgramClass::where('program_id', $program->id)->whereIn('id', $ids)->delete();
+
+        return response()->json(['message' => $deleted . ' lesson(s) deleted.', 'deleted' => $deleted]);
+    }
+
     public function update(Request $request, $id)
     {
         $unit = ProgramUnit::with('program')->findOrFail($id);

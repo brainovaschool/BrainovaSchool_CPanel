@@ -27,6 +27,58 @@
             placeholder.value = e.target.files[0].name;
         }
     });
+
+    // "Delete selected" bar - collects every checked .lesson-select-checkbox
+    // (across every Unit/Module/Term card and the "not in any Module" list)
+    // and deletes them all in one request, for cleaning up duplicates from
+    // an accidental double-upload without clicking Delete one at a time.
+    (function () {
+        var bar = document.getElementById('bulkDeleteBar');
+        var countEl = document.getElementById('bulkDeleteCount');
+        var btn = document.getElementById('bulkDeleteBtn');
+
+        function checked() {
+            return Array.prototype.slice.call(document.querySelectorAll('.lesson-select-checkbox:checked'));
+        }
+
+        function refresh() {
+            var n = checked().length;
+            countEl.textContent = n;
+            bar.classList.toggle('d-none', n === 0);
+        }
+
+        document.addEventListener('change', function (e) {
+            if (e.target.classList && e.target.classList.contains('lesson-select-checkbox')) {
+                refresh();
+            }
+        });
+
+        btn.addEventListener('click', function () {
+            var ids = checked().map(function (c) { return c.value; });
+            if (!ids.length) return;
+            if (!confirm('Delete ' + ids.length + ' selected lesson(s)? This cannot be undone.')) return;
+
+            var body = new URLSearchParams();
+            ids.forEach(function (id) { body.append('lesson_ids[]', id); });
+
+            fetch('{{ route('program-unit.bulk-delete-lessons', $data['program']->id) }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json',
+                },
+                body: body,
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                alert(data.message || 'Done.');
+                location.reload();
+            })
+            .catch(function () {
+                alert("Couldn't delete those lessons. Please try again.");
+            });
+        });
+    })();
 </script>
 @endpush
 
@@ -46,11 +98,19 @@
                 <a href="{{ route('program-class.create', $data['program']->id) }}" class="btn btn-outline-secondary btn-sm">
                     <i class="fa-solid fa-plus"></i> Add a lesson
                 </a>
+                <a href="{{ route('program-class.bulk-create', $data['program']->id) }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-file-zipper"></i> Bulk import
+                </a>
                 <a href="{{ route('program.edit', $data['program']->id) }}" class="btn btn-outline-secondary btn-sm">
                     <i class="fa-solid fa-arrow-left"></i> Back to Program
                 </a>
             </div>
         </div>
+    </div>
+
+    <div id="bulkDeleteBar" class="d-none alert alert-warning d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <span><span id="bulkDeleteCount">0</span> lesson(s) selected</span>
+        <button type="button" id="bulkDeleteBtn" class="btn btn-sm btn-danger">Delete selected</button>
     </div>
 
     @if ($errors->any())
@@ -129,9 +189,9 @@
             <div class="card-body">
                 <h5 class="mb-1"><i class="fa-solid fa-file-csv me-1"></i> Upload curriculum</h5>
                 <p class="text-secondary mb-2" style="font-size:.85rem;">
-                    Upload a CSV (text only) or a zip to create or update this program's Units, Modules and Lessons in one go, instead of typing them in by hand below.
-                    A zip also attaches Resources: a <code>curriculum.csv</code> (same columns as the plain CSV) at its top level, plus an optional <code>materials.csv</code>
-                    (columns: lesson, label, file) and a <code>files/</code> folder — same shape as the course-level "Bulk import" zip, just matching a lesson by its title instead of a serial number.
+                    A plain CSV here only creates/updates the Unit, Module and Lesson <strong>names</strong> (plus each lesson's own one-line objectives) - no Lesson Plan/Slides/Classwork/Homework/Quiz files.
+                    To bring those in at the same time, upload a <strong>zip</strong> instead: a <code>curriculum.csv</code> (same columns as the plain CSV) at its top level, plus a <code>materials.csv</code>
+                    (columns: lesson, label, file) and a <code>files/</code> folder with the actual documents - the exact same Resources mechanism "Bulk import" below uses, just matching a lesson by its title instead of a serial number, and also setting up Units/Modules at the same time.
                     Matches by exact title to update what's already here rather than duplicate it — re-uploading a refined version of the same file is safe.
                     <a href="{{ route('program-unit.sample-csv') }}">Download the column format</a>.
                 </p>
@@ -180,7 +240,10 @@
                 </p>
                 @foreach ($unassignedLessons as $lesson)
                     <div id="row_{{ $lesson->id }}" class="d-flex align-items-center justify-content-between" style="font-size: 13px; padding: 6px 0; border-bottom: 1px solid #eef0f3;">
-                        <span>{{ $lesson->sort_order }}. {{ $lesson->title }}</span>
+                        <span class="d-flex align-items-center gap-2">
+                            <input type="checkbox" class="lesson-select-checkbox" value="{{ $lesson->id }}">
+                            <span>{{ $lesson->sort_order }}. {{ $lesson->title }}</span>
+                        </span>
                         <span class="d-flex align-items-center gap-2">
                             <a href="{{ route('program-class.edit', $lesson->id) }}" class="text-decoration-none">Edit</a>
                             <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" onclick="delete_row('program-class/delete', {{ $lesson->id }}, true)">Delete</button>
