@@ -174,6 +174,77 @@ class ProgramRepository
         return $startFmt ?: $endFmt;
     }
 
+    /** Fills in this program's own CONTENT fields - title, badge,
+     *  description, age range, grade, lessons, duration, format, meta
+     *  description, overview paragraphs, highlights, course objectives and
+     *  course learning outcomes - from one CSV row (header row + exactly
+     *  one data row, since this is one program's own info sheet, not a
+     *  list). A blank cell leaves that field as it already is, so a CSV
+     *  that only has some of these columns filled in is safe to upload -
+     *  nothing gets blanked out by omission.
+     *
+     *  Deliberately does NOT touch Category/Focus Area/Teachers/Students/
+     *  Link to Class Content/Status/Level/Price/Enrolment Note/Accent
+     *  Colour/Image/dates/Class days/Class time - those are administrative
+     *  or scheduling choices a curriculum-writing tool has no business
+     *  setting, not course content.
+     *  @return array{status:bool,message:string} */
+    public function importInfoCsv($file, int $id): array
+    {
+        $row = $this->program->find($id);
+        if (!$row) {
+            return $this->responseWithError(___('alert.not_found'), []);
+        }
+
+        $handle = fopen($file->getRealPath(), 'r');
+        $header = fgetcsv($handle);
+        if (!$header) {
+            fclose($handle);
+            return $this->responseWithError('That file has no header row - nothing was imported.', []);
+        }
+        $data = fgetcsv($handle);
+        fclose($handle);
+        if (!$data) {
+            return $this->responseWithError('That file has no data row below the header - nothing was imported.', []);
+        }
+
+        $colIndex = [];
+        foreach ($header as $i => $h) {
+            $colIndex[strtolower(trim((string) $h))] = $i;
+        }
+        $get = function (string $col) use ($data, $colIndex): string {
+            $i = $colIndex[$col] ?? null;
+            return ($i !== null && isset($data[$i])) ? trim((string) $data[$i]) : '';
+        };
+
+        try {
+            $plainFields = [
+                'title', 'badge', 'description', 'age_range', 'grade',
+                'lessons', 'duration', 'format', 'meta_description', 'course_objectives',
+            ];
+            foreach ($plainFields as $field) {
+                $value = $get($field);
+                if ($value !== '') {
+                    $row->{$field} = $value;
+                }
+            }
+
+            $listFields = ['overview', 'highlights', 'course_learning_outcomes'];
+            foreach ($listFields as $field) {
+                $value = $get($field);
+                if ($value !== '') {
+                    $row->{$field} = array_values(array_filter(array_map('trim', explode('|', $value)), 'strlen'));
+                }
+            }
+
+            $row->save();
+
+            return $this->responseWithSuccess('Course info imported.', []);
+        } catch (\Throwable $th) {
+            return $this->responseWithError('Something went wrong: ' . $th->getMessage(), []);
+        }
+    }
+
     /** Textarea -> array: one item per non-empty line. */
     private function linesToArray($value): array
     {

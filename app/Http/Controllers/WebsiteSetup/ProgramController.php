@@ -79,6 +79,24 @@ class ProgramController extends Controller
         return back()->withInput()->with('danger', $result['message']);
     }
 
+    /** See ProgramRepository::importInfoCsv() for exactly which fields a
+     *  course-info CSV can fill in, and why some are deliberately left out. */
+    public function importInfo(Request $request, $id)
+    {
+        $request->validate([
+            'info_file' => 'required|file|mimes:csv,txt|max:5120',
+        ]);
+
+        $result = $this->repo->importInfoCsv($request->file('info_file'), $id);
+
+        return redirect()->route('program.edit', $id)->with($result['status'] ? 'success' : 'danger', $result['message']);
+    }
+
+    public function downloadInfoSample()
+    {
+        return response()->download(public_path('Program_Info_Template.csv'), 'Program_Info_Template.csv', ['Content-Type' => 'text/csv']);
+    }
+
     public function delete($id)
     {
         $result = $this->repo->destroy($id);

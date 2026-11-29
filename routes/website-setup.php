@@ -160,6 +160,14 @@ Route::middleware(saasMiddleware())->group(function () {
                     Route::post('/store',          'store')->name('store')->middleware('PermissionCheck:program_create', 'DemoCheck');
                     Route::get('/edit/{id}',        'edit')->name('edit')->middleware('PermissionCheck:program_update');
                     Route::put('/update/{id}',      'update')->name('update')->middleware('PermissionCheck:program_update', 'DemoCheck');
+                    // Fills in this program's own content fields (title,
+                    // description, overview, highlights, course objectives/
+                    // outcomes etc.) from one CSV - see ProgramRepository::
+                    // importInfoCsv(). Never touches Category/Teachers/
+                    // Students/Link to Class Content/Status/Price/dates/
+                    // schedule/Image - those stay admin-set.
+                    Route::post('/import-info/{id}', 'importInfo')->name('import-info')->middleware('PermissionCheck:program_update', 'DemoCheck');
+                    Route::get('/info-sample-csv',   'downloadInfoSample')->name('info-sample-csv')->middleware('PermissionCheck:program_update');
                     Route::delete('/delete/{id}',   'delete')->name('delete')->middleware('PermissionCheck:program_delete', 'DemoCheck');
                     Route::post('/bulk-delete',     'bulkDelete')->name('bulk-delete')->middleware('PermissionCheck:program_delete', 'DemoCheck');
                     Route::post('/bulk-status',     'bulkStatus')->name('bulk-status')->middleware('PermissionCheck:program_update', 'DemoCheck');
