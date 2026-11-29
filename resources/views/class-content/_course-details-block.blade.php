@@ -96,7 +96,7 @@
             btn.textContent = 'Preview';
             var li = btn.closest('.cc-cd-res-item');
             var panel = li ? li.querySelector('.cc-cd-preview-panel') : null;
-            if (panel) { panel.hidden = true; clearPanel(panel); }
+            if (panel) { panel.hidden = true; panel.classList.remove('cc-cd-preview-panel--slides'); clearPanel(panel); }
         }
 
         document.addEventListener('click', function (e) {
@@ -125,8 +125,12 @@
             fetch(btn.getAttribute('data-preview-url'), { headers: { 'Accept': 'application/json' } })
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
-                    if (data.type === 'pdf' || data.type === 'office') {
+                    if (data.type === 'pdf' || data.type === 'office' || data.type === 'slides') {
                         clearPanel(panel);
+                        // Slides get a slide-shaped (16:9), width-capped box
+                        // instead of the full-row-wide one pdf/office use -
+                        // see FilePreviewService's PRESENTATION_EXTENSIONS.
+                        panel.classList.toggle('cc-cd-preview-panel--slides', data.type === 'slides');
                         var frame = document.createElement('iframe');
                         frame.src = data.url;
                         panel.appendChild(frame);
@@ -925,6 +929,12 @@
         .cc-cd-preview-panel img { max-width: 100%; max-height: 420px; display: block; margin: 0 auto; }
         .cc-cd-preview-panel .cc-cd-preview-msg,
         .cc-cd-preview-panel .cc-cd-preview-loading { padding: 0.9rem 1rem; font-size: 0.9rem; color: #64748b; margin: 0; }
+        {{-- A slide deck is 16:9, not the full width of the resource row -
+             shrink the box to that shape (capped + centred) instead of
+             stretching the embed viewer wide and leaving black bars either
+             side of the slide. --}}
+        .cc-cd-preview-panel--slides { max-width: 720px; margin-left: auto; margin-right: auto; }
+        .cc-cd-preview-panel--slides iframe { height: auto; aspect-ratio: 16 / 9; }
         {{-- "Open quiz/project/.../activity →" etc. look like plain text
              by default (an <a> inside a colored-text parent doesn't
              automatically read as a link) - make them unmistakably

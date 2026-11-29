@@ -13,7 +13,13 @@ namespace App\Services;
  *  Download is still the only option for those. */
 class FilePreviewService
 {
-    private const OFFICE_EXTENSIONS = ['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx'];
+    // Slides get their own type (not lumped into OFFICE_EXTENSIONS) because
+    // the embed viewer letterboxes a presentation's 16:9 canvas inside
+    // whatever box it's given - the caller needs to know "this one's a
+    // slide deck" to size that box to match, instead of stretching it full
+    // width with black bars either side.
+    private const PRESENTATION_EXTENSIONS = ['ppt', 'pptx'];
+    private const OFFICE_EXTENSIONS = ['doc', 'docx', 'xls', 'xlsx'];
     private const IMAGE_EXTENSIONS  = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
     /** @return array{type:string,url?:string} */
@@ -31,6 +37,10 @@ class FilePreviewService
 
         if (in_array($ext, self::IMAGE_EXTENSIONS, true)) {
             return ['type' => 'image', 'url' => $fileUrl];
+        }
+
+        if (in_array($ext, self::PRESENTATION_EXTENSIONS, true)) {
+            return ['type' => 'slides', 'url' => 'https://view.officeapps.live.com/op/embed.aspx?src=' . urlencode($fileUrl)];
         }
 
         if (in_array($ext, self::OFFICE_EXTENSIONS, true)) {
