@@ -2,6 +2,28 @@
 @section('title')
     {{ @$data['title'] }}
 @endsection
+
+@push('script')
+<script>
+    // Same ".ot_fileUploader" Browse-button pattern as program-class/_form.blade.php -
+    // the theme's own main.js hides every <input type="file"> on the page, so the
+    // visible placeholder + Browse button are what actually trigger it.
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.ot-browse-btn');
+        if (!btn) return;
+        var input = btn.closest('.ot_fileUploader')?.querySelector('input[type="file"]');
+        if (input) input.click();
+    });
+    document.addEventListener('change', function (e) {
+        if (!e.target.matches('.ot_fileUploader input[type="file"]')) return;
+        var placeholder = e.target.closest('.ot_fileUploader')?.querySelector('input[type="text"]');
+        if (placeholder && e.target.files && e.target.files[0]) {
+            placeholder.value = e.target.files[0].name;
+        }
+    });
+</script>
+@endpush
+
 @section('content')
 <div class="page-content">
 
@@ -49,7 +71,11 @@
             </p>
             <form action="{{ route('program-unit.import', $data['program']->id) }}" method="post" enctype="multipart/form-data" class="d-flex align-items-center gap-2 flex-wrap">
                 @csrf
-                <input type="file" name="curriculum_file" accept=".csv,.txt" class="form-control" style="max-width: 360px;" required>
+                <div class="ot_fileUploader left-side mb-1" style="max-width: 360px;">
+                    <input class="form-control ot-input" type="text" value="" placeholder="No file chosen" readonly>
+                    <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-lg ot-btn-primary">Browse</span></button>
+                    <input type="file" class="d-none" name="curriculum_file" accept=".csv,.txt" required>
+                </div>
                 <button type="submit" class="btn ot-btn-primary">Import</button>
             </form>
         </div>
