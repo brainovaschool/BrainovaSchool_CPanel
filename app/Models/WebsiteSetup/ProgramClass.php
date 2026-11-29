@@ -52,6 +52,14 @@ class ProgramClass extends BaseModel
         return $this->belongsTo(Program::class, 'program_id');
     }
 
+    /** Null until an admin/teacher assigns this lesson to a Module on the
+     *  Units & Modules screen - every lesson that predates that screen, or
+     *  simply hasn't been organised yet, stays null and renders flat. */
+    public function module(): BelongsTo
+    {
+        return $this->belongsTo(ProgramModule::class, 'program_module_id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(Staff::class, 'created_by');

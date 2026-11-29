@@ -42,6 +42,8 @@ class ProgramRequest extends FormRequest
             'meta_description'    => 'nullable|string|max:300',
             'overview'            => 'nullable|string|max:4000',
             'highlights'          => 'nullable|string|max:2000',
+            'course_objectives'   => 'nullable|string|max:3000',
+            'course_learning_outcomes' => 'nullable|string|max:4000',
             'format'              => 'nullable|string|max:500',
             'sort_order'          => 'nullable|integer|min:0',
             'status'              => 'required|in:0,1',

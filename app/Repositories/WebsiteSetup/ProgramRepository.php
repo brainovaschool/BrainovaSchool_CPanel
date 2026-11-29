@@ -151,6 +151,8 @@ class ProgramRepository
         $row->meta_description    = $request->meta_description;
         $row->overview            = $this->linesToArray($request->overview);
         $row->highlights          = $this->linesToArray($request->highlights);
+        $row->course_objectives         = $request->course_objectives ?: null;
+        $row->course_learning_outcomes  = $this->linesToArray($request->course_learning_outcomes);
         $row->format              = $request->format;
         $row->sort_order          = (int) $request->sort_order;
         $row->status              = $request->status;

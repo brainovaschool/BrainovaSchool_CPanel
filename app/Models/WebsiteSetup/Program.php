@@ -18,10 +18,11 @@ class Program extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'overview'   => 'array',
-        'highlights' => 'array',
-        'start_date' => 'date',
-        'end_date'   => 'date',
+        'overview'                 => 'array',
+        'highlights'               => 'array',
+        'course_learning_outcomes' => 'array',
+        'start_date'               => 'date',
+        'end_date'                 => 'date',
     ];
 
     /** The fixed set of lifecycle stages a program can show as its status
@@ -130,6 +131,14 @@ class Program extends Model
     public function programClasses()
     {
         return $this->hasMany(ProgramClass::class, 'program_id')->orderBy('sort_order');
+    }
+
+    /** Program Class's optional Unit grouping (Unit -> Module -> Lesson) -
+     *  empty for any program that hasn't been organised into units yet, in
+     *  which case its programClasses() render flat, exactly as before. */
+    public function units()
+    {
+        return $this->hasMany(ProgramUnit::class, 'program_id')->orderBy('sort_order');
     }
 
     public function scopeActive($query)

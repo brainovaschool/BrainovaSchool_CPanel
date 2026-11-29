@@ -1,0 +1,121 @@
+@extends('backend.master')
+@section('title')
+    {{ @$data['title'] }}
+@endsection
+@section('content')
+<div class="page-content">
+
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col-sm-8">
+                <h4 class="bradecrumb-title mb-1">Units &amp; Modules</h4>
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">{{ ___('common.home') }}</a></li>
+                    <li class="breadcrumb-item active">{{ $data['program']->title }}</li>
+                </ol>
+            </div>
+            <div class="col-sm-4 text-end">
+                <a href="{{ route('program.edit', $data['program']->id) }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Program
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <strong>Please fix the following before saving:</strong>
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <p class="text-secondary mb-4" style="font-size: 14px;">
+        Group this course's lessons into Units and, inside each, Modules — this is entirely optional.
+        A lesson not assigned to a Module keeps showing in a plain flat list on Course Details, exactly as it does today.
+        Assign a lesson to a Module from that lesson's own Edit screen.
+    </p>
+
+    <div class="card ot-card mb-4">
+        <div class="card-body">
+            <details>
+                <summary style="cursor:pointer; font-weight: 700;"><i class="fa-solid fa-plus"></i> Add a new unit</summary>
+                <form action="{{ route('program-unit.store', $data['program']->id) }}" method="post" class="mt-3">
+                    @csrf
+                    @include('program-class.units._unit-fields', ['unit' => null])
+                    <button type="submit" class="btn ot-btn-primary mt-2">Add Unit</button>
+                </form>
+            </details>
+        </div>
+    </div>
+
+    @forelse ($data['program']->units as $unit)
+        <div class="card ot-card mb-3">
+            <div class="card-body">
+                <details open>
+                    <summary style="cursor:pointer;">
+                        <strong>Unit {{ $loop->iteration }} — {{ $unit->title }}</strong>
+                    </summary>
+
+                    <div class="mt-3">
+                        <form action="{{ route('program-unit.update', $unit->id) }}" method="post">
+                            @csrf
+                            @method('PUT')
+                            @include('program-class.units._unit-fields', ['unit' => $unit])
+                            <div class="d-flex gap-2 mt-2">
+                                <button type="submit" class="btn ot-btn-primary">Save Unit</button>
+                            </div>
+                        </form>
+                        <form action="{{ route('program-unit.destroy', $unit->id) }}" method="post" class="mt-2" onsubmit="return confirm('Delete this unit? Its modules go too — any lessons in them just fall back to the flat list, nothing about the lessons themselves is touched.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete Unit</button>
+                        </form>
+
+                        <hr>
+                        <p class="fw-bold mb-2" style="font-size: 14px;">Modules in this unit</p>
+
+                        @forelse ($unit->modules as $module)
+                            <details class="mb-2">
+                                <summary style="cursor:pointer;">Module {{ $loop->parent->iteration }}.{{ $loop->iteration }} — {{ $module->title }}</summary>
+                                <div class="mt-2 ps-3">
+                                    <form action="{{ route('program-module.update', $module->id) }}" method="post">
+                                        @csrf
+                                        @method('PUT')
+                                        @include('program-class.units._module-fields', ['module' => $module])
+                                        <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Save Module</button>
+                                    </form>
+                                    <form action="{{ route('program-module.destroy', $module->id) }}" method="post" class="mt-2" onsubmit="return confirm('Delete this module? Its lessons just fall back to the flat list — nothing about them is touched.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete Module</button>
+                                    </form>
+                                </div>
+                            </details>
+                        @empty
+                            <p class="text-secondary" style="font-size: 13px;">No modules yet.</p>
+                        @endforelse
+
+                        <details class="mt-2">
+                            <summary style="cursor:pointer; font-size: 13px;"><i class="fa-solid fa-plus"></i> Add a module to this unit</summary>
+                            <form action="{{ route('program-module.store', $unit->id) }}" method="post" class="mt-2 ps-3">
+                                @csrf
+                                @include('program-class.units._module-fields', ['module' => null])
+                                <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Add Module</button>
+                            </form>
+                        </details>
+                    </div>
+                </details>
+            </div>
+        </div>
+    @empty
+        <div class="card ot-card">
+            <div class="card-body text-secondary">No units added yet for {{ $data['program']->title }}.</div>
+        </div>
+    @endforelse
+
+</div>
+@endsection

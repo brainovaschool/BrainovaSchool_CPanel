@@ -268,6 +268,28 @@
         <small class="text-secondary">{{ ___('settings.one_item_per_line') }}</small>
     </div>
 
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Course Objectives</label>
+        <textarea class="form-control ot-textarea" name="course_objectives" rows="4"
+            placeholder="What this course builds toward, in a short paragraph">{{ old('course_objectives', $p->course_objectives ?? '') }}</textarea>
+        <small class="text-secondary">Shown on Course Details and the public course page.</small>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Course Learning Outcomes</label>
+        <textarea class="form-control ot-textarea" name="course_learning_outcomes" rows="4"
+            placeholder="One outcome per line">{{ old('course_learning_outcomes', $p ? implode("\n", (array) $p->course_learning_outcomes) : '') }}</textarea>
+        <small class="text-secondary">{{ ___('settings.one_item_per_line') }}</small>
+    </div>
+
+    @if ($p)
+        <div class="col-md-12 mb-3">
+            <a href="{{ route('program-unit.index', $p->id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fa-solid fa-layer-group"></i> Manage Units &amp; Modules
+            </a>
+            <small class="text-secondary d-block mt-1">Group this course's lessons into Units and Modules — shown on Course Details and the public course page.</small>
+        </div>
+    @endif
+
     <div class="col-md-8 mb-3">
         <label class="form-label">{{ ___('settings.format_line') }}</label>
         <input class="form-control ot-input" name="format" value="{{ old('format', $p->format ?? '') }}"

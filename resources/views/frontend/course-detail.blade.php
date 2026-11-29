@@ -89,6 +89,101 @@
                         @endforeach
                     @endif
 
+                    @php
+                        $feUnits = $data['course']->units ?? collect();
+                        $feLessons = $data['approvedLessons'] ?? collect();
+                        $feGroupedIds = collect();
+                        foreach ($feUnits as $feUnit) {
+                            foreach ($feUnit->modules as $feModule) {
+                                $feGroupedIds = $feGroupedIds->merge($feLessons->where('program_module_id', $feModule->id)->pluck('id'));
+                            }
+                        }
+                        $feUnassignedLessons = $feLessons->whereNotIn('id', $feGroupedIds->all())->values();
+                    @endphp
+
+                    @if (!empty($course['course_objectives']) || !empty($course['course_learning_outcomes']) || $feUnits->isNotEmpty() || $feUnassignedLessons->isNotEmpty())
+                        <span class="event_tag">Curriculum</span>
+
+                        @include('class-content._unit-info-block', [
+                            'info_description' => null,
+                            'info_objectives'  => $course['course_objectives'] ?? null,
+                            'info_outcomes'    => $course['course_learning_outcomes'] ?? null,
+                            'info_keywords'    => null,
+                        ])
+
+                        @foreach ($feUnits as $feUnit)
+                            <details class="fe-curriculum-unit" open>
+                                <summary class="fe-curriculum-unit-summary">
+                                    <span class="fe-curriculum-unit-label">Unit {{ $loop->iteration }}</span>
+                                    <span>{{ $feUnit->title }}</span>
+                                </summary>
+                                <div class="fe-curriculum-unit-body">
+                                    @include('class-content._unit-info-block', [
+                                        'info_description' => $feUnit->description,
+                                        'info_objectives'  => $feUnit->objectives,
+                                        'info_outcomes'    => $feUnit->outcomes,
+                                        'info_keywords'    => $feUnit->keywords,
+                                    ])
+
+                                    @foreach ($feUnit->modules as $feModule)
+                                        @php $feModuleLessons = $feLessons->where('program_module_id', $feModule->id)->values(); @endphp
+                                        @if ($feModuleLessons->isNotEmpty())
+                                            <details class="fe-curriculum-module" open>
+                                                <summary class="fe-curriculum-module-summary">{{ $feModule->title }}</summary>
+                                                <ul class="fe-curriculum-lesson-list">
+                                                    @foreach ($feModuleLessons as $feLesson)
+                                                        <li>
+                                                            <strong>{{ $feLesson->title }}</strong>
+                                                            @if ($feLesson->description)
+                                                                <span class="fe-curriculum-lesson-desc">{{ $feLesson->description }}</span>
+                                                            @endif
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                            </details>
+                                        @endif
+                                    @endforeach
+
+                                    @if ($feUnit->hasEndOfUnitProject())
+                                        <div class="fe-curriculum-project">
+                                            <strong>End-of-unit project: {{ $feUnit->end_of_unit_project_title }}</strong>
+                                            @if ($feUnit->end_of_unit_project_description)
+                                                <p class="mb-0 mt-1">{{ $feUnit->end_of_unit_project_description }}</p>
+                                            @endif
+                                        </div>
+                                    @endif
+                                </div>
+                            </details>
+                        @endforeach
+
+                        @if ($feUnassignedLessons->isNotEmpty())
+                            <ul class="fe-curriculum-lesson-list">
+                                @foreach ($feUnassignedLessons as $feLesson)
+                                    <li>
+                                        <strong>{{ $feLesson->title }}</strong>
+                                        @if ($feLesson->description)
+                                            <span class="fe-curriculum-lesson-desc">{{ $feLesson->description }}</span>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+
+                        <style>
+                            .fe-curriculum-unit { background: #fff; border: 1px solid #e5e7eb; border-left: 4px solid var(--theme-color, #0097b2); border-radius: 10px; margin-bottom: 1rem; }
+                            .fe-curriculum-unit-summary { cursor: pointer; padding: 0.85rem 1rem; font-weight: 700; display: flex; align-items: center; gap: 0.6rem; }
+                            .fe-curriculum-unit-label { font-size: 0.7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #0e7490; background: #ecfeff; border: 1px solid #a5f3fc; border-radius: 999px; padding: 0.15rem 0.6rem; }
+                            .fe-curriculum-unit-body { padding: 0 1rem 1rem; }
+                            .fe-curriculum-module { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; margin: 0.75rem 0; }
+                            .fe-curriculum-module-summary { cursor: pointer; padding: 0.6rem 0.85rem; font-weight: 700; font-size: 0.93rem; }
+                            .fe-curriculum-lesson-list { list-style: none; margin: 0; padding: 0 0.85rem 0.75rem; }
+                            .fe-curriculum-lesson-list li { padding: 0.4rem 0; border-bottom: 1px solid #eef0f3; font-size: 0.92rem; }
+                            .fe-curriculum-lesson-list li:last-child { border-bottom: none; }
+                            .fe-curriculum-lesson-desc { display: block; color: #64748b; font-size: 0.85rem; margin-top: 0.1rem; }
+                            .fe-curriculum-project { margin-top: 0.75rem; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 0.75rem 0.9rem; font-size: 0.92rem; }
+                        </style>
+                    @endif
+
                     @if(!empty($course['format']))
                         <div class="event_wrap_location_time mb_30">
                             <h4>Schedule &amp; format</h4>

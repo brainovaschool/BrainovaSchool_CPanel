@@ -277,7 +277,7 @@ class FrontendController extends Controller
     public function courseDetail(string $slug)
     {
         $data['course'] = \App\Models\WebsiteSetup\Program::query()->active()
-            ->with(['category', 'focus'])
+            ->with(['category', 'focus', 'units.modules'])
             ->where('slug', $slug)->first();
 
         if (!$data['course']) {
@@ -285,6 +285,14 @@ class FrontendController extends Controller
         }
 
         $data['trust'] = $this->programTrust();
+
+        // Public curriculum view: Approved lessons only, and only their
+        // title/description (never Resources/Download/quiz links - those
+        // stay enrolled-student-only). Grouped by Unit/Module the same way
+        // the admin Course Details page groups them; see
+        // _course-details-block.blade.php for that logic.
+        $data['approvedLessons'] = $data['course']->programClasses()
+            ->approved()->orderBy('sort_order')->get(['id', 'title', 'description', 'program_module_id']);
 
         return view('frontend.course-detail', compact('data'));
     }

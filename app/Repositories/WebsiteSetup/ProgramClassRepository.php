@@ -53,6 +53,7 @@ class ProgramClassRepository
             $row->video_url   = trim((string) $request->video_url) ?: null;
             $row->class_date  = $request->class_date ?: null;
             $row->sort_order  = (int) $request->sort_order;
+            $row->program_module_id = $request->program_module_id ?: null;
             $row->created_by  = $staffId;
             $warnings = $this->fillProjectAndQuiz($row, $request);
             $row->save();
@@ -317,6 +318,7 @@ class ProgramClassRepository
             $row->video_url   = trim((string) $request->video_url) ?: null;
             $row->class_date  = $request->class_date ?: null;
             $row->sort_order  = (int) $request->sort_order;
+            $row->program_module_id = $request->program_module_id ?: null;
             $warnings = $this->fillProjectAndQuiz($row, $request);
             $row->save();
 

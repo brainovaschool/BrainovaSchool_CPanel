@@ -70,7 +70,7 @@ class ProgramClassController extends Controller
 
     public function create($programId)
     {
-        $program = Program::find($programId);
+        $program = Program::with('units.modules')->find($programId);
         if (!$program) {
             return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
         }
@@ -151,7 +151,7 @@ class ProgramClassController extends Controller
             return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
         }
         $this->authorizeClass($data['item'], true);
-        $data['program'] = $data['item']->program;
+        $data['program'] = $data['item']->program->load('units.modules');
         $data['title']   = 'Edit Lesson';
         return view('program-class.edit', compact('data'));
     }
@@ -229,6 +229,7 @@ class ProgramClassController extends Controller
             'video_url'   => 'nullable|string|max:500',
             'class_date'  => 'nullable|date',
             'sort_order'  => 'nullable|integer',
+            'program_module_id' => 'nullable|exists:program_modules,id',
             'project_title'       => 'nullable|string|max:150',
             'project_description' => 'nullable|string|max:3000',
             'project_link_url'    => 'nullable|string|max:500',

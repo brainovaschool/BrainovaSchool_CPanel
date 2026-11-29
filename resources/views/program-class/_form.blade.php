@@ -60,6 +60,22 @@
         <label class="form-label">{{ ___('common.Serial') }}</label>
         <input class="form-control ot-input" name="sort_order" type="number" min="0" value="{{ old('sort_order', $l->sort_order ?? 0) }}">
     </div>
+    @if (!empty($data['program']) && $data['program']->units->isNotEmpty())
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Module (optional)</label>
+            <select class="form-control ot-input" name="program_module_id">
+                <option value="">— No module (flat) —</option>
+                @foreach ($data['program']->units as $unit)
+                    <optgroup label="Unit — {{ $unit->title }}">
+                        @foreach ($unit->modules as $module)
+                            <option value="{{ $module->id }}" {{ (string) old('program_module_id', $l->program_module_id ?? '') === (string) $module->id ? 'selected' : '' }}>{{ $module->title }}</option>
+                        @endforeach
+                    </optgroup>
+                @endforeach
+            </select>
+            <small class="text-secondary">Groups this lesson under that Module on Course Details. Manage Units &amp; Modules from the Program edit page.</small>
+        </div>
+    @endif
     <div class="col-md-12 mb-3">
         <label class="form-label">Description / Outline (optional)</label>
         <textarea class="form-control ot-textarea" name="description" rows="3" maxlength="3000"
