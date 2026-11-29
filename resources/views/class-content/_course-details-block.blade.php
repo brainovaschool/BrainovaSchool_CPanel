@@ -912,16 +912,18 @@
         .cc-cd-res-list li { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; }
         .cc-cd-out-list li { font-size: 1rem; color: #475569; line-height: 1.5; }
         .cc-cd-ico { flex-shrink: 0; }
-        {{-- Split pane: a column of resource buttons on the left, one
-             shared preview window on the right - both the same bordered
-             "block" look, and the same height (align-items:stretch makes
-             the shorter one match the taller), stacking on narrow screens. --}}
+        {{-- Split pane: a narrower column of resource buttons on the left,
+             one shared preview window on the right (kept wide so a slide
+             renders at a readable size) - both the same bordered "block"
+             look, and the same height (align-items:stretch makes the
+             shorter one match the taller), stacking on narrow screens. --}}
         .cc-cd-res-split { display: flex; align-items: stretch; gap: 1rem; flex-wrap: wrap; }
         .cc-cd-res-list-col, .cc-cd-res-preview-col {
-            flex: 1 1 280px; min-width: 240px;
             border: 1px solid #e2e8f0; border-radius: 10px;
             background: #f8fafc; padding: 0.6rem;
         }
+        .cc-cd-res-list-col { flex: 0 1 260px; min-width: 200px; }
+        .cc-cd-res-preview-col { flex: 1 1 480px; min-width: 280px; }
         .cc-cd-res-item { display: flex; align-items: center; gap: 0.4rem; }
         .cc-cd-res-btn {
             flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem;
