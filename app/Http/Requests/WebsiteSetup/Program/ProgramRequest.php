@@ -21,6 +21,7 @@ class ProgramRequest extends FormRequest
             'subject_id'          => 'nullable|exists:subjects,id',
             'title'               => 'required|string|max:191|unique:programs,title,' . $this->route('id'),
             'badge'               => 'nullable|string|max:60',
+            'course_type'         => 'nullable|in:short_course,academic_curriculum',
             'description'         => 'nullable|string|max:1000',
             'age_range'           => 'nullable|string|max:60',
             'grade'               => 'nullable|string|max:60',

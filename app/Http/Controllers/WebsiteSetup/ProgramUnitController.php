@@ -5,6 +5,7 @@ namespace App\Http\Controllers\WebsiteSetup;
 use App\Http\Controllers\Controller;
 use App\Models\WebsiteSetup\Program;
 use App\Models\WebsiteSetup\ProgramClass;
+use App\Models\WebsiteSetup\ProgramTerm;
 use App\Models\WebsiteSetup\ProgramUnit;
 use App\Services\B2Storage;
 use Illuminate\Http\Request;
@@ -33,11 +34,25 @@ class ProgramUnitController extends Controller
 
     public function index($programId)
     {
-        $program = Program::with('units.modules.lessons')->find($programId);
+        $program = Program::with(['units.modules.lessons', 'terms.units.modules.lessons'])->find($programId);
         if (!$program) {
             return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
         }
         $this->authorizeProgram($program);
+
+        // An academic curriculum always has exactly 6 Terms - auto-create
+        // whichever ones are missing (e.g. the first time this page is
+        // opened after setting Course Type) rather than making the admin
+        // add each one by hand.
+        if ($program->isAcademicCurriculum() && $program->terms->count() < 6) {
+            $existingNumbers = $program->terms->pluck('term_number')->all();
+            for ($n = 1; $n <= 6; $n++) {
+                if (!in_array($n, $existingNumbers, true)) {
+                    $program->terms()->create(['title' => 'Term ' . $n, 'term_number' => $n, 'sort_order' => $n]);
+                }
+            }
+            $program->load('terms.units.modules.lessons');
+        }
 
         $data['program'] = $program;
         $data['title']   = 'Units & Modules — ' . $program->title;
@@ -55,7 +70,14 @@ class ProgramUnitController extends Controller
 
         $this->validateUnit($request);
 
-        $program->units()->create($this->unitFields($request));
+        $unit = $program->units()->make($this->unitFields($request));
+        if ($request->filled('program_term_id')) {
+            $term = ProgramTerm::where('program_id', $program->id)->find($request->program_term_id);
+            if ($term) {
+                $unit->program_term_id = $term->id;
+            }
+        }
+        $unit->save();
 
         return redirect()->route('program-unit.index', $programId)->with('success', 'Unit added.');
     }
@@ -190,12 +212,36 @@ class ProgramUnitController extends Controller
         return redirect()->route('program-unit.index', $programId)->with('success', $this->importMessage($result));
     }
 
+    /** The per-Term equivalent of importCsv(), for an 'academic_curriculum'
+     *  program - same curriculum.csv/materials.csv/files zip shape (no
+     *  plain-CSV path here, since she only asked for this as a zip upload),
+     *  except every Unit it creates/updates is scoped to THIS Term, so the
+     *  same Unit title can be reused across different Terms without
+     *  colliding. */
+    public function importTermZip(Request $request, $termId)
+    {
+        $term = ProgramTerm::with('program')->find($termId);
+        if (!$term) {
+            return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
+        }
+        $this->authorizeProgram($term->program);
+
+        $request->validate([
+            'curriculum_file' => 'required|file|mimes:zip|max:20480',
+        ]);
+
+        return $this->importZip($request->file('curriculum_file'), $term->program, $term->program_id, app(B2Storage::class), $term);
+    }
+
     /** Shared row-processing for importCsv()'s plain-CSV path and
      *  importZip()'s curriculum.csv - creates/updates Units, Modules and
-     *  Lessons exactly as importCsv()'s own doc comment describes.
+     *  Lessons exactly as importCsv()'s own doc comment describes. $term
+     *  scopes every Unit this creates/matches to that Term (see
+     *  importTermZip()) - null means the program's own flat Units list
+     *  (program_term_id null), same as before Terms existed.
      *  @return array{units:int,modules:int,lessons:ProgramClass[]} lessons
      *  keyed by title, for importZip() to match materials.csv rows against. */
-    private function processCurriculumCsv($handle, array $header, Program $program): array
+    private function processCurriculumCsv($handle, array $header, Program $program, ?ProgramTerm $term = null): array
     {
         $colIndex = [];
         foreach ($header as $i => $h) {
@@ -218,9 +264,13 @@ class ProgramUnitController extends Controller
             }
 
             if (!isset($units[$unitTitle])) {
-                $unit = $program->units()->firstOrNew(['title' => $unitTitle]);
+                $unitQuery = $term ? $term->units() : $program->units()->whereNull('program_term_id');
+                $unit = $unitQuery->firstOrNew(['title' => $unitTitle]);
                 $isNewUnit = !$unit->exists;
                 $unit->program_id = $program->id;
+                if ($term) {
+                    $unit->program_term_id = $term->id;
+                }
 
                 $desc      = $get($row, 'unit_description');
                 $objs      = $get($row, 'unit_objectives');
@@ -302,8 +352,10 @@ class ProgramUnitController extends Controller
     /** The ZIP path: curriculum.csv (same columns as the plain-CSV import)
      *  plus an optional materials.csv (lesson, label, file) and a files/
      *  folder - same shape as ProgramClassRepository::bulkStore(), just
-     *  matching materials to a lesson by title instead of a serial number. */
-    private function importZip($zipFile, Program $program, $programId, B2Storage $storage)
+     *  matching materials to a lesson by title instead of a serial number.
+     *  $term (see importTermZip()) scopes every Unit this creates to that
+     *  Term rather than the program's own flat Units list. */
+    private function importZip($zipFile, Program $program, $programId, B2Storage $storage, ?ProgramTerm $term = null)
     {
         $tmpDir = storage_path('app/tmp/program-unit-bulk-' . uniqid());
         if (!is_dir($tmpDir) && !mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
@@ -333,7 +385,7 @@ class ProgramUnitController extends Controller
                 fclose($handle);
                 return redirect()->route('program-unit.index', $programId)->with('danger', 'curriculum.csv has no header row.');
             }
-            $result = $this->processCurriculumCsv($handle, $header, $program);
+            $result = $this->processCurriculumCsv($handle, $header, $program, $term);
             fclose($handle);
 
             $materialsPath = $this->findEntry($root, 'materials.csv', false);

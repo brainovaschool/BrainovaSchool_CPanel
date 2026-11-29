@@ -104,6 +104,18 @@
     </div>
 
     <div class="col-md-4 mb-3">
+        <label class="form-label">Course Type</label>
+        <select class="form-control ot-input @error('course_type') is-invalid @enderror" name="course_type">
+            <option value="">— Not set (behaves as Short course) —</option>
+            @foreach (\App\Models\WebsiteSetup\Program::COURSE_TYPES as $value => $label)
+                <option value="{{ $value }}" {{ old('course_type', $p->course_type ?? '') === $value ? 'selected' : '' }}>{{ $label }}</option>
+            @endforeach
+        </select>
+        <small class="text-secondary">Academic curriculum organises Units &amp; Modules into 6 Terms, each with its own bulk zip upload — see "Manage Units &amp; Modules".</small>
+        @error('course_type')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+    </div>
+
+    <div class="col-md-4 mb-3">
         <label class="form-label">Status</label>
         <select class="nice-select niceSelect bordered_style wide @error('status_label') is-invalid @enderror" name="status_label">
             <option value="">— None —</option>

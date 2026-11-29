@@ -1,0 +1,76 @@
+{{--
+    One Unit's card (title/fields, its Modules, each Module's lessons) -
+    shared between the flat Units list (a 'short_course' program, or any
+    unit on an 'academic_curriculum' program with no Term yet) and each
+    Term's own Units list. Expects $unit and $unitNumber (the caller's own
+    @foreach $loop->iteration, since that's not available once @include'd).
+--}}
+<div class="card ot-card mb-3">
+    <div class="card-body">
+        <details open>
+            <summary style="cursor:pointer;">
+                <strong>Unit {{ $unitNumber }} — {{ $unit->title }}</strong>
+            </summary>
+
+            <div class="mt-3">
+                <form action="{{ route('program-unit.update', $unit->id) }}" method="post">
+                    @csrf
+                    @method('PUT')
+                    @include('program-class.units._unit-fields', ['unit' => $unit])
+                    <div class="d-flex gap-2 mt-2">
+                        <button type="submit" class="btn ot-btn-primary">Save Unit</button>
+                    </div>
+                </form>
+                <form action="{{ route('program-unit.destroy', $unit->id) }}" method="post" class="mt-2" onsubmit="return confirm('Delete this unit? Its modules go too — any lessons in them just fall back to the flat list, nothing about the lessons themselves is touched.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete Unit</button>
+                </form>
+
+                <hr>
+                <p class="fw-bold mb-2" style="font-size: 14px;">Modules in this unit</p>
+
+                @forelse ($unit->modules as $module)
+                    <details class="mb-2">
+                        <summary style="cursor:pointer;">Module {{ $unitNumber }}.{{ $loop->iteration }} — {{ $module->title }}</summary>
+                        <div class="mt-2 ps-3">
+                            <form action="{{ route('program-module.update', $module->id) }}" method="post">
+                                @csrf
+                                @method('PUT')
+                                @include('program-class.units._module-fields', ['module' => $module])
+                                <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Save Module</button>
+                            </form>
+                            <form action="{{ route('program-module.destroy', $module->id) }}" method="post" class="mt-2" onsubmit="return confirm('Delete this module? Its lessons just fall back to the flat list — nothing about them is touched.');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete Module</button>
+                            </form>
+
+                            <hr>
+                            <p class="fw-bold mb-2" style="font-size: 13px;">Lessons in this module ({{ $module->lessons->count() }})</p>
+                            @forelse ($module->lessons as $moduleLesson)
+                                <div class="d-flex align-items-center justify-content-between" style="font-size: 13px; padding: 4px 0; border-bottom: 1px solid #eef0f3;">
+                                    <span>{{ $moduleLesson->sort_order }}. {{ $moduleLesson->title }}</span>
+                                    <a href="{{ route('program-class.edit', $moduleLesson->id) }}" class="text-decoration-none">Edit</a>
+                                </div>
+                            @empty
+                                <p class="text-secondary" style="font-size: 13px;">No lessons assigned to this module yet — the CSV you imported either had no matching "lesson" column filled in for this module's rows, or none yet exist with those titles.</p>
+                            @endforelse
+                        </div>
+                    </details>
+                @empty
+                    <p class="text-secondary" style="font-size: 13px;">No modules yet.</p>
+                @endforelse
+
+                <details class="mt-2">
+                    <summary style="cursor:pointer; font-size: 13px;"><i class="fa-solid fa-plus"></i> Add a module to this unit</summary>
+                    <form action="{{ route('program-module.store', $unit->id) }}" method="post" class="mt-2 ps-3">
+                        @csrf
+                        @include('program-class.units._module-fields', ['module' => null])
+                        <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Add Module</button>
+                    </form>
+                </details>
+            </div>
+        </details>
+    </div>
+</div>

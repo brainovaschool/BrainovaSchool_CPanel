@@ -132,6 +132,7 @@ class ProgramRepository
         $row->subject_id          = $request->subject_id ?: null;
         $row->title               = $request->title;
         $row->badge               = $request->badge;
+        $row->course_type         = $request->course_type ?: null;
         $row->status_label        = $request->status_label ?: null;
         $row->description         = $request->description;
         $row->age_range           = $request->age_range;
@@ -234,6 +235,17 @@ class ProgramRepository
                 $value = $get($field);
                 if ($value !== '') {
                     $row->{$field} = array_values(array_filter(array_map('trim', explode('|', $value)), 'strlen'));
+                }
+            }
+
+            // "Short Course" / "Academic Curriculum" (however the source
+            // tool capitalises/spaces it) -> the same slug Program::
+            // COURSE_TYPES keys on.
+            $courseType = $get('course_type');
+            if ($courseType !== '') {
+                $slug = strtolower(str_replace(' ', '_', trim($courseType)));
+                if (array_key_exists($slug, \App\Models\WebsiteSetup\Program::COURSE_TYPES)) {
+                    $row->course_type = $slug;
                 }
             }
 

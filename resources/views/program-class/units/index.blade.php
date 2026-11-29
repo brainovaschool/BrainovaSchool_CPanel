@@ -67,116 +67,105 @@
         Assign a lesson to a Module from that lesson's own Edit screen.
     </p>
 
-    <div class="card ot-card mb-4">
-        <div class="card-body">
-            <h5 class="mb-1"><i class="fa-solid fa-file-csv me-1"></i> Upload curriculum</h5>
-            <p class="text-secondary mb-2" style="font-size:.85rem;">
-                Upload a CSV (text only) or a zip to create or update this program's Units, Modules and Lessons in one go, instead of typing them in by hand below.
-                A zip also attaches Resources: a <code>curriculum.csv</code> (same columns as the plain CSV) at its top level, plus an optional <code>materials.csv</code>
-                (columns: lesson, label, file) and a <code>files/</code> folder — same shape as the course-level "Bulk import" zip, just matching a lesson by its title instead of a serial number.
-                Matches by exact title to update what's already here rather than duplicate it — re-uploading a refined version of the same file is safe.
-                <a href="{{ route('program-unit.sample-csv') }}">Download the column format</a>.
-            </p>
-            <form action="{{ route('program-unit.import', $data['program']->id) }}" method="post" enctype="multipart/form-data" class="d-flex align-items-center gap-2 flex-wrap">
-                @csrf
-                <div class="ot_fileUploader left-side mb-1" style="max-width: 360px;">
-                    <input class="form-control ot-input" type="text" value="" placeholder="No file chosen" readonly>
-                    <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-lg ot-btn-primary">Browse</span></button>
-                    <input type="file" class="d-none" name="curriculum_file" accept=".csv,.txt,.zip" required>
+    @php $flatUnits = $data['program']->units->whereNull('program_term_id'); @endphp
+
+    @if ($data['program']->isAcademicCurriculum())
+
+        <p class="text-secondary mb-4" style="font-size: 14px;">
+            This is an <strong>Academic curriculum</strong> course - organised into its own 6 Terms below, each with its own curriculum zip upload.
+        </p>
+
+        @foreach ($data['program']->terms as $term)
+            <div class="card ot-card mb-4">
+                <div class="card-body">
+                    <h5 class="mb-2"><i class="fa-solid fa-calendar-days me-1"></i> {{ $term->title }}</h5>
+                    <form action="{{ route('program-unit.term.import', $term->id) }}" method="post" enctype="multipart/form-data" class="d-flex align-items-center gap-2 flex-wrap mb-3">
+                        @csrf
+                        <div class="ot_fileUploader left-side mb-1" style="max-width: 360px;">
+                            <input class="form-control ot-input" type="text" value="" placeholder="No file chosen" readonly>
+                            <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-lg ot-btn-primary">Browse</span></button>
+                            <input type="file" class="d-none" name="curriculum_file" accept=".zip" required>
+                        </div>
+                        <button type="submit" class="btn ot-btn-primary">Upload {{ $term->title }} zip</button>
+                        <a href="{{ route('program-unit.sample-csv') }}" class="small">Column format</a>
+                    </form>
+
+                    @forelse ($term->units as $unit)
+                        @include('program-class.units._unit-card', ['unit' => $unit, 'unitNumber' => $loop->iteration])
+                    @empty
+                        <p class="text-secondary" style="font-size: 13px;">No units in {{ $term->title }} yet — upload its zip above, or add one by hand below.</p>
+                    @endforelse
+
+                    <details class="mt-2">
+                        <summary style="cursor:pointer; font-size: 13px;"><i class="fa-solid fa-plus"></i> Add a unit to {{ $term->title }} by hand</summary>
+                        <form action="{{ route('program-unit.store', $data['program']->id) }}" method="post" class="mt-2 ps-3">
+                            @csrf
+                            <input type="hidden" name="program_term_id" value="{{ $term->id }}">
+                            @include('program-class.units._unit-fields', ['unit' => null])
+                            <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Add Unit</button>
+                        </form>
+                    </details>
                 </div>
-                <button type="submit" class="btn ot-btn-primary">Import</button>
-            </form>
-        </div>
-    </div>
+            </div>
+        @endforeach
 
-    <div class="card ot-card mb-4">
-        <div class="card-body">
-            <details>
-                <summary style="cursor:pointer; font-weight: 700;"><i class="fa-solid fa-plus"></i> Add a new unit</summary>
-                <form action="{{ route('program-unit.store', $data['program']->id) }}" method="post" class="mt-3">
-                    @csrf
-                    @include('program-class.units._unit-fields', ['unit' => null])
-                    <button type="submit" class="btn ot-btn-primary mt-2">Add Unit</button>
-                </form>
-            </details>
-        </div>
-    </div>
+        @if ($flatUnits->isNotEmpty())
+            <div class="card ot-card mb-4">
+                <div class="card-body">
+                    <h5 class="mb-2 text-secondary">Units not yet in a Term</h5>
+                    @foreach ($flatUnits as $unit)
+                        @include('program-class.units._unit-card', ['unit' => $unit, 'unitNumber' => $loop->iteration])
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
-    @forelse ($data['program']->units as $unit)
-        <div class="card ot-card mb-3">
+    @else
+
+        <div class="card ot-card mb-4">
             <div class="card-body">
-                <details open>
-                    <summary style="cursor:pointer;">
-                        <strong>Unit {{ $loop->iteration }} — {{ $unit->title }}</strong>
-                    </summary>
-
-                    <div class="mt-3">
-                        <form action="{{ route('program-unit.update', $unit->id) }}" method="post">
-                            @csrf
-                            @method('PUT')
-                            @include('program-class.units._unit-fields', ['unit' => $unit])
-                            <div class="d-flex gap-2 mt-2">
-                                <button type="submit" class="btn ot-btn-primary">Save Unit</button>
-                            </div>
-                        </form>
-                        <form action="{{ route('program-unit.destroy', $unit->id) }}" method="post" class="mt-2" onsubmit="return confirm('Delete this unit? Its modules go too — any lessons in them just fall back to the flat list, nothing about the lessons themselves is touched.');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete Unit</button>
-                        </form>
-
-                        <hr>
-                        <p class="fw-bold mb-2" style="font-size: 14px;">Modules in this unit</p>
-
-                        @forelse ($unit->modules as $module)
-                            <details class="mb-2">
-                                <summary style="cursor:pointer;">Module {{ $loop->parent->iteration }}.{{ $loop->iteration }} — {{ $module->title }}</summary>
-                                <div class="mt-2 ps-3">
-                                    <form action="{{ route('program-module.update', $module->id) }}" method="post">
-                                        @csrf
-                                        @method('PUT')
-                                        @include('program-class.units._module-fields', ['module' => $module])
-                                        <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Save Module</button>
-                                    </form>
-                                    <form action="{{ route('program-module.destroy', $module->id) }}" method="post" class="mt-2" onsubmit="return confirm('Delete this module? Its lessons just fall back to the flat list — nothing about them is touched.');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete Module</button>
-                                    </form>
-
-                                    <hr>
-                                    <p class="fw-bold mb-2" style="font-size: 13px;">Lessons in this module ({{ $module->lessons->count() }})</p>
-                                    @forelse ($module->lessons as $moduleLesson)
-                                        <div class="d-flex align-items-center justify-content-between" style="font-size: 13px; padding: 4px 0; border-bottom: 1px solid #eef0f3;">
-                                            <span>{{ $moduleLesson->sort_order }}. {{ $moduleLesson->title }}</span>
-                                            <a href="{{ route('program-class.edit', $moduleLesson->id) }}" class="text-decoration-none">Edit</a>
-                                        </div>
-                                    @empty
-                                        <p class="text-secondary" style="font-size: 13px;">No lessons assigned to this module yet — the CSV you imported either had no matching "lesson" column filled in for this module's rows, or none yet exist with those titles.</p>
-                                    @endforelse
-                                </div>
-                            </details>
-                        @empty
-                            <p class="text-secondary" style="font-size: 13px;">No modules yet.</p>
-                        @endforelse
-
-                        <details class="mt-2">
-                            <summary style="cursor:pointer; font-size: 13px;"><i class="fa-solid fa-plus"></i> Add a module to this unit</summary>
-                            <form action="{{ route('program-module.store', $unit->id) }}" method="post" class="mt-2 ps-3">
-                                @csrf
-                                @include('program-class.units._module-fields', ['module' => null])
-                                <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Add Module</button>
-                            </form>
-                        </details>
+                <h5 class="mb-1"><i class="fa-solid fa-file-csv me-1"></i> Upload curriculum</h5>
+                <p class="text-secondary mb-2" style="font-size:.85rem;">
+                    Upload a CSV (text only) or a zip to create or update this program's Units, Modules and Lessons in one go, instead of typing them in by hand below.
+                    A zip also attaches Resources: a <code>curriculum.csv</code> (same columns as the plain CSV) at its top level, plus an optional <code>materials.csv</code>
+                    (columns: lesson, label, file) and a <code>files/</code> folder — same shape as the course-level "Bulk import" zip, just matching a lesson by its title instead of a serial number.
+                    Matches by exact title to update what's already here rather than duplicate it — re-uploading a refined version of the same file is safe.
+                    <a href="{{ route('program-unit.sample-csv') }}">Download the column format</a>.
+                </p>
+                <form action="{{ route('program-unit.import', $data['program']->id) }}" method="post" enctype="multipart/form-data" class="d-flex align-items-center gap-2 flex-wrap">
+                    @csrf
+                    <div class="ot_fileUploader left-side mb-1" style="max-width: 360px;">
+                        <input class="form-control ot-input" type="text" value="" placeholder="No file chosen" readonly>
+                        <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-lg ot-btn-primary">Browse</span></button>
+                        <input type="file" class="d-none" name="curriculum_file" accept=".csv,.txt,.zip" required>
                     </div>
+                    <button type="submit" class="btn ot-btn-primary">Import</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card ot-card mb-4">
+            <div class="card-body">
+                <details>
+                    <summary style="cursor:pointer; font-weight: 700;"><i class="fa-solid fa-plus"></i> Add a new unit</summary>
+                    <form action="{{ route('program-unit.store', $data['program']->id) }}" method="post" class="mt-3">
+                        @csrf
+                        @include('program-class.units._unit-fields', ['unit' => null])
+                        <button type="submit" class="btn ot-btn-primary mt-2">Add Unit</button>
+                    </form>
                 </details>
             </div>
         </div>
-    @empty
-        <div class="card ot-card">
-            <div class="card-body text-secondary">No units added yet for {{ $data['program']->title }}.</div>
-        </div>
-    @endforelse
+
+        @forelse ($flatUnits as $unit)
+            @include('program-class.units._unit-card', ['unit' => $unit, 'unitNumber' => $loop->iteration])
+        @empty
+            <div class="card ot-card">
+                <div class="card-body text-secondary">No units added yet for {{ $data['program']->title }}.</div>
+            </div>
+        @endforelse
+
+    @endif
 
 </div>
 @endsection

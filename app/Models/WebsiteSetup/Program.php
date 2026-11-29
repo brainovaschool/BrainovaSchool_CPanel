@@ -135,10 +135,33 @@ class Program extends Model
 
     /** Program Class's optional Unit grouping (Unit -> Module -> Lesson) -
      *  empty for any program that hasn't been organised into units yet, in
-     *  which case its programClasses() render flat, exactly as before. */
+     *  which case its programClasses() render flat, exactly as before. For
+     *  an 'academic_curriculum' program these normally sit under a Term
+     *  instead (see terms()) - this still returns every unit regardless of
+     *  whether it has a program_term_id, so existing flat rendering for a
+     *  'short_course' program (which never has terms) is unaffected. */
     public function units()
     {
         return $this->hasMany(ProgramUnit::class, 'program_id')->orderBy('sort_order');
+    }
+
+    public const COURSE_TYPE_SHORT    = 'short_course';
+    public const COURSE_TYPE_ACADEMIC = 'academic_curriculum';
+    public const COURSE_TYPES = [
+        self::COURSE_TYPE_SHORT    => 'Short course',
+        self::COURSE_TYPE_ACADEMIC => 'Academic curriculum',
+    ];
+
+    public function isAcademicCurriculum(): bool
+    {
+        return $this->course_type === self::COURSE_TYPE_ACADEMIC;
+    }
+
+    /** An academic curriculum's fixed 6 Terms, each with its own Units
+     *  underneath - empty/irrelevant for a 'short_course' program. */
+    public function terms()
+    {
+        return $this->hasMany(ProgramTerm::class, 'program_id')->orderBy('sort_order');
     }
 
     public function scopeActive($query)

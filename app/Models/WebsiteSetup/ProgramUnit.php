@@ -25,6 +25,14 @@ class ProgramUnit extends Model
         return $this->belongsTo(Program::class, 'program_id');
     }
 
+    /** Null for a 'short_course' program (and for any unit on an
+     *  'academic_curriculum' program that hasn't been assigned to a Term
+     *  yet) - see Program::course_type. */
+    public function term(): BelongsTo
+    {
+        return $this->belongsTo(ProgramTerm::class, 'program_term_id');
+    }
+
     public function modules(): HasMany
     {
         return $this->hasMany(ProgramModule::class, 'program_unit_id')->orderBy('sort_order');
