@@ -5,11 +5,15 @@
     Term's own Units list. Expects $unit and $unitNumber (the caller's own
     @foreach $loop->iteration, since that's not available once @include'd).
 --}}
-<div class="card ot-card mb-3">
+<div id="row_unit_{{ $unit->id }}" class="card ot-card mb-3">
     <div class="card-body">
         <details open>
-            <summary style="cursor:pointer;">
+            <summary style="cursor:pointer;" class="d-flex align-items-center justify-content-between">
                 <strong>Unit {{ $unitNumber }} — {{ $unit->title }}</strong>
+                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;"
+                    onclick="event.preventDefault(); event.stopPropagation(); if (confirm('Delete this unit? Its modules go too — any lessons in them just fall back to the flat list, nothing about the lessons themselves is touched.')) delete_row('program-class-units/unit', {{ $unit->id }}, true);">
+                    Delete
+                </button>
             </summary>
 
             <div class="mt-3">
@@ -32,7 +36,13 @@
 
                 @forelse ($unit->modules as $module)
                     <details class="mb-2">
-                        <summary style="cursor:pointer;">Module {{ $unitNumber }}.{{ $loop->iteration }} — {{ $module->title }}</summary>
+                        <summary style="cursor:pointer;" class="d-flex align-items-center justify-content-between">
+                            <span>Module {{ $unitNumber }}.{{ $loop->iteration }} — {{ $module->title }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;"
+                                onclick="event.preventDefault(); event.stopPropagation(); if (confirm('Delete this module? Its lessons just fall back to the flat list — nothing about them is touched.')) delete_row('program-class-modules', {{ $module->id }}, true);">
+                                Delete
+                            </button>
+                        </summary>
                         <div class="mt-2 ps-3">
                             <form action="{{ route('program-module.update', $module->id) }}" method="post">
                                 @csrf
