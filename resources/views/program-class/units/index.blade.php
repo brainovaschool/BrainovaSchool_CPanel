@@ -46,26 +46,42 @@
 
         if (e.target.classList.contains('visibility-toggle-checkbox')) {
             var row = e.target.closest('.cc-res-row');
+            var label = e.target.closest('label');
             var field = e.target.getAttribute('data-field') || 'students';
             fetch(e.target.getAttribute('data-toggle-url'), {
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: 'field=' + encodeURIComponent(field),
-            }).then(function (r) { return r.json(); })
+            }).then(function (r) {
+                if (!r.ok) { throw new Error('Request failed'); }
+                return r.json();
+            })
               .then(function (data) {
-                  if (!row) return;
-                  // Same 3-step dimming as the initial page render: fully
-                  // shown, hidden from one audience, or hidden from both.
-                  if (data.is_visible && data.visible_to_staff) {
-                      row.style.opacity = '1';
-                  } else if (data.is_visible || data.visible_to_staff) {
-                      row.style.opacity = '.65';
-                  } else {
-                      row.style.opacity = '.35';
+                  if (row) {
+                      // Same 3-step dimming as the initial page render: fully
+                      // shown, hidden from one audience, or hidden from both.
+                      if (data.is_visible && data.visible_to_staff) {
+                          row.style.opacity = '1';
+                      } else if (data.is_visible || data.visible_to_staff) {
+                          row.style.opacity = '.65';
+                      } else {
+                          row.style.opacity = '.35';
+                      }
+                  }
+                  // This saves instantly on every click - there's no
+                  // separate "Save" button - but a checkbox flipping alone
+                  // is easy to miss, so say so plainly right next to it.
+                  if (label) {
+                      var note = document.createElement('span');
+                      note.textContent = ' Saved';
+                      note.style.color = '#16a34a';
+                      note.style.fontWeight = '700';
+                      label.appendChild(note);
+                      setTimeout(function () { note.remove(); }, 1500);
                   }
               })
               .catch(function () {
-                  alert("Couldn't update visibility. Please try again.");
+                  alert("Couldn't save that change. Please try again.");
                   e.target.checked = !e.target.checked;
               });
         }
