@@ -537,6 +537,16 @@ class ProgramUnitController extends Controller
                             continue;
                         }
 
+                        // Same title + label already attached to this
+                        // lesson from an earlier run of this same zip -
+                        // don't attach a second copy of it, so re-uploading
+                        // just to add/fix a couple of rows (without
+                        // re-listing every material that's already there)
+                        // is safe.
+                        if ($lesson->materials()->where('label', $label ?: 'Material')->exists()) {
+                            continue;
+                        }
+
                         $storageKey = null;
                         $originalFilename = null;
                         $url = null;
