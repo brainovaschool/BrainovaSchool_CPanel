@@ -4,7 +4,7 @@
     Download/Delete, plus an "Add" mini-form. Expects $lesson (a
     ProgramClass with its materials loaded or lazy-loadable).
 --}}
-<div class="ps-3 pt-2" style="font-size: 12px;" onclick="event.stopPropagation();">
+<div class="ps-3 pt-2" style="font-size: 12px;">
     <p class="fw-bold mb-1" style="font-size: 12px;">Resources ({{ $lesson->materials->count() }})</p>
 
     @forelse ($lesson->materials as $m)
