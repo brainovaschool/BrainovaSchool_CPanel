@@ -249,11 +249,13 @@ class ProgramUnitController extends Controller
      *  course-level bulk import (ProgramClassRepository::bulkStore()):
      *  a curriculum.csv (same columns as above) at the zip's top level or
      *  one folder deep, plus an optional materials.csv (columns: lesson,
-     *  label, file - "file" is either a filename found under files/, or a
-     *  plain http(s) link) and a files/ folder holding the actual
-     *  documents. Materials are matched to a lesson by its exact title,
-     *  same as the lesson row itself. */
-    public function importCsv(Request $request, $programId, B2Storage $storage)
+     *  label, file, type - "file" is either a filename found under files/,
+     *  or a plain http(s) link; "type" is normally left blank for an
+     *  ordinary Resource, or set to "quiz" to attach that row's file as the
+     *  lesson's real quiz instead - see importZip()) and a files/ folder
+     *  holding the actual documents. Materials are matched to a lesson by
+     *  its exact title, same as the lesson row itself. */
+    public function importCsv(Request $request, $programId, B2Storage $storage, \App\Services\Quiz\QuizEngineService $quizEngine)
     {
         $program = Program::find($programId);
         if (!$program) {
@@ -267,7 +269,7 @@ class ProgramUnitController extends Controller
 
         $file = $request->file('curriculum_file');
         if (strtolower($file->getClientOriginalExtension()) === 'zip') {
-            return $this->importZip($file, $program, $programId, $storage);
+            return $this->importZip($file, $program, $programId, $storage, null, $quizEngine);
         }
 
         $handle = fopen($file->getRealPath(), 'r');
@@ -301,7 +303,7 @@ class ProgramUnitController extends Controller
             'curriculum_file' => 'required|file|mimes:zip|max:20480',
         ]);
 
-        return $this->importZip($request->file('curriculum_file'), $term->program, $term->program_id, app(B2Storage::class), $term);
+        return $this->importZip($request->file('curriculum_file'), $term->program, $term->program_id, app(B2Storage::class), $term, app(\App\Services\Quiz\QuizEngineService::class));
     }
 
     /** Shared row-processing for importCsv()'s plain-CSV path and
@@ -431,12 +433,19 @@ class ProgramUnitController extends Controller
     }
 
     /** The ZIP path: curriculum.csv (same columns as the plain-CSV import)
-     *  plus an optional materials.csv (lesson, label, file) and a files/
-     *  folder - same shape as ProgramClassRepository::bulkStore(), just
-     *  matching materials to a lesson by title instead of a serial number.
-     *  $term (see importTermZip()) scopes every Unit this creates to that
-     *  Term rather than the program's own flat Units list. */
-    private function importZip($zipFile, Program $program, $programId, B2Storage $storage, ?ProgramTerm $term = null)
+     *  plus an optional materials.csv (lesson, label, file, type) and a
+     *  files/ folder - same shape as ProgramClassRepository::bulkStore(),
+     *  just matching materials to a lesson by title instead of a serial
+     *  number. A row with type=quiz attaches its file as that lesson's real
+     *  quiz (same question CSV format - Question/Option A-D/Correct
+     *  Answer/Hint/Explanation/Marks/Tag - the single-lesson Edit screen's
+     *  own quiz uploader takes) via QuizEngineService::replaceQuestions(),
+     *  instead of becoming a plain downloadable Resource - that's what
+     *  makes it the real, gradable, take-quiz-page quiz rather than a
+     *  document that merely describes one. $term (see importTermZip())
+     *  scopes every Unit this creates to that Term rather than the
+     *  program's own flat Units list. */
+    private function importZip($zipFile, Program $program, $programId, B2Storage $storage, ?ProgramTerm $term = null, ?\App\Services\Quiz\QuizEngineService $quizEngine = null)
     {
         $tmpDir = storage_path('app/tmp/program-unit-bulk-' . uniqid());
         if (!is_dir($tmpDir) && !mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
@@ -472,6 +481,8 @@ class ProgramUnitController extends Controller
             $materialsPath = $this->findEntry($root, 'materials.csv', false);
             $filesDir      = $this->findEntry($root, 'files', true) ?? $this->findEntry($root, 'materials', true);
             $materialsImported = 0;
+            $quizzesImported    = 0;
+            $quizWarnings       = [];
 
             if ($materialsPath) {
                 $mHandle = fopen($materialsPath, 'r');
@@ -486,9 +497,43 @@ class ProgramUnitController extends Controller
                         $lessonTitle = isset($mColIndex['lesson'], $mRow[$mColIndex['lesson']]) ? trim((string) $mRow[$mColIndex['lesson']]) : '';
                         $label       = isset($mColIndex['label'], $mRow[$mColIndex['label']]) ? trim((string) $mRow[$mColIndex['label']]) : '';
                         $fileRef     = isset($mColIndex['file'], $mRow[$mColIndex['file']]) ? trim((string) $mRow[$mColIndex['file']]) : '';
+                        $rowType     = isset($mColIndex['type'], $mRow[$mColIndex['type']]) ? strtolower(trim((string) $mRow[$mColIndex['type']])) : '';
 
                         $lesson = $result['lessons'][$lessonTitle] ?? null;
                         if (!$lesson || $fileRef === '') {
+                            continue;
+                        }
+
+                        // type=quiz: this row's file is a quiz-questions
+                        // CSV (same format the single-lesson Edit screen's
+                        // own quiz uploader takes), not a plain Resource -
+                        // import it as the lesson's real, gradable quiz.
+                        if ($rowType === 'quiz' && $quizEngine) {
+                            if (preg_match('#^https?://#i', $fileRef)) {
+                                $quizWarnings[] = "Lesson \"{$lessonTitle}\": a quiz row needs a CSV file in the zip, not a link - skipped.";
+                                continue;
+                            }
+                            $realPath = $filesDir ? $this->findEntry($filesDir, $fileRef, false) : null;
+                            if (!$realPath) {
+                                $quizWarnings[] = "Lesson \"{$lessonTitle}\": quiz file \"{$fileRef}\" was not found in the zip's files folder - skipped.";
+                                continue;
+                            }
+
+                            $lesson->quiz_title = $label ?: ($lesson->title . ' Quiz');
+                            $quizFile = new \Illuminate\Http\UploadedFile($realPath, basename($fileRef), null, null, true);
+                            $quizResult = $quizEngine->replaceQuestions($quizFile, \App\Services\Quiz\QuizEngineService::OWNER_PROGRAM_CLASS, $lesson->id);
+
+                            if ($quizResult['status'] === 'blocked') {
+                                $quizWarnings[] = "Lesson \"{$lessonTitle}\": " . $quizResult['message'];
+                                continue;
+                            }
+
+                            $lesson->quiz_link_url = route('student-panel-program-class-quiz.take-quiz', $lesson->id);
+                            if (isset($quizResult['marks_total'])) {
+                                $lesson->quiz_max_marks = (int) round($quizResult['marks_total']);
+                            }
+                            $lesson->save();
+                            $quizzesImported++;
                             continue;
                         }
 
@@ -526,7 +571,15 @@ class ProgramUnitController extends Controller
                 fclose($mHandle);
             }
 
-            return redirect()->route('program-unit.index', $programId)->with('success', $this->importMessage($result, $materialsImported));
+            $message = $this->importMessage($result, $materialsImported);
+            if ($quizzesImported > 0) {
+                $message .= ' ' . $quizzesImported . ' quiz(zes) attached.';
+            }
+            if ($quizWarnings) {
+                $message .= ' But: ' . implode(' ', $quizWarnings);
+            }
+
+            return redirect()->route('program-unit.index', $programId)->with('success', $message);
         } catch (\Throwable $th) {
             \Log::error('Program Unit Bulk Import Error: ' . $th->getMessage());
             return redirect()->route('program-unit.index', $programId)->with('danger', 'Something went wrong reading that zip: ' . $th->getMessage());

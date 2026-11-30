@@ -91,7 +91,14 @@ class ProgramClassRepository
      *                     lesson), label, file (either a filename found
      *                     under files/, or a plain http(s) link - same
      *                     "upload a file, or paste a link instead" choice
-     *                     the single-lesson form offers).
+     *                     the single-lesson form offers), type (optional -
+     *                     blank for an ordinary Resource, or "quiz" to
+     *                     attach that row's file as the lesson's real quiz
+     *                     instead, via QuizEngineService::replaceQuestions()
+     *                     - same question CSV format - Question/Option
+     *                     A-D/Correct Answer/Hint/Explanation/Marks/Tag -
+     *                     the single-lesson Edit screen's own quiz uploader
+     *                     takes - rather than a plain downloadable file).
      *    files/         - the actual documents materials.csv's file
      *                     column points to (also accepts a folder named
      *                     "materials" instead of "files").
@@ -143,6 +150,7 @@ class ProgramClassRepository
             $warnings         = [];
             $createdLessons   = 0;
             $createdMaterials = 0;
+            $createdQuizzes   = 0;
 
             DB::beginTransaction();
             try {
@@ -182,9 +190,46 @@ class ProgramClassRepository
                     foreach (($materialsBySerial[$serial] ?? []) as $mi => $mat) {
                         $label   = trim((string) ($mat['label'] ?? '')) ?: 'Material';
                         $fileRef = trim((string) ($mat['file'] ?? ''));
+                        $rowType = strtolower(trim((string) ($mat['type'] ?? '')));
 
                         if ($fileRef === '') {
                             $warnings[] = "Lesson \"{$title}\": a materials.csv row has no file or link - skipped.";
+                            continue;
+                        }
+
+                        // type=quiz: this row's file is a quiz-questions
+                        // CSV, not a plain Resource - import it as the
+                        // lesson's real, gradable quiz instead (same path
+                        // the single-lesson Edit screen's own quiz uploader
+                        // uses), so it isn't just a document that describes
+                        // one. See ProgramUnitController::importZip() for
+                        // the matching Units & Modules path.
+                        if ($rowType === 'quiz') {
+                            if (preg_match('#^https?://#i', $fileRef)) {
+                                $warnings[] = "Lesson \"{$title}\": a quiz row needs a CSV file in the zip, not a link - skipped.";
+                                continue;
+                            }
+                            $realPath = $filesDir ? $this->findEntryCaseInsensitive($filesDir, $fileRef, isDir: false) : null;
+                            if (!$realPath) {
+                                $warnings[] = "Lesson \"{$title}\": quiz file \"{$fileRef}\" was not found in the zip's files folder - skipped.";
+                                continue;
+                            }
+
+                            $class->quiz_title = $label !== 'Material' ? $label : ($class->title . ' Quiz');
+                            $quizFile = new \Illuminate\Http\UploadedFile($realPath, basename($fileRef), null, null, true);
+                            $quizResult = $this->quizEngine->replaceQuestions($quizFile, QuizEngineService::OWNER_PROGRAM_CLASS, $class->id);
+
+                            if ($quizResult['status'] === 'blocked') {
+                                $warnings[] = "Lesson \"{$title}\": " . $quizResult['message'];
+                                continue;
+                            }
+
+                            $class->quiz_link_url = route('student-panel-program-class-quiz.take-quiz', $class->id);
+                            if (isset($quizResult['marks_total'])) {
+                                $class->quiz_max_marks = (int) round($quizResult['marks_total']);
+                            }
+                            $class->save();
+                            $createdQuizzes++;
                             continue;
                         }
 
@@ -242,11 +287,14 @@ class ProgramClassRepository
             $message = "Imported or updated {$createdLessons} lesson" . ($createdLessons === 1 ? '' : 's')
                 . " and attached {$createdMaterials} material" . ($createdMaterials === 1 ? '' : 's') . '.'
                 . ' A lesson is matched by its exact title, so re-uploading the same zip is safe - it updates what\'s there instead of duplicating it.';
+            if ($createdQuizzes > 0) {
+                $message .= " {$createdQuizzes} quiz(zes) attached.";
+            }
             if ($warnings) {
                 $message .= ' Some rows were skipped - ' . implode(' ', $warnings);
             }
 
-            return $this->responseWithSuccess($message, ['created' => $createdLessons, 'materials' => $createdMaterials]);
+            return $this->responseWithSuccess($message, ['created' => $createdLessons, 'materials' => $createdMaterials, 'quizzes' => $createdQuizzes]);
         } catch (\Throwable $th) {
             \Log::error('ProgramClass Bulk Import Error: ' . $th->getMessage());
             return $this->responseWithError('Something went wrong reading that zip: ' . $th->getMessage(), []);
