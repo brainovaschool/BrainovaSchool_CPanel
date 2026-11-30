@@ -80,6 +80,7 @@
                                         </span>
                                         <span class="d-flex align-items-center gap-2" onclick="event.stopPropagation();">
                                             <input type="number" min="0" class="form-control form-control-sm lesson-order-input" value="{{ $moduleLesson->sort_order }}" style="width:55px;" title="Display order" data-order-url="{{ route('program-unit.update-lesson-order', $moduleLesson->id) }}">
+                                            @include('program-class.units._lesson-review-controls', ['lesson' => $moduleLesson])
                                             <a href="{{ route('program-class.edit', $moduleLesson->id) }}" class="text-decoration-none">Edit</a>
                                             <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" onclick="delete_row('program-class/delete', {{ $moduleLesson->id }}, true)">Delete</button>
                                         </span>

@@ -355,6 +355,7 @@
                             </span>
                             <span class="d-flex align-items-center gap-2" onclick="event.stopPropagation();">
                                 <input type="number" min="0" class="form-control form-control-sm lesson-order-input" value="{{ $lesson->sort_order }}" style="width:55px;" title="Display order" data-order-url="{{ route('program-unit.update-lesson-order', $lesson->id) }}">
+                                @include('program-class.units._lesson-review-controls', ['lesson' => $lesson])
                                 <a href="{{ route('program-class.edit', $lesson->id) }}" class="text-decoration-none">Edit</a>
                                 <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" onclick="delete_row('program-class/delete', {{ $lesson->id }}, true)">Delete</button>
                             </span>
