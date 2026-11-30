@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\WebsiteSetup\ProgramClass;
 use App\Models\WebsiteSetup\ProgramClassMark;
 use App\Repositories\LearningEngine\LearningEventRepository;
+use App\Repositories\StudentPanel\CourseCategoryRepository;
 use App\Repositories\WebsiteSetup\ProgramClassMarkRepository;
-use App\Repositories\WebsiteSetup\ProgramClassRepository;
 use App\Services\Quiz\QuizEngineService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,19 +25,19 @@ class ProgramClassQuizController extends Controller
 {
     private QuizEngineService $quizEngine;
     private ProgramClassMarkRepository $markRepo;
-    private ProgramClassRepository $classRepo;
+    private CourseCategoryRepository $courseCategoryRepo;
     private LearningEventRepository $learningEvents;
 
     public function __construct(
         QuizEngineService $quizEngine,
         ProgramClassMarkRepository $markRepo,
-        ProgramClassRepository $classRepo,
+        CourseCategoryRepository $courseCategoryRepo,
         LearningEventRepository $learningEvents
     ) {
-        $this->quizEngine     = $quizEngine;
-        $this->markRepo       = $markRepo;
-        $this->classRepo      = $classRepo;
-        $this->learningEvents = $learningEvents;
+        $this->quizEngine         = $quizEngine;
+        $this->markRepo           = $markRepo;
+        $this->courseCategoryRepo = $courseCategoryRepo;
+        $this->learningEvents     = $learningEvents;
     }
 
     public function takeQuiz($id)
@@ -66,7 +66,7 @@ class ProgramClassQuizController extends Controller
         // access only to review an already-graded attempt, same rule the
         // Homework quiz uses for its own Active-status check.
         if (!$class->isApproved() && !$isReview) {
-            return redirect($this->classRepo->courseDetailsUrl($class->program))
+            return redirect($this->courseCategoryRepo->courseDetailsUrl($class->program))
                 ->with('danger', 'This quiz is not available.');
         }
 
@@ -90,7 +90,7 @@ class ProgramClassQuizController extends Controller
         $data['isReview']   = $isReview;
         $data['ownerType']  = 'program_class';
         $data['submitUrl']  = route('student-panel-program-class-quiz.submit-interactive-quiz');
-        $data['backUrl']    = $this->classRepo->courseDetailsUrl($class->program);
+        $data['backUrl']    = $this->courseCategoryRepo->courseDetailsUrl($class->program);
         $data['backLabel']  = 'Back to Course';
 
         return view('student-panel.take-quiz', compact('data'));

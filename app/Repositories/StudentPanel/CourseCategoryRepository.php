@@ -50,6 +50,21 @@ class CourseCategoryRepository
         return $categoryName ? ProgramCategory::where('name', $categoryName)->with('upload')->first() : null;
     }
 
+    /** The student-facing Course Details URL for a Program - NOT
+     *  WebsiteSetup\ProgramClassRepository::courseDetailsUrl(), which
+     *  always points at the admin/teacher route (AdminPanel-gated, so a
+     *  student hitting it gets refused) - this is what a student-facing
+     *  "Back to Course" link (e.g. the take-quiz page) needs instead. */
+    public function courseDetailsUrl(Program $program): string
+    {
+        $slug = array_search($program->category?->name, self::CATEGORIES, true);
+        if ($slug === false) {
+            return route('student-panel-dashboard.index');
+        }
+
+        return route('student-panel-course.course-details', $slug) . '?program=' . $program->id;
+    }
+
     /** This student's own enrolled, active Programs in this category -
      *  what both Course Details and Progress & Report pick a course
      *  from. Deliberately NOT what the Overview page's Featured Courses
