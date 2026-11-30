@@ -69,6 +69,13 @@
                                                 <span class="cc-cd-res-name">{{ $m->label }}</span>
                                             </button>
                                             <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                            @if ($cd_can_manage)
+                                                <form action="{{ route('program-class-material.destroy', $m->id) }}" method="post" class="d-inline" onsubmit="return confirm('Remove this resource?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="cc-cd-download-btn" style="color:#dc2626; background:none; border:0; padding:0;">Delete</button>
+                                                </form>
+                                            @endif
                                         </li>
                                     @endforeach
                                 </ul>

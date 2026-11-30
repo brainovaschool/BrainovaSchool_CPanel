@@ -253,16 +253,19 @@
                     These still show on Course Details in a plain flat list. Assign one to a Module from its own Edit screen, or above via "Add a unit"/"Add a module".
                 </p>
                 @foreach ($unassignedLessons as $lesson)
-                    <div id="row_{{ $lesson->id }}" class="d-flex align-items-center justify-content-between" style="font-size: 13px; padding: 6px 0; border-bottom: 1px solid #eef0f3;">
-                        <span class="d-flex align-items-center gap-2">
-                            <input type="checkbox" class="lesson-select-checkbox" value="{{ $lesson->id }}">
-                            <span>{{ $lesson->sort_order }}. {{ $lesson->title }}</span>
-                        </span>
-                        <span class="d-flex align-items-center gap-2">
-                            <a href="{{ route('program-class.edit', $lesson->id) }}" class="text-decoration-none">Edit</a>
-                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" onclick="delete_row('program-class/delete', {{ $lesson->id }}, true)">Delete</button>
-                        </span>
-                    </div>
+                    <details id="row_{{ $lesson->id }}" style="font-size: 13px; border-bottom: 1px solid #eef0f3;">
+                        <summary class="d-flex align-items-center justify-content-between" style="padding: 6px 0; cursor: pointer; list-style: none;">
+                            <span class="d-flex align-items-center gap-2">
+                                <input type="checkbox" class="lesson-select-checkbox" value="{{ $lesson->id }}" onclick="event.stopPropagation();">
+                                <span>{{ $lesson->sort_order }}. {{ $lesson->title }}</span>
+                            </span>
+                            <span class="d-flex align-items-center gap-2" onclick="event.stopPropagation();">
+                                <a href="{{ route('program-class.edit', $lesson->id) }}" class="text-decoration-none">Edit</a>
+                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" onclick="delete_row('program-class/delete', {{ $lesson->id }}, true)">Delete</button>
+                            </span>
+                        </summary>
+                        @include('program-class.units._lesson-resources', ['lesson' => $lesson])
+                    </details>
                 @endforeach
             </div>
         </div>

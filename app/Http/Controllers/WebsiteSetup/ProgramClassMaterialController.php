@@ -117,4 +117,30 @@ class ProgramClassMaterialController extends Controller
 
         return redirect()->back()->with('success', 'Resource added.');
     }
+
+    /** Lets whoever can manage this lesson remove one Resource - from
+     *  Course Details' Resources list or the Units & Modules page's own
+     *  per-lesson Resources panel. Only removes the database row; the
+     *  uploaded file itself stays in storage (B2Storage has no delete of
+     *  its own, same as every other delete in this app). */
+    public function destroy($material)
+    {
+        $row = ProgramClassMaterial::with('programClass.program.teachers')->find($material);
+        if (!$row) {
+            return redirect()->back()->with('danger', 'That resource was already removed.');
+        }
+
+        $user = Auth::user();
+        $isAdmin = (int) ($user->role_id ?? 0) === 1;
+        if (!$isAdmin) {
+            $staffId = $user->staff->id ?? null;
+            if (!$staffId || !$row->programClass->program->teachers->contains('id', $staffId)) {
+                abort(403, "You're not assigned to teach this program.");
+            }
+        }
+
+        $row->delete();
+
+        return redirect()->back()->with('success', 'Resource removed.');
+    }
 }

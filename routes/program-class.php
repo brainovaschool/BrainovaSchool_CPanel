@@ -96,6 +96,9 @@ Route::middleware(saasMiddleware())->group(function () {
                 Route::post('/program-class/{programClass}/materials/quick-add', [ProgramClassMaterialController::class, 'quickAdd'])
                     ->name('program-class-material.quick-add')->middleware('DemoCheck');
 
+                Route::delete('/program-class/materials/{material}', [ProgramClassMaterialController::class, 'destroy'])
+                    ->name('program-class-material.destroy')->middleware('DemoCheck');
+
                 Route::controller(ProgramClassCoordinatorController::class)->prefix('program-class-coordinator')->name('program-class-coordinator.')->group(function () {
                     Route::get('/',             'index')->name('index')->middleware('PermissionCheck:class_content_coordinator_review');
                     Route::get('/show/{id}',    'show')->name('show')->middleware('PermissionCheck:class_content_coordinator_review');

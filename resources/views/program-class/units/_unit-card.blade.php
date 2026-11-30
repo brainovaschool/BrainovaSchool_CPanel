@@ -59,16 +59,19 @@
                             <hr>
                             <p class="fw-bold mb-2" style="font-size: 13px;">Lessons in this module ({{ $module->lessons->count() }})</p>
                             @forelse ($module->lessons as $moduleLesson)
-                                <div id="row_{{ $moduleLesson->id }}" class="d-flex align-items-center justify-content-between" style="font-size: 13px; padding: 4px 0; border-bottom: 1px solid #eef0f3;">
-                                    <span class="d-flex align-items-center gap-2">
-                                        <input type="checkbox" class="lesson-select-checkbox" value="{{ $moduleLesson->id }}">
-                                        <span>{{ $moduleLesson->sort_order }}. {{ $moduleLesson->title }}</span>
-                                    </span>
-                                    <span class="d-flex align-items-center gap-2">
-                                        <a href="{{ route('program-class.edit', $moduleLesson->id) }}" class="text-decoration-none">Edit</a>
-                                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" onclick="delete_row('program-class/delete', {{ $moduleLesson->id }}, true)">Delete</button>
-                                    </span>
-                                </div>
+                                <details id="row_{{ $moduleLesson->id }}" style="font-size: 13px; border-bottom: 1px solid #eef0f3;">
+                                    <summary class="d-flex align-items-center justify-content-between" style="padding: 4px 0; cursor: pointer; list-style: none;">
+                                        <span class="d-flex align-items-center gap-2">
+                                            <input type="checkbox" class="lesson-select-checkbox" value="{{ $moduleLesson->id }}" onclick="event.stopPropagation();">
+                                            <span>{{ $moduleLesson->sort_order }}. {{ $moduleLesson->title }}</span>
+                                        </span>
+                                        <span class="d-flex align-items-center gap-2" onclick="event.stopPropagation();">
+                                            <a href="{{ route('program-class.edit', $moduleLesson->id) }}" class="text-decoration-none">Edit</a>
+                                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" onclick="delete_row('program-class/delete', {{ $moduleLesson->id }}, true)">Delete</button>
+                                        </span>
+                                    </summary>
+                                    @include('program-class.units._lesson-resources', ['lesson' => $moduleLesson])
+                                </details>
                             @empty
                                 <p class="text-secondary" style="font-size: 13px;">No lessons assigned to this module yet — the CSV you imported either had no matching "lesson" column filled in for this module's rows, or none yet exist with those titles.</p>
                             @endforelse

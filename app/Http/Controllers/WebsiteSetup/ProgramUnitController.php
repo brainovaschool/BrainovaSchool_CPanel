@@ -34,7 +34,11 @@ class ProgramUnitController extends Controller
 
     public function index($programId)
     {
-        $program = Program::with(['units.modules.lessons', 'terms.units.modules.lessons', 'programClasses'])->find($programId);
+        $program = Program::with([
+            'units.modules.lessons.materials',
+            'terms.units.modules.lessons.materials',
+            'programClasses.materials',
+        ])->find($programId);
         if (!$program) {
             return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
         }
@@ -51,7 +55,7 @@ class ProgramUnitController extends Controller
                     $program->terms()->create(['title' => 'Term ' . $n, 'term_number' => $n, 'sort_order' => $n]);
                 }
             }
-            $program->load('terms.units.modules.lessons');
+            $program->load('terms.units.modules.lessons.materials');
         }
 
         $data['program'] = $program;
