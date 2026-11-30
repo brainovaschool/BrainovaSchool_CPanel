@@ -58,6 +58,19 @@
 
                             <hr>
                             <p class="fw-bold mb-2" style="font-size: 13px;">Lessons in this module ({{ $module->lessons->count() }})</p>
+                            @if ($module->lessons->isNotEmpty())
+                                {{-- Same bulk visibility as a single lesson's own Resources
+                                     panel, just applied across every lesson in this module
+                                     at once - see ProgramClassMaterialController::
+                                     bulkSetVisibility(). --}}
+                                <div class="d-flex align-items-center gap-2 flex-wrap mb-2" style="font-size: 11px;">
+                                    <span class="text-secondary">Bulk for this whole module:</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="module" data-id="{{ $module->id }}" data-field="students" data-value="1">Show all to students</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="module" data-id="{{ $module->id }}" data-field="students" data-value="0">Hide all from students</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="module" data-id="{{ $module->id }}" data-field="staff" data-value="1">Show all to staff</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="module" data-id="{{ $module->id }}" data-field="staff" data-value="0">Hide all from staff</button>
+                                </div>
+                            @endif
                             @forelse ($module->lessons as $moduleLesson)
                                 <details id="row_{{ $moduleLesson->id }}" style="font-size: 13px; border-bottom: 1px solid #eef0f3;">
                                     <summary class="d-flex align-items-center justify-content-between" style="padding: 4px 0; cursor: pointer; list-style: none;">

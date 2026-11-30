@@ -91,7 +91,8 @@ class ProgramClassController extends Controller
         $this->validateRequest($request);
 
         $staffId = $this->teacherStaffId() ?? Auth::user()->staff?->id;
-        $result  = $this->repo->store($request, (int) $programId, $staffId !== null ? (int) $staffId : null);
+        $isAdmin = (int) (Auth::user()->role_id ?? 0) === 1;
+        $result  = $this->repo->store($request, (int) $programId, $staffId !== null ? (int) $staffId : null, $isAdmin);
 
         if ($result['status']) {
             return $this->redirectToCourseDetails($program)->with('success', 'Lesson added.');
@@ -127,7 +128,8 @@ class ProgramClassController extends Controller
         ]);
 
         $staffId = $this->teacherStaffId() ?? Auth::user()->staff?->id;
-        $result  = $this->repo->bulkStore($request->file('zip_file'), (int) $programId, $staffId !== null ? (int) $staffId : null);
+        $isAdmin = (int) (Auth::user()->role_id ?? 0) === 1;
+        $result  = $this->repo->bulkStore($request->file('zip_file'), (int) $programId, $staffId !== null ? (int) $staffId : null, $isAdmin);
 
         if ($result['status']) {
             return $this->redirectToCourseDetails($program)->with('success', $result['message']);

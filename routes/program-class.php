@@ -104,6 +104,8 @@ Route::middleware(saasMiddleware())->group(function () {
                 // (and Course Details' own Resources list, for the toggle).
                 Route::post('/program-class/materials/{material}/toggle-visibility', [ProgramClassMaterialController::class, 'toggleVisibility'])
                     ->name('program-class-material.toggle-visibility')->middleware('DemoCheck');
+                Route::post('/program-class/materials/bulk-visibility', [ProgramClassMaterialController::class, 'bulkSetVisibility'])
+                    ->name('program-class-material.bulk-visibility')->middleware('DemoCheck');
                 Route::post('/program-class/materials/{material}/order', [ProgramClassMaterialController::class, 'updateOrder'])
                     ->name('program-class-material.update-order')->middleware('DemoCheck');
 
@@ -136,6 +138,10 @@ Route::middleware(saasMiddleware())->group(function () {
                     // "Pick the number" reorder for a lesson - see
                     // ProgramUnitController::updateLessonOrder().
                     Route::post('/lesson/{lessonId}/order', 'updateLessonOrder')->name('update-lesson-order')->middleware('DemoCheck');
+                    // One-click fix for lessons stuck in Draft/review from
+                    // before admin-created content auto-approved - see
+                    // ProgramUnitController::approveAllLessons().
+                    Route::post('/{programId}/approve-all-lessons', 'approveAllLessons')->name('approve-all-lessons')->middleware('DemoCheck');
                 });
 
                 Route::controller(ProgramModuleController::class)->prefix('program-class-modules')->name('program-module.')->group(function () {

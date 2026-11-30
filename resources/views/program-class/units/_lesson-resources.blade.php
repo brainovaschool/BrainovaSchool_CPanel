@@ -8,19 +8,43 @@
 <div class="ps-3 pt-2" style="font-size: 12px;">
     <p class="fw-bold mb-1" style="font-size: 12px;">Resources ({{ $lesson->materials->count() }})</p>
 
+    @if ($lesson->materials->isNotEmpty())
+        {{-- Sets one visibility field for every Resource in this lesson at
+             once - quicker than ticking each one's own checkboxes when
+             there are several. See ProgramClassMaterialController::
+             bulkSetVisibility(). --}}
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-2" style="font-size: 11px;">
+            <span class="text-secondary">Bulk for this lesson:</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="lesson" data-id="{{ $lesson->id }}" data-field="students" data-value="1">Show all to students</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="lesson" data-id="{{ $lesson->id }}" data-field="students" data-value="0">Hide all from students</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="lesson" data-id="{{ $lesson->id }}" data-field="staff" data-value="1">Show all to staff</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="lesson" data-id="{{ $lesson->id }}" data-field="staff" data-value="0">Hide all from staff</button>
+        </div>
+    @endif
+
     @forelse ($lesson->materials->sortBy('sort_order') as $m)
-        <div class="cc-res-row d-flex align-items-start justify-content-between gap-2" style="padding: 4px 0; border-bottom: 1px solid #f1f5f9; opacity: {{ $m->is_visible ? '1' : '.5' }};">
+        @php
+            // Dim a row to show at a glance how hidden it is: fully shown,
+            // hidden from exactly one audience, or hidden from both
+            // (everyone but admin).
+            $lr_opacity = ($m->is_visible && $m->visible_to_staff) ? '1' : (($m->is_visible || $m->visible_to_staff) ? '.65' : '.35');
+        @endphp
+        <div class="cc-res-row d-flex align-items-start justify-content-between gap-2" style="padding: 4px 0; border-bottom: 1px solid #f1f5f9; opacity: {{ $lr_opacity }};">
             <span>
                 {{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }} {{ $m->label }}
                 @if ($m->description)
                     <br><small class="text-secondary">{{ \Illuminate\Support\Str::limit($m->description, 100) }}</small>
                 @endif
             </span>
-            <span class="d-flex align-items-center gap-2 flex-shrink-0">
+            <span class="d-flex align-items-center gap-2 flex-shrink-0 flex-wrap">
                 <input type="number" min="0" class="form-control form-control-sm sort-order-input" value="{{ $m->sort_order }}" style="width:55px;" title="Display order" data-order-url="{{ route('program-class-material.update-order', $m->id) }}">
                 <label class="d-flex align-items-center gap-1 mb-0" title="Visible to students">
-                    <input type="checkbox" class="visibility-toggle-checkbox" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->is_visible ? 'checked' : '' }}>
-                    <span style="font-size: 11px;">Visible</span>
+                    <input type="checkbox" class="visibility-toggle-checkbox" data-field="students" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->is_visible ? 'checked' : '' }}>
+                    <span style="font-size: 11px;">Students</span>
+                </label>
+                <label class="d-flex align-items-center gap-1 mb-0" title="Visible to teacher & coordinator">
+                    <input type="checkbox" class="visibility-toggle-checkbox" data-field="staff" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->visible_to_staff ? 'checked' : '' }}>
+                    <span style="font-size: 11px;">Staff</span>
                 </label>
                 @if ($m->storage_key || $m->url)
                     <a href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>

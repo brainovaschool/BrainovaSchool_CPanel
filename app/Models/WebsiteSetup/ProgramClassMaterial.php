@@ -11,7 +11,8 @@ class ProgramClassMaterial extends BaseModel
     protected $guarded = ['id'];
 
     protected $casts = [
-        'is_visible' => 'boolean',
+        'is_visible'       => 'boolean',
+        'visible_to_staff' => 'boolean',
     ];
 
     public function programClass(): BelongsTo
@@ -19,11 +20,21 @@ class ProgramClassMaterial extends BaseModel
         return $this->belongsTo(ProgramClass::class, 'program_class_id');
     }
 
-    /** Hidden from students (via the toggle on this resource) without
-     *  deleting it - an admin/teacher still sees it either way. */
+    /** is_visible means "visible to students" (the name predates
+     *  visible_to_staff below, kept as-is to avoid a disruptive column
+     *  rename) - hidden from students via the toggle on this resource
+     *  without deleting it. An admin always sees it either way. */
     public function scopeVisible($query)
     {
         return $query->where('is_visible', true);
+    }
+
+    /** "Visible to teacher & coordinator" - the other, independent
+     *  audience. A resource can be shown to staff but not students (e.g.
+     *  Teacher Notes), or hidden from everyone but admin, or both/neither. */
+    public function scopeVisibleToStaff($query)
+    {
+        return $query->where('visible_to_staff', true);
     }
 
     /** Mirrors ClassContentMaterial::downloadUrl() - a short-lived link that

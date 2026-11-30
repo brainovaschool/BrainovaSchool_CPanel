@@ -46,18 +46,65 @@
 
         if (e.target.classList.contains('visibility-toggle-checkbox')) {
             var row = e.target.closest('.cc-res-row');
+            var field = e.target.getAttribute('data-field') || 'students';
             fetch(e.target.getAttribute('data-toggle-url'), {
                 method: 'POST',
-                headers: { 'X-CSRF-TOKEN': csrf },
+                headers: { 'X-CSRF-TOKEN': csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'field=' + encodeURIComponent(field),
             }).then(function (r) { return r.json(); })
               .then(function (data) {
-                  if (row) row.style.opacity = data.is_visible ? '1' : '.5';
+                  if (!row) return;
+                  // Same 3-step dimming as the initial page render: fully
+                  // shown, hidden from one audience, or hidden from both.
+                  if (data.is_visible && data.visible_to_staff) {
+                      row.style.opacity = '1';
+                  } else if (data.is_visible || data.visible_to_staff) {
+                      row.style.opacity = '.65';
+                  } else {
+                      row.style.opacity = '.35';
+                  }
               })
               .catch(function () {
                   alert("Couldn't update visibility. Please try again.");
                   e.target.checked = !e.target.checked;
               });
         }
+    });
+
+    // Bulk "Show/Hide all to/from students/staff" buttons, one per lesson
+    // and one per module - see ProgramClassMaterialController::
+    // bulkSetVisibility(). Reloads afterwards so every affected checkbox
+    // and row's dimming reflects the change.
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.bulk-visibility-btn');
+        if (!btn) return;
+
+        var fieldLabel = btn.getAttribute('data-field') === 'staff' ? 'staff' : 'students';
+        var showing = btn.getAttribute('data-value') === '1';
+        if (!confirm((showing ? 'Show' : 'Hide') + ' all resources here ' + (showing ? 'to' : 'from') + ' ' + fieldLabel + '?')) return;
+
+        var body = new URLSearchParams();
+        body.append('scope', btn.getAttribute('data-scope'));
+        body.append('id', btn.getAttribute('data-id'));
+        body.append('field', btn.getAttribute('data-field'));
+        body.append('value', btn.getAttribute('data-value'));
+
+        fetch('{{ route('program-class-material.bulk-visibility') }}', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                'Accept': 'application/json',
+            },
+            body: body,
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            alert(data.message || 'Done.');
+            location.reload();
+        })
+        .catch(function () {
+            alert("Couldn't update those resources. Please try again.");
+        });
     });
 
     // "Delete selected" bar - collects every checked .lesson-select-checkbox
@@ -148,6 +195,21 @@
             </div>
         </div>
     </div>
+
+    @php $pu_unapproved = $data['program']->programClasses->where('review_status', '!=', \App\Models\WebsiteSetup\ProgramClass::APPROVED)->count(); @endphp
+    @if ((int) (auth()->user()->role_id ?? 0) === 1 && $pu_unapproved > 0)
+        {{-- A lesson only reaches students once it's Approved - this fixes
+             up any already sitting in Draft/review (e.g. imported before
+             admin-created lessons started auto-approving) in one click,
+             instead of opening each one. --}}
+        <div class="alert alert-info d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <span>{{ $pu_unapproved }} lesson(s) in this course aren't Approved yet, so students can't see them on Course Details.</span>
+            <form action="{{ route('program-unit.approve-all-lessons', $data['program']->id) }}" method="post" onsubmit="return confirm('Approve all {{ $pu_unapproved }} lesson(s) in this course? They\'ll immediately become visible to enrolled students.');">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-primary">Approve all lessons now</button>
+            </form>
+        </div>
+    @endif
 
     <div id="bulkDeleteBar" class="alert alert-warning d-flex align-items-center justify-content-between gap-2 flex-wrap">
         <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">

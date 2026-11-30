@@ -43,7 +43,7 @@ class ProgramClassRepository
         return ProgramClass::with(['materials', 'activities', 'outcomes', 'creator', 'coordinator', 'program'])->find($id);
     }
 
-    public function store($request, int $programId, ?int $staffId): array
+    public function store($request, int $programId, ?int $staffId, bool $isAdmin = false): array
     {
         try {
             $row             = new ProgramClass();
@@ -55,6 +55,14 @@ class ProgramClassRepository
             $row->sort_order  = (int) $request->sort_order;
             $row->program_module_id = $request->program_module_id ?: null;
             $row->created_by  = $staffId;
+            // An admin has no one else to submit this to for review - draft
+            // would just leave it invisible to students with no obvious
+            // next step. A teacher's own lesson still goes through the
+            // normal submit/coordinator/approve workflow.
+            if ($isAdmin) {
+                $row->review_status = ProgramClass::APPROVED;
+                $row->approved_at   = now();
+            }
             $warnings = $this->fillProjectAndQuiz($row, $request);
             $row->save();
 
@@ -90,7 +98,7 @@ class ProgramClassRepository
      *  A row missing something it needs is skipped with a warning rather
      *  than failing the whole import - the lessons.csv file itself missing
      *  or empty is the only thing that aborts everything. */
-    public function bulkStore($zipFile, int $programId, ?int $staffId): array
+    public function bulkStore($zipFile, int $programId, ?int $staffId, bool $isAdmin = false): array
     {
         $tmpDir = storage_path('app/tmp/program-class-bulk-' . uniqid());
         if (!is_dir($tmpDir) && !mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
@@ -161,6 +169,12 @@ class ProgramClassRepository
                     $class->sort_order  = $serial !== '' ? (int) $serial : $i;
                     if ($wasNew) {
                         $class->created_by = $staffId;
+                        // Same reasoning as store() above - an admin's own
+                        // bulk import has no one to submit it to for review.
+                        if ($isAdmin) {
+                            $class->review_status = ProgramClass::APPROVED;
+                            $class->approved_at   = now();
+                        }
                     }
                     $class->save();
                     $createdLessons++;

@@ -181,24 +181,6 @@
                     showMessage(panel, "Couldn't load the preview. Try Download instead.");
                 });
         });
-
-        // Course Details' own Resources list visibility toggle - same fetch
-        // as Units & Modules' Resources panel.
-        document.addEventListener('change', function (e) {
-            if (!e.target.classList.contains('visibility-toggle-checkbox')) { return; }
-            var row = e.target.closest('.cc-cd-res-item');
-            fetch(e.target.getAttribute('data-toggle-url'), {
-                method: 'POST',
-                headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
-            }).then(function (r) { return r.json(); })
-              .then(function (data) {
-                  if (row) { row.style.opacity = data.is_visible ? '1' : '.5'; }
-              })
-              .catch(function () {
-                  alert("Couldn't update visibility. Please try again.");
-                  e.target.checked = !e.target.checked;
-              });
-        });
     })();
     </script>
     @endpush
@@ -825,7 +807,6 @@
             display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700;
             color: #fff; background: #0097b2; padding: 0.6rem 1.2rem; border-radius: 8px; text-decoration: none;
         }
-        .cc-cd-visibility-toggle { display: inline-flex; align-items: center; margin: 0; }
         {{-- A slide deck is 16:9 - shrink the iframe to that shape instead
              of stretching it to the full preview-window height, which
              would letterbox the embed viewer with black bars either side

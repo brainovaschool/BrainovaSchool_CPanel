@@ -62,25 +62,19 @@
                         <div class="cc-cd-res-split">
                             <div class="cc-cd-res-list-col">
                                 <ul class="cc-cd-res-list">
+                                    {{-- Course Details is read-only for Resources now - add/delete/
+                                         visibility all moved to Units & Modules, so a staff viewer
+                                         here only sees whatever that screen has made visible to
+                                         them (admin always sees everything). --}}
                                     @foreach ($pc->materials->sortBy('sort_order') as $m)
-                                        @if ($m->is_visible || $cd_can_manage)
-                                            <li class="cc-cd-res-item" style="opacity: {{ $m->is_visible ? '1' : '.5' }};">
+                                        @if ($cd_is_admin || $m->visible_to_staff)
+                                            <li class="cc-cd-res-item">
                                                 <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
                                                     <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
                                                     <span class="cc-cd-res-name">{{ $m->label }}</span>
                                                 </button>
                                                 @if ($m->storage_key || $m->url)
                                                     <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
-                                                @endif
-                                                @if ($cd_can_manage)
-                                                    <label class="cc-cd-visibility-toggle" title="Visible to students">
-                                                        <input type="checkbox" class="visibility-toggle-checkbox" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->is_visible ? 'checked' : '' }}>
-                                                    </label>
-                                                    <form action="{{ route('program-class-material.destroy', $m->id) }}" method="post" class="d-inline" onsubmit="return confirm('Remove this resource?');">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="cc-cd-download-btn" style="color:#dc2626; background:none; border:0; padding:0;">Delete</button>
-                                                    </form>
                                                 @endif
                                             </li>
                                         @endif

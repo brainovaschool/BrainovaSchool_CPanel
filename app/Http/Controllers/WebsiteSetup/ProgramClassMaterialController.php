@@ -16,11 +16,18 @@ class ProgramClassMaterialController extends Controller
      *  used throughout Program Class. */
     private function authorizeLesson(ProgramClass $class): void
     {
+        $this->authorizeProgramAccess($class->program);
+    }
+
+    /** Shared by authorizeLesson() (a lesson's own program) and
+     *  bulkSetVisibility()'s module scope (a module's unit's program). */
+    private function authorizeProgramAccess(\App\Models\WebsiteSetup\Program $program): void
+    {
         $user = Auth::user();
         $isAdmin = (int) ($user->role_id ?? 0) === 1;
         if (!$isAdmin) {
             $staffId = $user->staff->id ?? null;
-            if (!$staffId || !$class->program->teachers->contains('id', $staffId)) {
+            if (!$staffId || !$program->teachers->contains('id', $staffId)) {
                 abort(403, "You're not assigned to teach this program.");
             }
         }
@@ -41,6 +48,17 @@ class ProgramClassMaterialController extends Controller
         $row = ProgramClassMaterial::find($material);
         if (!$row) {
             abort(404);
+        }
+        // This route is shared by both the admin/teacher Course Details page
+        // and the student portal's own (see ProgramClassMaterial::
+        // downloadUrl()), so "visible" means something different depending
+        // on who's asking: a student only ever needs is_visible (visible to
+        // students); staff who aren't admin need visible_to_staff instead.
+        if ((int) ($user->role_id ?? 0) !== 1) {
+            $allowed = $user->student ? $row->is_visible : $row->visible_to_staff;
+            if (!$allowed) {
+                abort(403, "This resource isn't visible to your role.");
+            }
         }
 
         if ($row->storage_key) {
@@ -71,6 +89,13 @@ class ProgramClassMaterialController extends Controller
         $row = ProgramClassMaterial::find($material);
         if (!$row) {
             return response()->json(['type' => 'none']);
+        }
+        // This route is only ever called from the admin/teacher Course
+        // Details page (students use their own, enrollment-checked route -
+        // see CourseCategoryRepository::materialPreviewData()), so the only
+        // audience to check here is staff.
+        if ((int) ($user->role_id ?? 0) !== 1 && !$row->visible_to_staff) {
+            return response()->json(['type' => 'denied']);
         }
 
         $fileUrl = $row->storage_key ? $storage->temporaryDownloadUrl($row->storage_key, 1800) : $row->url;
@@ -145,10 +170,12 @@ class ProgramClassMaterialController extends Controller
         return redirect()->back()->with('success', 'Resource removed.');
     }
 
-    /** Hides/shows one Resource to students without deleting it - see
-     *  ProgramClassMaterial::is_visible. Called via fetch() so the toggle
-     *  switch can flip instantly without a full page reload. */
-    public function toggleVisibility($material)
+    /** Hides/shows one Resource to one audience without deleting it -
+     *  $field picks which: 'students' (ProgramClassMaterial::is_visible,
+     *  the default, same as before this had two audiences) or 'staff'
+     *  (visible_to_staff - teacher & coordinator). Called via fetch() so
+     *  the toggle switch can flip instantly without a full page reload. */
+    public function toggleVisibility(Request $request, $material)
     {
         $row = ProgramClassMaterial::with('programClass.program.teachers')->find($material);
         if (!$row) {
@@ -156,10 +183,48 @@ class ProgramClassMaterialController extends Controller
         }
         $this->authorizeLesson($row->programClass);
 
-        $row->is_visible = !$row->is_visible;
+        $column = $request->input('field') === 'staff' ? 'visible_to_staff' : 'is_visible';
+        $row->$column = !$row->$column;
         $row->save();
 
-        return response()->json(['is_visible' => $row->is_visible]);
+        return response()->json(['is_visible' => $row->is_visible, 'visible_to_staff' => $row->visible_to_staff]);
+    }
+
+    /** Sets one visibility field for every Resource under either a whole
+     *  lesson or a whole Module at once - the alternative to toggling each
+     *  Resource one by one, which gets tedious once a lesson has 5-6 of
+     *  them. Called via fetch() from the "Show/Hide all to/from ..."
+     *  buttons on the Units & Modules page. */
+    public function bulkSetVisibility(Request $request)
+    {
+        $request->validate([
+            'scope' => 'required|in:lesson,module',
+            'id'    => 'required|integer',
+            'field' => 'required|in:students,staff',
+            'value' => 'required|boolean',
+        ]);
+
+        $column = $request->field === 'staff' ? 'visible_to_staff' : 'is_visible';
+
+        if ($request->scope === 'lesson') {
+            $lesson = ProgramClass::with('program.teachers')->find($request->id);
+            if (!$lesson) {
+                return response()->json(['message' => 'Lesson not found.'], 404);
+            }
+            $this->authorizeLesson($lesson);
+            $classIds = [$lesson->id];
+        } else {
+            $module = \App\Models\WebsiteSetup\ProgramModule::with('unit.program.teachers', 'lessons')->find($request->id);
+            if (!$module) {
+                return response()->json(['message' => 'Module not found.'], 404);
+            }
+            $this->authorizeProgramAccess($module->unit->program);
+            $classIds = $module->lessons->pluck('id')->all();
+        }
+
+        $count = ProgramClassMaterial::whereIn('program_class_id', $classIds)->update([$column => (bool) $request->value]);
+
+        return response()->json(['message' => $count . ' resource(s) updated.', 'updated' => $count]);
     }
 
     /** Sets this Resource's own display position among its lesson's other

@@ -129,6 +129,30 @@ class ProgramUnitController extends Controller
         return response()->json(['message' => $deleted . ' lesson(s) deleted.', 'deleted' => $deleted]);
     }
 
+    /** One-click fix for lessons that were imported before review_status
+     *  defaulted to Approved for admin-created content (see
+     *  processCurriculumCsv() / ProgramClassRepository::store()/bulkStore())
+     *  - every lesson in this program still sitting in Draft/Submitted/
+     *  Coordinator Reviewed goes straight to Approved, same as a brand new
+     *  admin-created one would. Admin-only: a teacher bypassing their own
+     *  Coordinator this way would defeat the point of that review step. */
+    public function approveAllLessons($programId)
+    {
+        $program = Program::find($programId);
+        if (!$program) {
+            return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
+        }
+        if ((int) (Auth::user()->role_id ?? 0) !== 1) {
+            abort(403, 'Only an admin can do this.');
+        }
+
+        $count = ProgramClass::where('program_id', $program->id)
+            ->whereIn('review_status', [ProgramClass::DRAFT, ProgramClass::SUBMITTED, ProgramClass::COORDINATOR_REVIEWED, ProgramClass::CHANGES_REQUESTED])
+            ->update(['review_status' => ProgramClass::APPROVED, 'approved_at' => now()]);
+
+        return redirect()->route('program-unit.index', $programId)->with('success', $count . ' lesson(s) approved and now live on Course Details.');
+    }
+
     public function update(Request $request, $id)
     {
         $unit = ProgramUnit::with('program')->findOrFail($id);
@@ -362,7 +386,17 @@ class ProgramUnitController extends Controller
             }
 
             $lesson = ProgramClass::firstOrNew(['program_id' => $program->id, 'title' => $lessonTitle]);
+            $isNewLesson = !$lesson->exists;
             $lesson->program_id = $program->id;
+
+            // An admin importing their own curriculum has no one else to
+            // submit it to for review - draft would just leave it invisible
+            // to students forever with no obvious next step. A teacher's own
+            // import still goes through the normal review workflow.
+            if ($isNewLesson && (int) (Auth::user()->role_id ?? 0) === 1) {
+                $lesson->review_status = ProgramClass::APPROVED;
+                $lesson->approved_at   = now();
+            }
 
             $objectives = $get($row, 'objectives');
             if ($objectives !== '') {
