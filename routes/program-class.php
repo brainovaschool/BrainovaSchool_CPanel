@@ -99,6 +99,14 @@ Route::middleware(saasMiddleware())->group(function () {
                 Route::delete('/program-class/materials/{material}', [ProgramClassMaterialController::class, 'destroy'])
                     ->name('program-class-material.destroy')->middleware('DemoCheck');
 
+                // Visibility toggle + "pick the number" reorder - both
+                // called via fetch() from Units & Modules' Resources panel
+                // (and Course Details' own Resources list, for the toggle).
+                Route::post('/program-class/materials/{material}/toggle-visibility', [ProgramClassMaterialController::class, 'toggleVisibility'])
+                    ->name('program-class-material.toggle-visibility')->middleware('DemoCheck');
+                Route::post('/program-class/materials/{material}/order', [ProgramClassMaterialController::class, 'updateOrder'])
+                    ->name('program-class-material.update-order')->middleware('DemoCheck');
+
                 Route::controller(ProgramClassCoordinatorController::class)->prefix('program-class-coordinator')->name('program-class-coordinator.')->group(function () {
                     Route::get('/',             'index')->name('index')->middleware('PermissionCheck:class_content_coordinator_review');
                     Route::get('/show/{id}',    'show')->name('show')->middleware('PermissionCheck:class_content_coordinator_review');
@@ -125,6 +133,9 @@ Route::middleware(saasMiddleware())->group(function () {
                     Route::post('/term/{termId}/import', 'importTermZip')->name('term.import')->middleware('DemoCheck');
                     Route::put('/unit/{id}',        'update')->name('update')->middleware('DemoCheck');
                     Route::delete('/unit/{id}',     'destroy')->name('destroy')->middleware('DemoCheck');
+                    // "Pick the number" reorder for a lesson - see
+                    // ProgramUnitController::updateLessonOrder().
+                    Route::post('/lesson/{lessonId}/order', 'updateLessonOrder')->name('update-lesson-order')->middleware('DemoCheck');
                 });
 
                 Route::controller(ProgramModuleController::class)->prefix('program-class-modules')->name('program-module.')->group(function () {

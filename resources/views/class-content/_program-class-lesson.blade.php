@@ -62,21 +62,28 @@
                         <div class="cc-cd-res-split">
                             <div class="cc-cd-res-list-col">
                                 <ul class="cc-cd-res-list">
-                                    @foreach ($pc->materials as $m)
-                                        <li class="cc-cd-res-item">
-                                            <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
-                                                <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
-                                                <span class="cc-cd-res-name">{{ $m->label }}</span>
-                                            </button>
-                                            <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
-                                            @if ($cd_can_manage)
-                                                <form action="{{ route('program-class-material.destroy', $m->id) }}" method="post" class="d-inline" onsubmit="return confirm('Remove this resource?');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="cc-cd-download-btn" style="color:#dc2626; background:none; border:0; padding:0;">Delete</button>
-                                                </form>
-                                            @endif
-                                        </li>
+                                    @foreach ($pc->materials->sortBy('sort_order') as $m)
+                                        @if ($m->is_visible || $cd_can_manage)
+                                            <li class="cc-cd-res-item" style="opacity: {{ $m->is_visible ? '1' : '.5' }};">
+                                                <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
+                                                    <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
+                                                    <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                                </button>
+                                                @if ($m->storage_key || $m->url)
+                                                    <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                                @endif
+                                                @if ($cd_can_manage)
+                                                    <label class="cc-cd-visibility-toggle" title="Visible to students">
+                                                        <input type="checkbox" class="visibility-toggle-checkbox" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->is_visible ? 'checked' : '' }}>
+                                                    </label>
+                                                    <form action="{{ route('program-class-material.destroy', $m->id) }}" method="post" class="d-inline" onsubmit="return confirm('Remove this resource?');">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="cc-cd-download-btn" style="color:#dc2626; background:none; border:0; padding:0;">Delete</button>
+                                                    </form>
+                                                @endif
+                                            </li>
+                                        @endif
                                     @endforeach
                                 </ul>
                             </div>
@@ -95,6 +102,7 @@
                             @csrf
                             <input type="text" name="label" class="form-control ot-input" placeholder="Label, e.g. Extra worksheet" required>
                             <input type="text" name="url" class="form-control ot-input" placeholder="Link (optional)">
+                            <input type="text" name="description" class="form-control ot-input" placeholder="Instructions (optional - can stand alone, no file/link needed)">
                             <div class="ot_fileUploader left-side">
                                 <input class="form-control ot-input" type="text" value="" placeholder="No file chosen" readonly>
                                 <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>

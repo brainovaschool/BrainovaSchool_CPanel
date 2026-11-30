@@ -1,17 +1,30 @@
 {{--
     A lesson's Resources, manageable right here (Units & Modules) instead of
     only from Course Details or the full lesson Edit screen - list with
-    Download/Delete, plus an "Add" mini-form. Expects $lesson (a
-    ProgramClass with its materials loaded or lazy-loadable).
+    Download/Delete/visibility toggle/order, plus an "Add" mini-form.
+    Expects $lesson (a ProgramClass with its materials loaded or
+    lazy-loadable).
 --}}
 <div class="ps-3 pt-2" style="font-size: 12px;">
     <p class="fw-bold mb-1" style="font-size: 12px;">Resources ({{ $lesson->materials->count() }})</p>
 
-    @forelse ($lesson->materials as $m)
-        <div class="d-flex align-items-center justify-content-between" style="padding: 3px 0; border-bottom: 1px solid #f1f5f9;">
-            <span>{{ $m->storage_key ? '📄' : '🔗' }} {{ $m->label }}</span>
-            <span class="d-flex align-items-center gap-2">
-                <a href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+    @forelse ($lesson->materials->sortBy('sort_order') as $m)
+        <div class="cc-res-row d-flex align-items-start justify-content-between gap-2" style="padding: 4px 0; border-bottom: 1px solid #f1f5f9; opacity: {{ $m->is_visible ? '1' : '.5' }};">
+            <span>
+                {{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }} {{ $m->label }}
+                @if ($m->description)
+                    <br><small class="text-secondary">{{ \Illuminate\Support\Str::limit($m->description, 100) }}</small>
+                @endif
+            </span>
+            <span class="d-flex align-items-center gap-2 flex-shrink-0">
+                <input type="number" min="0" class="form-control form-control-sm sort-order-input" value="{{ $m->sort_order }}" style="width:55px;" title="Display order" data-order-url="{{ route('program-class-material.update-order', $m->id) }}">
+                <label class="d-flex align-items-center gap-1 mb-0" title="Visible to students">
+                    <input type="checkbox" class="visibility-toggle-checkbox" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->is_visible ? 'checked' : '' }}>
+                    <span style="font-size: 11px;">Visible</span>
+                </label>
+                @if ($m->storage_key || $m->url)
+                    <a href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                @endif
                 <form action="{{ route('program-class-material.destroy', $m->id) }}" method="post" onsubmit="return confirm('Remove this resource?');">
                     @csrf
                     @method('DELETE')
@@ -27,6 +40,7 @@
         @csrf
         <input type="text" name="label" class="form-control form-control-sm" placeholder="Label" style="max-width:140px;" required>
         <input type="text" name="url" class="form-control form-control-sm" placeholder="Link (optional)" style="max-width:160px;">
+        <input type="text" name="description" class="form-control form-control-sm" placeholder="Instructions (optional - can stand alone, no file/link needed)" style="max-width:260px;">
         <div class="ot_fileUploader left-side" style="max-width:200px;">
             <input class="form-control ot-input form-control-sm" type="text" value="" placeholder="No file chosen" readonly>
             <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>

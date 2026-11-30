@@ -12,6 +12,20 @@ use Illuminate\Support\Facades\Auth;
 
 class ProgramClassMaterialController extends Controller
 {
+    /** Same "admin, or the teacher assigned to this lesson's program" rule
+     *  used throughout Program Class. */
+    private function authorizeLesson(ProgramClass $class): void
+    {
+        $user = Auth::user();
+        $isAdmin = (int) ($user->role_id ?? 0) === 1;
+        if (!$isAdmin) {
+            $staffId = $user->staff->id ?? null;
+            if (!$staffId || !$class->program->teachers->contains('id', $staffId)) {
+                abort(403, "You're not assigned to teach this program.");
+            }
+        }
+    }
+
     /** The signed-URL middleware is still the base access control (this
      *  route sits outside AdminPanel, same as ClassContentMaterialController),
      *  but download access can additionally be restricted by role via
@@ -61,38 +75,32 @@ class ProgramClassMaterialController extends Controller
 
         $fileUrl = $row->storage_key ? $storage->temporaryDownloadUrl($row->storage_key, 1800) : $row->url;
 
-        return response()->json($preview->resolve($fileUrl, $row->original_filename ?: $row->label));
+        return response()->json($preview->resolve($fileUrl, $row->original_filename ?: $row->label, $row->description));
     }
 
     /** Lets whoever can manage this lesson (its teacher, or an admin) add
      *  one Resource straight from Course Details, without opening the full
-     *  lesson Edit screen - a label plus either an uploaded file or a
-     *  pasted link. Same upload path bulk import and the Edit form's own
-     *  materials repeater already use. */
+     *  lesson Edit screen - a label plus a file, a pasted link, a note of
+     *  instructions, or any mix of those (a resource can be pure
+     *  instructions with no file/link at all). Same upload path bulk
+     *  import and the Edit form's own materials repeater already use. */
     public function quickAdd(Request $request, $programClass, B2Storage $storage)
     {
         $class = ProgramClass::with('program.teachers')->find($programClass);
         if (!$class) {
             return redirect()->back()->with('danger', 'Lesson not found.');
         }
-
-        $user = Auth::user();
-        $isAdmin = (int) ($user->role_id ?? 0) === 1;
-        if (!$isAdmin) {
-            $staffId = $user->staff->id ?? null;
-            if (!$staffId || !$class->program->teachers->contains('id', $staffId)) {
-                abort(403, "You're not assigned to teach this program.");
-            }
-        }
+        $this->authorizeLesson($class);
 
         $request->validate([
-            'label' => 'required|string|max:150',
-            'url'   => 'nullable|string|max:500',
-            'file'  => 'nullable|file|max:51200',
+            'label'       => 'required|string|max:150',
+            'url'         => 'nullable|string|max:500',
+            'description' => 'nullable|string|max:2000',
+            'file'        => 'nullable|file|max:51200',
         ]);
 
-        if (!$request->hasFile('file') && trim((string) $request->url) === '') {
-            return redirect()->back()->with('danger', 'Add either a file or a link for that resource.');
+        if (!$request->hasFile('file') && trim((string) $request->url) === '' && trim((string) $request->description) === '') {
+            return redirect()->back()->with('danger', 'Add a file, a link, or some instructions for that resource.');
         }
 
         $storageKey = null;
@@ -109,6 +117,7 @@ class ProgramClassMaterialController extends Controller
         ProgramClassMaterial::create([
             'program_class_id'  => $class->id,
             'label'             => $request->label,
+            'description'       => trim((string) $request->description) ?: null,
             'url'               => $storageKey ? null : (trim((string) $request->url) ?: null),
             'storage_key'       => $storageKey,
             'original_filename' => $originalFilename,
@@ -129,18 +138,45 @@ class ProgramClassMaterialController extends Controller
         if (!$row) {
             return redirect()->back()->with('danger', 'That resource was already removed.');
         }
-
-        $user = Auth::user();
-        $isAdmin = (int) ($user->role_id ?? 0) === 1;
-        if (!$isAdmin) {
-            $staffId = $user->staff->id ?? null;
-            if (!$staffId || !$row->programClass->program->teachers->contains('id', $staffId)) {
-                abort(403, "You're not assigned to teach this program.");
-            }
-        }
+        $this->authorizeLesson($row->programClass);
 
         $row->delete();
 
         return redirect()->back()->with('success', 'Resource removed.');
+    }
+
+    /** Hides/shows one Resource to students without deleting it - see
+     *  ProgramClassMaterial::is_visible. Called via fetch() so the toggle
+     *  switch can flip instantly without a full page reload. */
+    public function toggleVisibility($material)
+    {
+        $row = ProgramClassMaterial::with('programClass.program.teachers')->find($material);
+        if (!$row) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+        $this->authorizeLesson($row->programClass);
+
+        $row->is_visible = !$row->is_visible;
+        $row->save();
+
+        return response()->json(['is_visible' => $row->is_visible]);
+    }
+
+    /** Sets this Resource's own display position among its lesson's other
+     *  Resources - the "pick the number" alternative to drag-and-drop.
+     *  Called via fetch() from the number field next to it. */
+    public function updateOrder(Request $request, $material)
+    {
+        $row = ProgramClassMaterial::with('programClass.program.teachers')->find($material);
+        if (!$row) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+        $this->authorizeLesson($row->programClass);
+
+        $request->validate(['sort_order' => 'required|integer|min:0']);
+        $row->sort_order = (int) $request->sort_order;
+        $row->save();
+
+        return response()->json(['message' => 'Order updated.']);
     }
 }

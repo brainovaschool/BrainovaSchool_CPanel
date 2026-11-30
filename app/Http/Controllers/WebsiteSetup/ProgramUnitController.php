@@ -86,6 +86,25 @@ class ProgramUnitController extends Controller
         return redirect()->route('program-unit.index', $programId)->with('success', 'Unit added.');
     }
 
+    /** Sets one lesson's own display position (its sort_order) - the
+     *  "pick the number" alternative to drag-and-drop, same idea as
+     *  ProgramClassMaterialController::updateOrder() for Resources. Called
+     *  via fetch() from the number field next to a lesson on this page. */
+    public function updateLessonOrder(Request $request, $lessonId)
+    {
+        $lesson = ProgramClass::with('program.teachers')->find($lessonId);
+        if (!$lesson) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+        $this->authorizeProgram($lesson->program);
+
+        $request->validate(['sort_order' => 'required|integer|min:0']);
+        $lesson->sort_order = (int) $request->sort_order;
+        $lesson->save();
+
+        return response()->json(['message' => 'Order updated.']);
+    }
+
     /** Deletes several lessons at once (checkboxes on this page, e.g. to
      *  clean up duplicates from an accidental double-upload) - same
      *  underlying delete as program-class.delete, just batched. Called via

@@ -10,9 +10,20 @@ class ProgramClassMaterial extends BaseModel
 {
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'is_visible' => 'boolean',
+    ];
+
     public function programClass(): BelongsTo
     {
         return $this->belongsTo(ProgramClass::class, 'program_class_id');
+    }
+
+    /** Hidden from students (via the toggle on this resource) without
+     *  deleting it - an admin/teacher still sees it either way. */
+    public function scopeVisible($query)
+    {
+        return $query->where('is_visible', true);
     }
 
     /** Mirrors ClassContentMaterial::downloadUrl() - a short-lived link that

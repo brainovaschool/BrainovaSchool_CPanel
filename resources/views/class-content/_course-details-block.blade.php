@@ -95,6 +95,17 @@
             panel.appendChild(p);
         }
 
+        // A teacher's own note on this resource (see ProgramClassMaterial::
+        // description) - shown above whatever else the preview resolves to,
+        // or on its own for a resource that's pure instructions.
+        function appendDescription(panel, description) {
+            if (!description) { return; }
+            var p = document.createElement('p');
+            p.className = 'cc-cd-preview-desc';
+            p.textContent = description;
+            panel.appendChild(p);
+        }
+
         document.addEventListener('click', function (e) {
             var btn = e.target.closest('.cc-cd-res-btn');
             if (!btn) { return; }
@@ -114,31 +125,79 @@
             fetch(btn.getAttribute('data-preview-url'), { headers: { 'Accept': 'application/json' } })
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
-                    if (data.type === 'pdf' || data.type === 'office' || data.type === 'slides') {
-                        clearPanel(panel);
+                    clearPanel(panel);
+                    panel.classList.remove('cc-cd-preview-panel--slides');
+
+                    if (data.type === 'pdf' || data.type === 'office' || data.type === 'slides' || data.type === 'video') {
                         // Slides get a slide-shaped (16:9), width-capped box
-                        // instead of the full-column-wide one pdf/office
-                        // use - see FilePreviewService's
+                        // instead of the full-column-wide one pdf/office/
+                        // video use - see FilePreviewService's
                         // PRESENTATION_EXTENSIONS.
                         panel.classList.toggle('cc-cd-preview-panel--slides', data.type === 'slides');
+                        appendDescription(panel, data.description);
                         var frame = document.createElement('iframe');
                         frame.src = data.url;
+                        if (data.type === 'video') { frame.setAttribute('allowfullscreen', ''); }
                         panel.appendChild(frame);
                     } else if (data.type === 'image') {
-                        clearPanel(panel);
+                        appendDescription(panel, data.description);
                         var img = document.createElement('img');
                         img.src = data.url;
                         img.alt = '';
                         panel.appendChild(img);
+                    } else if (data.type === 'video_file') {
+                        appendDescription(panel, data.description);
+                        var video = document.createElement('video');
+                        video.src = data.url;
+                        video.controls = true;
+                        video.style.maxWidth = '100%';
+                        video.style.maxHeight = '100%';
+                        panel.appendChild(video);
+                    } else if (data.type === 'link') {
+                        appendDescription(panel, data.description);
+                        var a = document.createElement('a');
+                        a.href = data.url;
+                        a.target = '_blank';
+                        a.rel = 'noopener';
+                        a.className = 'cc-cd-preview-open-link';
+                        a.textContent = 'Open link ↗';
+                        panel.appendChild(a);
+                    } else if (data.type === 'text') {
+                        appendDescription(panel, data.description);
+                        if (!data.description) {
+                            showMessage(panel, 'No instructions added for this resource yet.');
+                        }
                     } else if (data.type === 'denied') {
                         showMessage(panel, "Your role doesn't have access to preview this file.");
                     } else {
-                        showMessage(panel, "This file type can't be previewed here — use Download instead.");
+                        appendDescription(panel, data.description);
+                        var p = document.createElement('p');
+                        p.className = 'cc-cd-preview-msg';
+                        p.textContent = "This file type can't be previewed here — use Download instead.";
+                        panel.appendChild(p);
                     }
                 })
                 .catch(function () {
                     showMessage(panel, "Couldn't load the preview. Try Download instead.");
                 });
+        });
+
+        // Course Details' own Resources list visibility toggle - same fetch
+        // as Units & Modules' Resources panel.
+        document.addEventListener('change', function (e) {
+            if (!e.target.classList.contains('visibility-toggle-checkbox')) { return; }
+            var row = e.target.closest('.cc-cd-res-item');
+            fetch(e.target.getAttribute('data-toggle-url'), {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+            }).then(function (r) { return r.json(); })
+              .then(function (data) {
+                  if (row) { row.style.opacity = data.is_visible ? '1' : '.5'; }
+              })
+              .catch(function () {
+                  alert("Couldn't update visibility. Please try again.");
+                  e.target.checked = !e.target.checked;
+              });
         });
     })();
     </script>
@@ -751,12 +810,22 @@
         .cc-cd-res-add-form .ot_fileUploader { max-width: 220px; }
         .cc-cd-preview-panel {
             width: 100%; min-height: 320px; border-radius: 8px; overflow: hidden;
-            background: #fff; display: flex; align-items: center; justify-content: center;
+            background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
         }
-        .cc-cd-preview-panel iframe { width: 100%; height: 100%; min-height: 320px; border: 0; display: block; }
-        .cc-cd-preview-panel img { max-width: 100%; max-height: 100%; display: block; }
+        .cc-cd-preview-panel iframe { width: 100%; flex: 1 1 auto; min-height: 320px; border: 0; display: block; }
+        .cc-cd-preview-panel img { max-width: 100%; max-height: 100%; display: block; margin: auto; }
+        .cc-cd-preview-panel video { max-width: 100%; max-height: 100%; display: block; margin: auto; }
         .cc-cd-preview-panel .cc-cd-preview-msg,
         .cc-cd-preview-panel .cc-cd-preview-loading { padding: 0.9rem 1rem; font-size: 0.9rem; color: #64748b; margin: 0; text-align: center; }
+        .cc-cd-preview-panel .cc-cd-preview-desc {
+            width: 100%; padding: 0.75rem 1rem; margin: 0; font-size: 0.88rem; color: #334155;
+            background: #f8fafc; border-bottom: 1px solid #e2e8f0; white-space: pre-line;
+        }
+        .cc-cd-preview-open-link {
+            display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700;
+            color: #fff; background: #0097b2; padding: 0.6rem 1.2rem; border-radius: 8px; text-decoration: none;
+        }
+        .cc-cd-visibility-toggle { display: inline-flex; align-items: center; margin: 0; }
         {{-- A slide deck is 16:9 - shrink the iframe to that shape instead
              of stretching it to the full preview-window height, which
              would letterbox the embed viewer with black bars either side

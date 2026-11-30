@@ -28,6 +28,38 @@
         }
     });
 
+    // Resource/lesson "pick the number" reorder + visibility toggle -
+    // both save instantly via fetch(). Reorder reloads the page afterwards
+    // so the list reflects the new order; visibility just dims/undims the
+    // row in place.
+    document.addEventListener('change', function (e) {
+        var csrf = document.querySelector('meta[name="csrf-token"]').content;
+
+        if (e.target.classList.contains('sort-order-input') || e.target.classList.contains('lesson-order-input')) {
+            fetch(e.target.getAttribute('data-order-url'), {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'sort_order=' + encodeURIComponent(e.target.value),
+            }).then(function () { location.reload(); });
+            return;
+        }
+
+        if (e.target.classList.contains('visibility-toggle-checkbox')) {
+            var row = e.target.closest('.cc-res-row');
+            fetch(e.target.getAttribute('data-toggle-url'), {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf },
+            }).then(function (r) { return r.json(); })
+              .then(function (data) {
+                  if (row) row.style.opacity = data.is_visible ? '1' : '.5';
+              })
+              .catch(function () {
+                  alert("Couldn't update visibility. Please try again.");
+                  e.target.checked = !e.target.checked;
+              });
+        }
+    });
+
     // "Delete selected" bar - collects every checked .lesson-select-checkbox
     // (across every Unit/Module/Term card and the "not in any Module" list)
     // and deletes them all in one request, for cleaning up duplicates from
@@ -260,6 +292,7 @@
                                 <span>{{ $lesson->sort_order }}. {{ $lesson->title }}</span>
                             </span>
                             <span class="d-flex align-items-center gap-2" onclick="event.stopPropagation();">
+                                <input type="number" min="0" class="form-control form-control-sm lesson-order-input" value="{{ $lesson->sort_order }}" style="width:55px;" title="Display order" data-order-url="{{ route('program-unit.update-lesson-order', $lesson->id) }}">
                                 <a href="{{ route('program-class.edit', $lesson->id) }}" class="text-decoration-none">Edit</a>
                                 <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" onclick="delete_row('program-class/delete', {{ $lesson->id }}, true)">Delete</button>
                             </span>
