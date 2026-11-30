@@ -92,6 +92,11 @@ class CourseCategoryRepository
         $selectedProgram = $selectedOption
             ? Program::with([
                 'teachers',
+                // Same Unit -> Module grouping the admin/teacher Course
+                // Details page shows - a lesson with no program_module_id
+                // still falls back to a flat list below them (see the
+                // blade), same as there.
+                'units.modules',
                 'programClasses' => fn ($q) => $q->approved()
                     ->with([
                         // A resource a teacher has toggled off stays

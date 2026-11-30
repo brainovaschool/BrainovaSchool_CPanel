@@ -81,221 +81,86 @@
                 <p class="cc-cd-label mb-0">Lessons in this course</p>
             </div>
 
-            @php $sp_num = 0; @endphp
+            @php
+                $sp_classes = $sp_selected->programClasses;
+                $sp_num = 0;
 
-            @forelse ($sp_selected->programClasses as $pc)
-                @php
-                    $sp_num++;
-                    $sp_row = $sp_progress['lessonRows'][$pc->id]['items'] ?? [];
-                    $sp_chips = [];
-                    if ($pc->materials->isNotEmpty()) { $sp_chips[] = ['📎', $pc->materials->count(), 'materials']; }
-                    if ($pc->hasQuiz()) { $sp_chips[] = ['❓', 1, 'quiz']; }
-                    if ($pc->hasProject()) { $sp_chips[] = ['🏆', 1, 'project']; }
-                    if ($pc->hasWorksheet()) { $sp_chips[] = ['📝', 1, 'worksheet']; }
-                    if ($pc->hasAssignment()) { $sp_chips[] = ['📋', 1, 'assignment']; }
-                    if ($pc->activities->isNotEmpty()) { $sp_chips[] = ['✏️', $pc->activities->count(), 'activities']; }
-                    if ($pc->outcomes->isNotEmpty()) { $sp_chips[] = ['🎯', $pc->outcomes->count(), 'outcomes']; }
-                @endphp
-                <details class="cc-cd-lesson" {{ $sp_num === 1 ? 'open' : '' }}>
-                    <summary class="cc-cd-lesson-summary">
-                        <span class="cc-cd-lesson-num">{{ $sp_num }}</span>
-                        <span class="cc-cd-lesson-title">
-                            {{ $pc->title }}
-                            @if ($sp_chips)
-                                <span class="cc-cd-chip-row">
-                                    @foreach ($sp_chips as [$icon, $count, $target])
-                                        <span class="cc-cd-chip" data-target="{{ $target }}" title="Show just this">{{ $icon }}@if($count > 1) {{ $count }}@endif</span>
-                                    @endforeach
-                                </span>
-                            @endif
-                        </span>
-                        <span class="cc-cd-lesson-chev">&#9662;</span>
-                    </summary>
-                    <div class="cc-cd-lesson-body">
-                        @if ($pc->description)
-                            <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->description }}</p>
-                        @endif
-                        @if ($pc->video_url)
-                            <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $pc->video_url }}" target="_blank" rel="noopener">Watch recap video &rarr;</a></p>
-                        @endif
+                // Same Unit -> Module grouping the admin/teacher Course
+                // Details page shows - a lesson with no program_module_id
+                // (added before this screen existed, or never organised)
+                // falls back to the flat list below instead of vanishing.
+                $sp_units = $sp_selected->units ?? collect();
+                $sp_grouped_lesson_ids = collect();
+                foreach ($sp_units as $sp_unit) {
+                    foreach ($sp_unit->modules as $sp_module) {
+                        $sp_grouped_lesson_ids = $sp_grouped_lesson_ids->merge(
+                            $sp_classes->where('program_module_id', $sp_module->id)->pluck('id')
+                        );
+                    }
+                }
+                $sp_unassigned_classes = $sp_classes->whereNotIn('id', $sp_grouped_lesson_ids->all())->values();
+            @endphp
 
-                        @if ($pc->materials->isNotEmpty())
-                            <details class="cc-cd-sub" data-section="materials" open>
-                                <summary>
-                                    <span class="cc-cd-section-pill cc-cd-section-pill--resources">Resources</span>
-                                    <span class="cc-cd-sub-count">{{ $pc->materials->count() }}</span>
-                                    <span class="cc-cd-sub-chev">&#9662;</span>
-                                </summary>
-                                <div class="cc-cd-sub-body">
-                                    <div class="cc-cd-res-split">
-                                        <div class="cc-cd-res-list-col">
-                                            <ul class="cc-cd-res-list">
-                                                @foreach ($pc->materials as $m)
-                                                    <li class="cc-cd-res-item">
-                                                        <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('student-panel-course.material-preview-url', $m->id) }}">
-                                                            <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
-                                                            <span class="cc-cd-res-name">{{ $m->label }}</span>
-                                                        </button>
-                                                        @if (($m->storage_key || $m->url) && $m->allow_download)
-                                                            <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
-                                                        @endif
-                                                    </li>
-                                                @endforeach
-                                            </ul>
+            @if ($sp_units->isNotEmpty())
+                @foreach ($sp_units as $sp_unit)
+                    <details class="cc-cd-unit" open>
+                        <summary class="cc-cd-unit-summary">
+                            <span class="cc-cd-unit-label">Unit {{ $loop->iteration }}</span>
+                            <span class="cc-cd-unit-title">{{ $sp_unit->title }}</span>
+                            <span class="cc-cd-lesson-chev">&#9662;</span>
+                        </summary>
+                        <div class="cc-cd-unit-body">
+                            @include('class-content._unit-info-block', [
+                                'info_description' => $sp_unit->description,
+                                'info_objectives'  => $sp_unit->objectives,
+                                'info_outcomes'    => $sp_unit->outcomes,
+                                'info_keywords'    => $sp_unit->keywords,
+                            ])
+
+                            @foreach ($sp_unit->modules as $sp_module)
+                                @php $sp_module_lessons = $sp_classes->where('program_module_id', $sp_module->id)->values(); @endphp
+                                @if ($sp_module_lessons->isNotEmpty())
+                                    <details class="cc-cd-module" open>
+                                        <summary class="cc-cd-module-summary">
+                                            <span class="cc-cd-module-title">{{ $sp_module->title }}</span>
+                                            <span class="cc-cd-lesson-chev">&#9662;</span>
+                                        </summary>
+                                        <div class="cc-cd-module-body">
+                                            @foreach ($sp_module_lessons as $pc)
+                                                @php $sp_num++; @endphp
+                                                @include('student-panel.course-category._lesson')
+                                            @endforeach
                                         </div>
-                                        <div class="cc-cd-res-preview-col">
-                                            <div class="cc-cd-preview-panel cc-cd-preview-panel--empty">
-                                                <p class="cc-cd-preview-msg">Select a resource on the left to preview it here.</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </details>
-                        @endif
+                                    </details>
+                                @endif
+                            @endforeach
 
-                        @foreach ($sp_gradable as $sp_type => $sp_meta)
-                            @php
-                                $sp_hasFn = 'has' . ucfirst($sp_type);
-                                $sp_item  = $sp_row[$sp_type] ?? null;
-                                $sp_mark  = $sp_item['mark'] ?? null;
-                                // A CSV-backed quiz (real questions attached - see
-                                // QuizEngineService) grades itself the moment the
-                                // student submits it - nothing to paste a link or
-                                // upload a file for, unlike Project/Worksheet/
-                                // Assignment (and a plain-link quiz with no CSV,
-                                // which keeps behaving exactly as before).
-                                $sp_isCsvQuiz = $sp_type === 'quiz' && $pc->hasQuizQuestions();
-                            @endphp
-                            @if ($pc->$sp_hasFn())
-                                <details class="cc-cd-sub" data-section="{{ $sp_type }}" open>
-                                <summary>
-                                    <span class="cc-cd-section-pill cc-cd-section-pill--{{ $sp_type }}">{{ $sp_meta['label'] }}</span>
-                                    <span class="cc-cd-sub-count">1</span>
-                                    <span class="cc-cd-sub-chev">&#9662;</span>
-                                </summary>
-                                <div class="cc-cd-sub-body">
-                                    <p class="cc-cd-desc cc-cd-desc--sm cc-cd-sub-title">{{ $pc->{$sp_type . '_title'} }}</p>
-                                    @if ($pc->{$sp_type . '_description'})
-                                        <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->{$sp_type . '_description'} }}</p>
+                            @if ($sp_unit->hasEndOfUnitProject())
+                                <div class="cc-cd-unit-project">
+                                    <span class="cc-cd-section-pill cc-cd-section-pill--project">End-of-unit project</span>
+                                    <p class="cc-cd-desc cc-cd-desc--sm cc-cd-sub-title mt-2">{{ $sp_unit->end_of_unit_project_title }}</p>
+                                    @if ($sp_unit->end_of_unit_project_description)
+                                        <p class="cc-cd-desc cc-cd-desc--sm">{{ $sp_unit->end_of_unit_project_description }}</p>
                                     @endif
-                                    @if ($sp_isCsvQuiz)
-                                        {{-- quiz_link_url already points at the real take-quiz page here -
-                                             a generic uploaded file never takes over this specific link. --}}
-                                        <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $pc->quiz_link_url }}" target="_blank" rel="noopener">{{ $sp_meta['open_label'] }} &rarr;</a></p>
-                                    @elseif ($pc->hasFile($sp_type))
-                                        {{-- Same "file wins over a plain link" rule Materials already uses. --}}
-                                        <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $pc->fileDownloadUrl($sp_type) }}" target="_blank" rel="noopener">{{ $sp_meta['open_label'] }} &rarr;</a></p>
-                                    @elseif ($pc->{$sp_type . '_link_url'})
-                                        <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $pc->{$sp_type . '_link_url'} }}" target="_blank" rel="noopener">{{ $sp_meta['open_label'] }} &rarr;</a></p>
-                                    @endif
-
-                                    @if ($sp_isCsvQuiz)
-                                        @if ($sp_mark && $sp_mark->isGraded())
-                                            <p class="cc-cd-score">Your score: <strong>{{ $sp_mark->marks }}{{ $pc->quiz_max_marks ? ' / ' . $pc->quiz_max_marks : '' }}</strong></p>
-                                        @else
-                                            <p class="cc-cd-desc cc-cd-desc--sm text-secondary">Click "{{ $sp_meta['open_label'] }}" above to take it — your score appears here once you submit.</p>
-                                        @endif
-                                    @elseif ($sp_mark && $sp_mark->isGraded())
-                                        <p class="cc-cd-score">Your score: <strong>{{ $sp_mark->marks }}{{ $pc->{$sp_type . '_max_marks'} ? ' / ' . $pc->{$sp_type . '_max_marks'} : '' }}</strong></p>
-                                    @elseif ($sp_mark && $sp_mark->isSubmitted())
-                                        <p class="cc-cd-score">
-                                            <i class="fa-solid fa-circle-check" style="color:#16a34a;"></i> Submitted {{ $sp_mark->submitted_at->diffForHumans() }} &mdash; waiting to be graded.
-                                            <a href="{{ $sp_mark->downloadUrl() }}" target="_blank" rel="noopener">View what you submitted &rarr;</a>
-                                        </p>
-                                        <form action="{{ route('student-panel-course.submit') }}" method="post" enctype="multipart/form-data" class="cc-cd-submit-form">
-                                            @csrf
-                                            <input type="hidden" name="program_class_id" value="{{ $pc->id }}">
-                                            <input type="hidden" name="assessment_type" value="{{ $sp_type }}">
-                                            <input type="hidden" name="category" value="{{ $data['categorySlug'] }}">
-                                            <input type="hidden" name="program_id" value="{{ $sp_selected->id }}">
-                                            <p class="cc-cd-submit-label">Submitted the wrong thing? Paste a new link, or upload a new photo/file to replace it:</p>
-                                            <div class="cc-cd-submit-row">
-                                                <input type="text" name="link_url" class="form-control form-control-sm" placeholder="Paste a link to your work" value="{{ $sp_mark->submission_link_url }}">
-                                                <span class="cc-cd-submit-or">or</span>
-                                                <div class="ot_fileUploader left-side mb-0">
-                                                    <input class="form-control form-control-sm" type="text" value="{{ $sp_mark->submission_original_filename }}" placeholder="No file chosen" readonly>
-                                                    <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>
-                                                    <input type="file" class="d-none" name="file" accept="image/*,.pdf,.doc,.docx">
-                                                </div>
-                                            </div>
-                                            <textarea name="note" class="form-control form-control-sm mt-2" rows="2" placeholder="Anything you want to tell your teacher? (optional)">{{ $sp_mark->submission_note }}</textarea>
-                                            <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Replace submission</button>
-                                        </form>
-                                    @else
-                                        <form action="{{ route('student-panel-course.submit') }}" method="post" enctype="multipart/form-data" class="cc-cd-submit-form">
-                                            @csrf
-                                            <input type="hidden" name="program_class_id" value="{{ $pc->id }}">
-                                            <input type="hidden" name="assessment_type" value="{{ $sp_type }}">
-                                            <input type="hidden" name="category" value="{{ $data['categorySlug'] }}">
-                                            <input type="hidden" name="program_id" value="{{ $sp_selected->id }}">
-                                            <p class="cc-cd-submit-label">Submit your work &mdash; paste a link, or upload a photo/file:</p>
-                                            <div class="cc-cd-submit-row">
-                                                <input type="text" name="link_url" class="form-control form-control-sm" placeholder="Paste a link to your work">
-                                                <span class="cc-cd-submit-or">or</span>
-                                                <div class="ot_fileUploader left-side mb-0">
-                                                    <input class="form-control form-control-sm" type="text" value="" placeholder="No file chosen" readonly>
-                                                    <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>
-                                                    <input type="file" class="d-none" name="file" accept="image/*,.pdf,.doc,.docx">
-                                                </div>
-                                            </div>
-                                            <textarea name="note" class="form-control form-control-sm mt-2" rows="2" placeholder="Anything you want to tell your teacher? (optional)"></textarea>
-                                            <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Submit</button>
-                                        </form>
+                                    @if ($sp_unit->end_of_unit_project_link_url)
+                                        <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $sp_unit->end_of_unit_project_link_url }}" target="_blank" rel="noopener">Open project &rarr;</a></p>
                                     @endif
                                 </div>
-                                </details>
                             @endif
-                        @endforeach
+                        </div>
+                    </details>
+                @endforeach
+            @endif
 
-                        @if ($pc->activities->isNotEmpty())
-                            <details class="cc-cd-sub" data-section="activities" open>
-                                <summary>
-                                    <span class="cc-cd-section-pill cc-cd-section-pill--activities">Activities</span>
-                                    <span class="cc-cd-sub-count">{{ $pc->activities->count() }}</span>
-                                    <span class="cc-cd-sub-chev">&#9662;</span>
-                                </summary>
-                                <div class="cc-cd-sub-body">
-                                    <ul class="cc-cd-out-list">
-                                        @foreach ($pc->activities as $a)
-                                            <li>
-                                                <strong>{{ $a->title }}.</strong> {{ $a->description }}
-                                                <div class="cc-cd-activity-links">
-                                                    @if ($a->storage_key || $a->link_url)
-                                                        <a href="{{ $a->downloadUrl() }}" target="_blank" rel="noopener">Open &rarr;</a>
-                                                    @endif
-                                                    @if ($a->video_url)
-                                                        <a href="{{ $a->video_url }}" target="_blank" rel="noopener">Watch video &rarr;</a>
-                                                    @endif
-                                                </div>
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                </div>
-                            </details>
-                        @endif
-
-                        @if ($pc->outcomes->isNotEmpty())
-                            <details class="cc-cd-sub" data-section="outcomes" open>
-                                <summary>
-                                    <span class="cc-cd-section-pill cc-cd-section-pill--outcomes">Learning outcomes</span>
-                                    <span class="cc-cd-sub-count">{{ $pc->outcomes->count() }}</span>
-                                    <span class="cc-cd-sub-chev">&#9662;</span>
-                                </summary>
-                                <div class="cc-cd-sub-body">
-                                    <ul class="cc-cd-out-list">
-                                        @foreach ($pc->outcomes as $o)
-                                            <li>{{ $o->outcome_text }}</li>
-                                        @endforeach
-                                    </ul>
-                                </div>
-                            </details>
-                        @endif
-                    </div>
-                </details>
+            @forelse ($sp_unassigned_classes as $pc)
+                @php $sp_num++; @endphp
+                @include('student-panel.course-category._lesson')
             @empty
-                <div class="cc-cd-empty">
-                    <p class="mb-0">No lessons published for <strong>{{ $sp_selected->title }}</strong> yet.</p>
-                </div>
+                @if ($sp_units->isEmpty())
+                    <div class="cc-cd-empty">
+                        <p class="mb-0">No lessons published for <strong>{{ $sp_selected->title }}</strong> yet.</p>
+                    </div>
+                @endif
             @endforelse
         </div>
     @endif
@@ -460,6 +325,40 @@
             color: #fff; background: #0097b2; padding: 0.6rem 1.2rem; border-radius: 8px; text-decoration: none;
         }
         .cc-cd-preview-panel--slides iframe { height: auto; min-height: 0; aspect-ratio: 16 / 9; align-self: center; }
+
+        {{-- Unit / Module grouping - same card-and-<details> language as
+             .cc-cd-lesson/.cc-cd-sub, one level up each (same rules as the
+             admin/teacher Course Details page's own). --}}
+        .cc-cd-unit {
+            background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #0097b2;
+            border-radius: 12px; margin-bottom: 1rem; overflow: hidden;
+        }
+        .cc-cd-unit-summary {
+            display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 1.1rem;
+            cursor: pointer; list-style: none; font-weight: 700; color: #0f172a;
+        }
+        .cc-cd-unit-summary::-webkit-details-marker { display: none; }
+        .cc-cd-unit-label {
+            font-size: 0.72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+            color: #0e7490; background: #ecfeff; border: 1px solid #a5f3fc; border-radius: 999px;
+            padding: 0.2rem 0.65rem; flex-shrink: 0;
+        }
+        .cc-cd-unit-title { flex: 1; min-width: 0; font-size: 1.05rem; }
+        .cc-cd-unit-body { padding: 0 1.1rem 1.1rem; border-top: 1px solid #e2e8f0; }
+        .cc-cd-module {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+            margin: 0.9rem 0; overflow: hidden;
+        }
+        .cc-cd-module-summary {
+            display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.9rem;
+            cursor: pointer; list-style: none; font-weight: 700; font-size: 0.95rem; color: #1e293b;
+        }
+        .cc-cd-module-summary::-webkit-details-marker { display: none; }
+        .cc-cd-module-title { flex: 1; min-width: 0; }
+        .cc-cd-module-body { padding: 0 0.9rem 0.9rem; display: flex; flex-direction: column; gap: 0.75rem; }
+        .cc-cd-unit-project {
+            margin-top: 1rem; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 0.9rem 1rem;
+        }
     </style>
     @endpush
 @endonce
