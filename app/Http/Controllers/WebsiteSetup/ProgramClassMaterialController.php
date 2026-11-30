@@ -59,6 +59,13 @@ class ProgramClassMaterialController extends Controller
             if (!$allowed) {
                 abort(403, "This resource isn't visible to your role.");
             }
+            // Separate from visibility - a resource can still be
+            // previewable while its Download link is switched off (e.g.
+            // Classwork answers), checked here too since the signed URL
+            // this generates is otherwise retrievable on its own.
+            if (!$row->allow_download) {
+                abort(403, 'Downloads are turned off for this resource.');
+            }
         }
 
         if ($row->storage_key) {
@@ -170,11 +177,22 @@ class ProgramClassMaterialController extends Controller
         return redirect()->back()->with('success', 'Resource removed.');
     }
 
-    /** Hides/shows one Resource to one audience without deleting it -
-     *  $field picks which: 'students' (ProgramClassMaterial::is_visible,
-     *  the default, same as before this had two audiences) or 'staff'
-     *  (visible_to_staff - teacher & coordinator). Called via fetch() so
-     *  the toggle switch can flip instantly without a full page reload. */
+    /** Maps the 3 independent switches a Resource has to their column:
+     *  'students' (is_visible), 'staff' (visible_to_staff - teacher &
+     *  coordinator), or 'download' (allow_download - the Download link/
+     *  button, independent of whether it's visible/previewable at all). */
+    private function visibilityColumn(?string $field): string
+    {
+        return match ($field) {
+            'staff'    => 'visible_to_staff',
+            'download' => 'allow_download',
+            default    => 'is_visible',
+        };
+    }
+
+    /** Flips one of a Resource's 3 switches without deleting it - see
+     *  visibilityColumn(). Called via fetch() so the checkbox can save
+     *  instantly without a full page reload. */
     public function toggleVisibility(Request $request, $material)
     {
         $row = ProgramClassMaterial::with('programClass.program.teachers')->find($material);
@@ -183,28 +201,32 @@ class ProgramClassMaterialController extends Controller
         }
         $this->authorizeLesson($row->programClass);
 
-        $column = $request->input('field') === 'staff' ? 'visible_to_staff' : 'is_visible';
+        $column = $this->visibilityColumn($request->input('field'));
         $row->$column = !$row->$column;
         $row->save();
 
-        return response()->json(['is_visible' => $row->is_visible, 'visible_to_staff' => $row->visible_to_staff]);
+        return response()->json([
+            'is_visible'       => $row->is_visible,
+            'visible_to_staff' => $row->visible_to_staff,
+            'allow_download'   => $row->allow_download,
+        ]);
     }
 
-    /** Sets one visibility field for every Resource under either a whole
-     *  lesson or a whole Module at once - the alternative to toggling each
-     *  Resource one by one, which gets tedious once a lesson has 5-6 of
-     *  them. Called via fetch() from the "Show/Hide all to/from ..."
-     *  buttons on the Units & Modules page. */
+    /** Sets one of those 3 switches for every Resource under either a
+     *  whole lesson or a whole Module at once - the alternative to
+     *  toggling each Resource one by one, which gets tedious once a
+     *  lesson has 5-6 of them. Called via fetch() from the "Show/Hide/
+     *  Allow/Block all ..." buttons on the Units & Modules page. */
     public function bulkSetVisibility(Request $request)
     {
         $request->validate([
             'scope' => 'required|in:lesson,module',
             'id'    => 'required|integer',
-            'field' => 'required|in:students,staff',
+            'field' => 'required|in:students,staff,download',
             'value' => 'required|boolean',
         ]);
 
-        $column = $request->field === 'staff' ? 'visible_to_staff' : 'is_visible';
+        $column = $this->visibilityColumn($request->field);
 
         if ($request->scope === 'lesson') {
             $lesson = ProgramClass::with('program.teachers')->find($request->id);

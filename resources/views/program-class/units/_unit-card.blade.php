@@ -69,6 +69,8 @@
                                     <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="module" data-id="{{ $module->id }}" data-field="students" data-value="0">Hide all from students</button>
                                     <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="module" data-id="{{ $module->id }}" data-field="staff" data-value="1">Show all to staff</button>
                                     <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="module" data-id="{{ $module->id }}" data-field="staff" data-value="0">Hide all from staff</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="module" data-id="{{ $module->id }}" data-field="download" data-value="1">Allow all downloads</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 bulk-visibility-btn" style="font-size: 10px;" data-scope="module" data-id="{{ $module->id }}" data-field="download" data-value="0">Block all downloads</button>
                                 </div>
                             @endif
                             @forelse ($module->lessons as $moduleLesson)

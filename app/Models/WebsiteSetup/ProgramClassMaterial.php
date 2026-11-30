@@ -13,6 +13,7 @@ class ProgramClassMaterial extends BaseModel
     protected $casts = [
         'is_visible'       => 'boolean',
         'visible_to_staff' => 'boolean',
+        'allow_download'   => 'boolean',
     ];
 
     public function programClass(): BelongsTo

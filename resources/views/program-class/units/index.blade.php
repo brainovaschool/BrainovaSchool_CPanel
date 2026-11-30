@@ -95,9 +95,12 @@
         var btn = e.target.closest('.bulk-visibility-btn');
         if (!btn) return;
 
-        var fieldLabel = btn.getAttribute('data-field') === 'staff' ? 'staff' : 'students';
+        var field = btn.getAttribute('data-field');
         var showing = btn.getAttribute('data-value') === '1';
-        if (!confirm((showing ? 'Show' : 'Hide') + ' all resources here ' + (showing ? 'to' : 'from') + ' ' + fieldLabel + '?')) return;
+        var confirmMsg = field === 'download'
+            ? ((showing ? 'Allow' : 'Block') + ' downloading every resource here?')
+            : ((showing ? 'Show' : 'Hide') + ' all resources here ' + (showing ? 'to' : 'from') + ' ' + (field === 'staff' ? 'staff' : 'students') + '?');
+        if (!confirm(confirmMsg)) return;
 
         var body = new URLSearchParams();
         body.append('scope', btn.getAttribute('data-scope'));
