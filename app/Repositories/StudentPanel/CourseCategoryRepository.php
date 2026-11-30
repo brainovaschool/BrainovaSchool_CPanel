@@ -6,7 +6,10 @@ use App\Models\StudentInfo\Student;
 use App\Models\WebsiteSetup\Program;
 use App\Models\WebsiteSetup\ProgramCategory;
 use App\Models\WebsiteSetup\ProgramClass;
+use App\Models\WebsiteSetup\ProgramClassMaterial;
 use App\Repositories\WebsiteSetup\ProgramClassMarkRepository;
+use App\Services\B2Storage;
+use App\Services\FilePreviewService;
 use App\Traits\ReturnFormatTrait;
 
 /** The student-facing counterpart to the admin/teacher/coordinator
@@ -31,10 +34,14 @@ class CourseCategoryRepository
     ];
 
     private ProgramClassMarkRepository $markRepo;
+    private B2Storage $storage;
+    private FilePreviewService $preview;
 
-    public function __construct(ProgramClassMarkRepository $markRepo)
+    public function __construct(ProgramClassMarkRepository $markRepo, B2Storage $storage, FilePreviewService $preview)
     {
         $this->markRepo = $markRepo;
+        $this->storage  = $storage;
+        $this->preview  = $preview;
     }
 
     private function category(string $slug): ?ProgramCategory
@@ -83,7 +90,20 @@ class CourseCategoryRepository
         $selectedOption = $selectedOption ?? $programs->first();
 
         $selectedProgram = $selectedOption
-            ? Program::with(['teachers', 'programClasses' => fn ($q) => $q->approved()->with(['materials', 'activities', 'outcomes'])->withCount('quizQuestions')])->find($selectedOption->id)
+            ? Program::with([
+                'teachers',
+                'programClasses' => fn ($q) => $q->approved()
+                    ->with([
+                        // A resource a teacher has toggled off stays
+                        // invisible here, same as the admin/teacher page's
+                        // own student-facing view of it - this student
+                        // never gets a material id to call the preview
+                        // route with in the first place.
+                        'materials' => fn ($mq) => $mq->visible()->orderBy('sort_order'),
+                        'activities',
+                        'outcomes',
+                    ])->withCount('quizQuestions'),
+            ])->find($selectedOption->id)
             : null;
 
         // Course Details shows each gradable item's submission/grade status
@@ -94,6 +114,30 @@ class CourseCategoryRepository
         $progress = $selectedProgram ? $this->markRepo->progressForStudent($selectedProgram, $student) : null;
 
         return ['programs' => $programs, 'selectedProgram' => $selectedProgram, 'progress' => $progress];
+    }
+
+    /** Course Details' own Resources preview button - re-derives "is this
+     *  student actually enrolled in the program this resource belongs to"
+     *  from the database on every call (not just once when the page
+     *  loaded), same reasoning as submit() below. A hidden (is_visible =
+     *  false) resource is refused even to an enrolled student, since the
+     *  teacher who toggled it off never meant for it to be reachable by
+     *  id either. */
+    public function materialPreviewData(Student $student, int $materialId): array
+    {
+        $row = ProgramClassMaterial::with('programClass.program')->find($materialId);
+        if (!$row || !$row->is_visible || !$row->programClass || !$row->programClass->isApproved()) {
+            return ['type' => 'none'];
+        }
+
+        $enrolled = $student->programs()->active()->where('programs.id', $row->programClass->program_id)->exists();
+        if (!$enrolled) {
+            return ['type' => 'denied'];
+        }
+
+        $fileUrl = $row->storage_key ? $this->storage->temporaryDownloadUrl($row->storage_key, 1800) : $row->url;
+
+        return $this->preview->resolve($fileUrl, $row->original_filename ?: $row->label, $row->description);
     }
 
     public function progressReportData(Student $student, string $slug, ?int $programId): array

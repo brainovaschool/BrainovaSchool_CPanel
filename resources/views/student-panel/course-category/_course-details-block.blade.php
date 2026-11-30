@@ -127,14 +127,28 @@
                                     <span class="cc-cd-sub-chev">&#9662;</span>
                                 </summary>
                                 <div class="cc-cd-sub-body">
-                                    <ul class="cc-cd-res-list">
-                                        @foreach ($pc->materials as $m)
-                                            <li>
-                                                <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
-                                                <a href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">{{ $m->label }}</a>
-                                            </li>
-                                        @endforeach
-                                    </ul>
+                                    <div class="cc-cd-res-split">
+                                        <div class="cc-cd-res-list-col">
+                                            <ul class="cc-cd-res-list">
+                                                @foreach ($pc->materials as $m)
+                                                    <li class="cc-cd-res-item">
+                                                        <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('student-panel-course.material-preview-url', $m->id) }}">
+                                                            <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
+                                                            <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                                        </button>
+                                                        @if ($m->storage_key || $m->url)
+                                                            <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                                        @endif
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                        <div class="cc-cd-res-preview-col">
+                                            <div class="cc-cd-preview-panel cc-cd-preview-panel--empty">
+                                                <p class="cc-cd-preview-msg">Select a resource on the left to preview it here.</p>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </details>
                         @endif
@@ -401,7 +415,163 @@
         .cc-cd-submit-row input[type="text"] { flex: 1 1 220px; min-width: 180px; }
         .cc-cd-submit-row input[type="file"] { flex: 1 1 220px; min-width: 180px; }
         .cc-cd-submit-or { font-size: 0.92rem; color: #94a3b8; font-weight: 600; }
+        {{-- Resources split pane: a column of resource buttons on the left,
+             one shared preview window on the right - same layout as the
+             admin/teacher Course Details page's own Resources panel. --}}
+        .cc-cd-res-split { display: flex; align-items: stretch; gap: 1rem; flex-wrap: wrap; }
+        .cc-cd-res-list-col, .cc-cd-res-preview-col {
+            border: 1px solid #e2e8f0; border-radius: 10px;
+            background: #f8fafc; padding: 0.6rem;
+        }
+        .cc-cd-res-list-col { flex: 0 1 260px; min-width: 200px; }
+        .cc-cd-res-preview-col { flex: 1 1 480px; min-width: 280px; display: flex; }
+        .cc-cd-res-item { display: flex; align-items: center; gap: 0.4rem; }
+        .cc-cd-res-btn {
+            flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem;
+            min-width: 0; cursor: pointer; text-align: left;
+            border: 1px solid transparent; background: transparent;
+            color: #0f172a; font-weight: 700; font-size: 0.95rem;
+            padding: 0.4rem 0.6rem; border-radius: 8px;
+            transition: background .15s ease, border-color .15s ease;
+        }
+        .cc-cd-res-btn .cc-cd-res-name { overflow-wrap: anywhere; }
+        .cc-cd-res-btn:hover { background: var(--bn-primary-tint-1, #eff6ff); }
+        .cc-cd-res-btn[aria-pressed="true"] {
+            background: var(--bn-primary-tint-2, #dbeafe);
+            border-color: var(--bn-primary-tint-border, #bfdbfe);
+        }
+        .cc-cd-download-btn { flex-shrink: 0; font-weight: 700; font-size: 0.82rem; color: #0097b2; text-decoration: none; }
+        .cc-cd-download-btn:hover { text-decoration: underline; }
+        .cc-cd-preview-panel {
+            width: 100%; min-height: 320px; border-radius: 8px; overflow: hidden;
+            background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .cc-cd-preview-panel iframe { width: 100%; flex: 1 1 auto; min-height: 320px; border: 0; display: block; }
+        .cc-cd-preview-panel img { max-width: 100%; max-height: 100%; display: block; margin: auto; }
+        .cc-cd-preview-panel video { max-width: 100%; max-height: 100%; display: block; margin: auto; }
+        .cc-cd-preview-panel .cc-cd-preview-msg,
+        .cc-cd-preview-panel .cc-cd-preview-loading { padding: 0.9rem 1rem; font-size: 0.9rem; color: #64748b; margin: 0; text-align: center; }
+        .cc-cd-preview-panel .cc-cd-preview-desc {
+            width: 100%; padding: 0.75rem 1rem; margin: 0; font-size: 0.88rem; color: #334155;
+            background: #f8fafc; border-bottom: 1px solid #e2e8f0; white-space: pre-line;
+        }
+        .cc-cd-preview-open-link {
+            display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700;
+            color: #fff; background: #0097b2; padding: 0.6rem 1.2rem; border-radius: 8px; text-decoration: none;
+        }
+        .cc-cd-preview-panel--slides iframe { height: auto; min-height: 0; aspect-ratio: 16 / 9; align-self: center; }
     </style>
+    @endpush
+@endonce
+
+{{-- Each lesson's Resources list is a split pane: a column of resource
+     buttons on the left, one shared preview window on the right - same
+     fetch-and-render pattern as the admin/teacher Course Details page
+     (see FilePreviewService), just pointed at this page's own
+     student-scoped preview-url route (student-panel-course.material-
+     preview-url), which re-checks this student's enrollment server-side
+     before resolving anything. --}}
+@once
+    @push('script')
+    <script>
+    (function () {
+        function clearPanel(panel) {
+            while (panel.firstChild) { panel.removeChild(panel.firstChild); }
+        }
+
+        function showMessage(panel, text, loading) {
+            clearPanel(panel);
+            panel.classList.remove('cc-cd-preview-panel--slides');
+            var p = document.createElement('p');
+            p.className = loading ? 'cc-cd-preview-loading' : 'cc-cd-preview-msg';
+            p.textContent = text;
+            panel.appendChild(p);
+        }
+
+        // A teacher's own note on this resource (see ProgramClassMaterial::
+        // description) - shown above whatever else the preview resolves to,
+        // or on its own for a resource that's pure instructions.
+        function appendDescription(panel, description) {
+            if (!description) { return; }
+            var p = document.createElement('p');
+            p.className = 'cc-cd-preview-desc';
+            p.textContent = description;
+            panel.appendChild(p);
+        }
+
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('.cc-cd-res-btn');
+            if (!btn) { return; }
+            e.preventDefault();
+
+            var split = btn.closest('.cc-cd-res-split');
+            var panel = split ? split.querySelector('.cc-cd-preview-panel') : null;
+            if (!panel) { return; }
+
+            split.querySelectorAll('.cc-cd-res-btn[aria-pressed="true"]').forEach(function (other) {
+                other.setAttribute('aria-pressed', 'false');
+            });
+            btn.setAttribute('aria-pressed', 'true');
+
+            showMessage(panel, 'Loading preview…', true);
+
+            fetch(btn.getAttribute('data-preview-url'), { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    clearPanel(panel);
+                    panel.classList.remove('cc-cd-preview-panel--slides');
+
+                    if (data.type === 'pdf' || data.type === 'office' || data.type === 'slides' || data.type === 'video') {
+                        panel.classList.toggle('cc-cd-preview-panel--slides', data.type === 'slides');
+                        appendDescription(panel, data.description);
+                        var frame = document.createElement('iframe');
+                        frame.src = data.url;
+                        if (data.type === 'video') { frame.setAttribute('allowfullscreen', ''); }
+                        panel.appendChild(frame);
+                    } else if (data.type === 'image') {
+                        appendDescription(panel, data.description);
+                        var img = document.createElement('img');
+                        img.src = data.url;
+                        img.alt = '';
+                        panel.appendChild(img);
+                    } else if (data.type === 'video_file') {
+                        appendDescription(panel, data.description);
+                        var video = document.createElement('video');
+                        video.src = data.url;
+                        video.controls = true;
+                        video.style.maxWidth = '100%';
+                        video.style.maxHeight = '100%';
+                        panel.appendChild(video);
+                    } else if (data.type === 'link') {
+                        appendDescription(panel, data.description);
+                        var a = document.createElement('a');
+                        a.href = data.url;
+                        a.target = '_blank';
+                        a.rel = 'noopener';
+                        a.className = 'cc-cd-preview-open-link';
+                        a.textContent = 'Open link ↗';
+                        panel.appendChild(a);
+                    } else if (data.type === 'text') {
+                        appendDescription(panel, data.description);
+                        if (!data.description) {
+                            showMessage(panel, 'No instructions added for this resource yet.');
+                        }
+                    } else if (data.type === 'denied') {
+                        showMessage(panel, "This isn't available to you.");
+                    } else {
+                        appendDescription(panel, data.description);
+                        var p = document.createElement('p');
+                        p.className = 'cc-cd-preview-msg';
+                        p.textContent = "This file type can't be previewed here — use Download instead.";
+                        panel.appendChild(p);
+                    }
+                })
+                .catch(function () {
+                    showMessage(panel, "Couldn't load the preview. Try Download instead.");
+                });
+        });
+    })();
+    </script>
     @endpush
 @endonce
 

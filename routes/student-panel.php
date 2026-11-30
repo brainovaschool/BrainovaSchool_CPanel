@@ -78,6 +78,7 @@ Route::middleware(saasMiddleware())->group(function () {
                         Route::get('/{category}/course-details', 'courseDetails')->name('course-details')->where('category', 'homeschooling|academics-boost|beyond-academics|beyond-screens');
                         Route::get('/{category}/progress-report', 'progressReport')->name('progress-report')->where('category', 'homeschooling|academics-boost|beyond-academics|beyond-screens');
                         Route::post('/submit', 'submit')->name('submit')->middleware('DemoCheck');
+                        Route::get('/materials/{material}/preview-url', 'materialPreviewUrl')->name('material-preview-url');
                     });
 
                     /** The Program-Class-lesson counterpart to

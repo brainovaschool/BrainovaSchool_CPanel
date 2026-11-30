@@ -66,6 +66,20 @@ class CourseCategoryController extends Controller
         return view('student-panel.course-category.course-details', compact('data'));
     }
 
+    /** Course Details' own Resources preview button - see
+     *  CourseCategoryRepository::materialPreviewData() for the enrollment
+     *  check this re-derives on every call rather than trusting whatever
+     *  the page happened to render. */
+    public function materialPreviewUrl($material)
+    {
+        $student = Auth::user()->student;
+        if (!$student) {
+            return response()->json(['type' => 'denied']);
+        }
+
+        return response()->json($this->repo->materialPreviewData($student, (int) $material));
+    }
+
     public function progressReport(Request $request, string $category)
     {
         $this->assertCategory($category);
