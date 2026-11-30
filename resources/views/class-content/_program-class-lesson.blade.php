@@ -50,7 +50,18 @@
             <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->description }}</p>
         @endif
 
-        @if ($pc->materials->isNotEmpty() || $cd_can_manage)
+        @if ($pc->materials->isNotEmpty() || $cd_can_manage || $pc->hasQuiz())
+            @php
+                // A teacher/admin previews a quiz (its questions + correct
+                // answers + accuracy stats), rather than attempting and
+                // submitting it like a student does - quiz_link_url points
+                // at the student-only take-quiz page, so a CSV-backed quiz
+                // links to its Quiz Analytics view instead here; a plain
+                // typed-in link (no questions ever attached) still just
+                // opens that same link.
+                $cd_quizIsCsv = $pc->hasQuiz() && $pc->hasQuizQuestions();
+                $cd_quizUrl   = $cd_quizIsCsv ? route('program-class.quiz-analytics', $pc->id) : $pc->quiz_link_url;
+            @endphp
             <details class="cc-cd-sub" data-section="materials" open>
                 <summary>
                     <span class="cc-cd-section-pill cc-cd-section-pill--resources">Resources</span>
@@ -80,12 +91,21 @@
                                         @endif
                                     @endforeach
                                 </ul>
+                            @if ($pc->hasQuiz())
+                                <div class="cc-cd-res-quiz-link">
+                                    <a href="{{ $cd_quizUrl }}" target="_blank" rel="noopener">❓ {{ $cd_quizIsCsv ? 'Preview quiz' : 'Open quiz' }} &rarr;</a>
+                                </div>
+                            @endif
                             </div>
                             <div class="cc-cd-res-preview-col">
                                 <div class="cc-cd-preview-panel cc-cd-preview-panel--empty">
                                     <p class="cc-cd-preview-msg">Select a resource on the left to preview it here.</p>
                                 </div>
                             </div>
+                        </div>
+                    @elseif ($pc->hasQuiz())
+                        <div class="cc-cd-res-quiz-link cc-cd-res-quiz-link--alone">
+                            <a href="{{ $cd_quizUrl }}" target="_blank" rel="noopener">❓ {{ $cd_quizIsCsv ? 'Preview quiz' : 'Open quiz' }} &rarr;</a>
                         </div>
                     @else
                         <p class="cc-cd-empty-sub">No resources added yet.</p>
@@ -104,29 +124,6 @@
                             </div>
                             <button type="submit" class="btn btn-sm ot-btn-primary">Add resource</button>
                         </form>
-                    @endif
-                </div>
-            </details>
-        @endif
-
-        @if ($pc->hasQuiz())
-            {{-- Quiz has no generic file attachment of its own - just the
-                 plain link, or the real take-quiz page once a question
-                 CSV is attached (see QuizEngineService). --}}
-            @php $cd_quizUrl = $pc->quiz_link_url; @endphp
-            <details class="cc-cd-sub" data-section="quiz" open>
-                <summary>
-                    <span class="cc-cd-section-pill cc-cd-section-pill--quiz">Quiz</span>
-                    <span class="cc-cd-sub-count">1</span>
-                    <span class="cc-cd-sub-chev">&#9662;</span>
-                </summary>
-                <div class="cc-cd-sub-body">
-                    <p class="cc-cd-desc cc-cd-desc--sm cc-cd-sub-title">{{ $pc->quiz_title }}</p>
-                    @if ($pc->quiz_description)
-                        <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->quiz_description }}</p>
-                    @endif
-                    @if ($cd_quizUrl)
-                        <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $cd_quizUrl }}" target="_blank" rel="noopener">Open quiz &rarr;</a></p>
                     @endif
                 </div>
             </details>

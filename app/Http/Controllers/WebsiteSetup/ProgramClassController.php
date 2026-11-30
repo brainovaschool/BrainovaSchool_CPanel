@@ -209,11 +209,16 @@ class ProgramClassController extends Controller
      *  ProgramClassRepository::getQuizAnalytics() and QuizEngineService. */
     public function quizAnalytics($id)
     {
-        $class = ProgramClass::find($id);
+        $class = ProgramClass::with('program')->find($id);
         if (!$class) {
             return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
         }
-        $this->authorizeClass($class);
+        // Read-only, so this is the broader "admin, or any teacher
+        // assigned to the program" rule Course Details itself uses - not
+        // authorizeClass()'s "only this lesson's own creator" rule, which
+        // would wrongly block a teacher previewing a quiz on a lesson an
+        // admin imported for them (created_by is never set on those).
+        $this->authorizeProgram($class->program);
 
         $data['analytics'] = $this->repo->getQuizAnalytics((int) $id);
         $data['analytics']['owner_type'] = 'program_class';

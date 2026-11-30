@@ -812,6 +812,13 @@
              would letterbox the embed viewer with black bars either side
              of the slide. --}}
         .cc-cd-preview-panel--slides iframe { height: auto; min-height: 0; aspect-ratio: 16 / 9; align-self: center; }
+        .cc-cd-res-quiz-link {
+            margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #e2e8f0;
+            display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+        }
+        .cc-cd-res-quiz-link--alone { margin-top: 0; padding-top: 0; border-top: 0; }
+        .cc-cd-res-quiz-link a { font-weight: 700; color: #0097b2; text-decoration: none; }
+        .cc-cd-res-quiz-link a:hover { text-decoration: underline; }
         {{-- "Open quiz/project/.../activity →" etc. look like plain text
              by default (an <a> inside a colored-text parent doesn't
              automatically read as a link) - make them unmistakably
