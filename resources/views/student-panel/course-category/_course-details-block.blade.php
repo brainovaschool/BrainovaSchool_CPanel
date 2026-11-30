@@ -325,6 +325,13 @@
             color: #fff; background: #0097b2; padding: 0.6rem 1.2rem; border-radius: 8px; text-decoration: none;
         }
         .cc-cd-preview-panel--slides iframe { height: auto; min-height: 0; aspect-ratio: 16 / 9; align-self: center; }
+        .cc-cd-res-quiz-link {
+            margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #e2e8f0;
+            display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+        }
+        .cc-cd-res-quiz-link a { font-weight: 700; color: #0097b2; text-decoration: none; }
+        .cc-cd-res-quiz-link a:hover { text-decoration: underline; }
+        .cc-cd-res-quiz-link .cc-cd-score { margin: 0; }
 
         {{-- Unit / Module grouping - same card-and-<details> language as
              .cc-cd-lesson/.cc-cd-sub, one level up each (same rules as the

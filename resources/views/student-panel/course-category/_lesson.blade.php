@@ -43,12 +43,15 @@
             <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $pc->video_url }}" target="_blank" rel="noopener">Watch recap video &rarr;</a></p>
         @endif
 
-        {{-- Quiz comes first, right under the title - not buried below
-             Resources - so "Open quiz" is immediately visible without
-             scrolling past everything else. --}}
-        @include('student-panel.course-category._gradable-section', ['sp_type' => 'quiz', 'sp_meta' => $sp_gradable['quiz']])
-
-        @if ($pc->materials->isNotEmpty())
+        @if ($pc->materials->isNotEmpty() || $pc->hasQuiz())
+            @php
+                // Quiz has no generic file upload of its own, just a link -
+                // folded into this same Resources list (as its own line
+                // under the materials, not a separate "Quiz" box) rather
+                // than duplicating a whole section just for one link.
+                $sp_quizIsCsv = $pc->hasQuiz() && $pc->hasQuizQuestions();
+                $sp_quizMark  = $sp_row['quiz']['mark'] ?? null;
+            @endphp
             <details class="cc-cd-sub" data-section="materials" open>
                 <summary>
                     <span class="cc-cd-section-pill cc-cd-section-pill--resources">Resources</span>
@@ -58,19 +61,29 @@
                 <div class="cc-cd-sub-body">
                     <div class="cc-cd-res-split">
                         <div class="cc-cd-res-list-col">
-                            <ul class="cc-cd-res-list">
-                                @foreach ($pc->materials as $m)
-                                    <li class="cc-cd-res-item">
-                                        <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('student-panel-course.material-preview-url', $m->id) }}">
-                                            <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
-                                            <span class="cc-cd-res-name">{{ $m->label }}</span>
-                                        </button>
-                                        @if (($m->storage_key || $m->url) && $m->allow_download)
-                                            <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
-                                        @endif
-                                    </li>
-                                @endforeach
-                            </ul>
+                            @if ($pc->materials->isNotEmpty())
+                                <ul class="cc-cd-res-list">
+                                    @foreach ($pc->materials as $m)
+                                        <li class="cc-cd-res-item">
+                                            <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('student-panel-course.material-preview-url', $m->id) }}">
+                                                <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
+                                                <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                            </button>
+                                            @if (($m->storage_key || $m->url) && $m->allow_download)
+                                                <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            @if ($pc->hasQuiz())
+                                <div class="cc-cd-res-quiz-link">
+                                    <a href="{{ $pc->quiz_link_url }}" target="_blank" rel="noopener">❓ Open quiz &rarr;</a>
+                                    @if ($sp_quizIsCsv && $sp_quizMark && $sp_quizMark->isGraded())
+                                        <span class="cc-cd-score">{{ $sp_quizMark->marks }}{{ $pc->quiz_max_marks ? ' / ' . $pc->quiz_max_marks : '' }}</span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                         <div class="cc-cd-res-preview-col">
                             <div class="cc-cd-preview-panel cc-cd-preview-panel--empty">
