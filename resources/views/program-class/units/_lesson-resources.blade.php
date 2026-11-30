@@ -52,7 +52,12 @@
                     <input type="checkbox" class="visibility-toggle-checkbox" data-field="download" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->allow_download ? 'checked' : '' }}>
                     <span style="font-size: 11px;">Download</span>
                 </label>
-                @if (($m->storage_key || $m->url) && $m->allow_download)
+                {{-- No allow_download gate here - this page is already
+                     management-only (authorizeProgram()), and whoever
+                     maintains this content needs to be able to download it
+                     to edit and re-upload, regardless of what students/
+                     staff are allowed to download on Course Details. --}}
+                @if ($m->storage_key || $m->url)
                     <a href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
                 @endif
                 <form action="{{ route('program-class-material.destroy', $m->id) }}" method="post" onsubmit="return confirm('Remove this resource?');">

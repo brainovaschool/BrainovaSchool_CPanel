@@ -45,16 +45,26 @@ class ProgramClassMaterialController extends Controller
             abort(403, "Your role doesn't have download access to this file. Ask your administrator.");
         }
 
-        $row = ProgramClassMaterial::find($material);
+        $row = ProgramClassMaterial::with('programClass.program.teachers')->find($material);
         if (!$row) {
             abort(404);
         }
+
+        $isAdmin = (int) ($user->role_id ?? 0) === 1;
+        $staffId = $user->staff->id ?? null;
+        // Whoever actually manages this lesson (admin, or its assigned
+        // teacher, from Units & Modules) can always download it to edit and
+        // re-upload it - visibility/allow_download are controls for
+        // everyone ELSE (students, and staff only viewing read-only Course
+        // Details), not for the person maintaining the content.
+        $isManager = $isAdmin || ($staffId && $row->programClass && $row->programClass->program->teachers->contains('id', $staffId));
+
         // This route is shared by both the admin/teacher Course Details page
         // and the student portal's own (see ProgramClassMaterial::
         // downloadUrl()), so "visible" means something different depending
         // on who's asking: a student only ever needs is_visible (visible to
         // students); staff who aren't admin need visible_to_staff instead.
-        if ((int) ($user->role_id ?? 0) !== 1) {
+        if (!$isManager) {
             $allowed = $user->student ? $row->is_visible : $row->visible_to_staff;
             if (!$allowed) {
                 abort(403, "This resource isn't visible to your role.");
