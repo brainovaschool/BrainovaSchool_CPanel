@@ -208,7 +208,10 @@ class LiveChatRepository implements LiveChatInterface
         $users = [];
         $userId = $request->input('user_id');
 
-        $studentClass = SessionClassStudent::where('student_id', $authStudent->student->id)->first();
+        $studentClass = SessionClassStudent::where('student_id', $authStudent->student->id)
+            ->primary()
+            ->latest('id')
+            ->first();
 
         if (!$studentClass) {
             return $this->responseWithError('Student class not found');
@@ -323,7 +326,10 @@ class LiveChatRepository implements LiveChatInterface
         $userId = $request->input('user_id');
         $children = Student::where('parent_guardian_id', $authUser->id)->first();
 
-        $studentClass = SessionClassStudent::where('student_id', $children->id)->first();
+        $studentClass = SessionClassStudent::where('student_id', $children->id)
+            ->primary()
+            ->latest('id')
+            ->first();
 
         if (!$studentClass) {
             return $this->responseWithError('Student class not found');
