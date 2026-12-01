@@ -1,7 +1,7 @@
 /* ===================== LEARNING PATHWAYS =====================
    Teacher/admin-only workflow that turns a graded attempt's weak,
    borderline and strong topics into three course-recommendation
-   options (Short, Medium, Long). Lives on the attempt itself
+   options (1 Month, 3 Months, 6 Months). Lives on the attempt itself
    (att.pathways), moves draft -> final -> sent -> shared, and is
    never shown to the student it is about. A finalised plan can also
    be forwarded to the teacher (assignedTeacherAt) independently of
@@ -73,15 +73,15 @@ function pwBuildOptions(att) {
   const mid = tp.filter(t => t.idx === 2 && !readyTopics.has(t.topic)).map(t => mkStep(t, 'Borderline - a little more practice before moving on'));
   const asExtension = s => Object.assign({}, s, { note: 'Extension: ' + s.note });
 
-  const short = { label: 'Short', headline: weak.length ? `Quick revision of ${weak.slice(0, 2).map(t => t.topic).join(' and ')}` : 'Short consolidation at the current level',
+  const short = { label: '1 Month', headline: weak.length ? `One month closing the gap on ${weak.slice(0, 2).map(t => t.topic).join(' and ')}` : 'One month of consolidation at the current level',
     steps: weak.length ? weak.slice(0, 2) : mid.length ? mid.slice(0, 2) : ready.slice(0, 1) };
   if (!short.steps.length) short.steps = [{ topic: 'Mixed practice', level: '—', weeks: 2, locked: false, note: 'Continue at the current level with mixed practice.' }];
 
-  const medium = { label: 'Medium', headline: 'A balanced plan covering weak and borderline topics, with one extension topic',
+  const medium = { label: '3 Months', headline: 'A three-month plan covering weak and borderline topics, with one extension topic',
     steps: weak.concat(mid).concat(ready.length ? [asExtension(ready[0])] : []) };
   if (!medium.steps.length) medium.steps = short.steps.slice();
 
-  const long = { label: 'Long', headline: 'A full-term plan: close every gap, then move into extension work',
+  const long = { label: '6 Months', headline: 'A six-month plan: close every gap, then move into extension work',
     steps: weak.concat(mid).concat(ready.map(asExtension)) };
   if (!long.steps.length) long.steps = medium.steps.slice();
 
@@ -91,7 +91,13 @@ function pwBuildOptions(att) {
     long.steps = P.missing.map(toStep).concat(long.steps);
   }
 
-  [short, medium, long].forEach(o => { o.weeks = sumWeeks(o.steps); });
+  // Each tier is a fixed calendar window (1/3/6 months), not just
+  // whatever the topic weeks happen to add up to - the weak topics
+  // this attempt actually found are spread out (or compressed) to
+  // fill that window, so a student always gets a plan sized to the
+  // time they actually have.
+  const TARGET_WEEKS = { short: 4, medium: 12, long: 24 };
+  [[short, 'short'], [medium, 'medium'], [long, 'long']].forEach(([o, k]) => { rebalanceWeeks(o.steps, TARGET_WEEKS[k]); o.weeks = sumWeeks(o.steps); });
   return { short, medium, long };
 }
 
@@ -149,7 +155,7 @@ VIEWS.pathways = function () {
   const sent = eligible.filter(a => a.pathways && a.pathways.status === 'sent');
   const final = eligible.filter(a => a.pathways && a.pathways.status === 'final');
   const shared = eligible.filter(a => pwShared(a));
-  return `<div class="page-head"><div><h1>Learning pathways</h1><p>Short, Medium and Long course recommendations built from each student's results. A pathway stays a draft until finalised, and reaches a parent only once the administrator shares it, or a teacher once it's forwarded to them.</p></div></div>
+  return `<div class="page-head"><div><h1>Learning pathways</h1><p>1-month, 3-month and 6-month course recommendations built from each student's results. A pathway stays a draft until finalised, and reaches a parent only once the administrator shares it, or a teacher once it's forwarded to them.</p></div></div>
   ${U.role === 'teacher' && assigned.length ? `<div class="card"><h2>Assigned to you <span class="pill ok">${assigned.length}</span></h2><div class="stack">${assigned.map(row).join('')}</div></div>` : ''}
   <div class="card"><h2>Needs attention <span class="pill warn">${needs.length}</span></h2>${needs.length ? `<div class="stack">${needs.map(row).join('')}</div>` : '<p class="muted">Nothing waiting.</p>'}</div>
   ${U.role === 'admin' ? `<div class="card"><h2>Sent for review <span class="pill warn">${sent.length}</span></h2>${sent.length ? `<div class="stack">${sent.map(row).join('')}</div>` : '<p class="muted">Nothing waiting for review.</p>'}</div>` : ''}
@@ -173,7 +179,7 @@ function pwStepRow(att, k, i, s, editable) {
 function pwPanel(att) {
   if (!pwReady(att)) return `<div class="card noprint"><h2>Learning pathway</h2><p class="muted">Not enough graded answers yet to build a learning pathway for this attempt.</p></div>`;
   const pw = att.pathways, isAdmin = U.role === 'admin';
-  if (!pw) return `<div class="card noprint"><h2>Learning pathway</h2><p class="muted small" style="margin-bottom:10px">Generate Short, Medium and Long course recommendations from this student’s results.</p><button class="btn teal" data-a="pwGen" data-id="${att.id}">Generate pathway options</button></div>`;
+  if (!pw) return `<div class="card noprint"><h2>Learning pathway</h2><p class="muted small" style="margin-bottom:10px">Generate 1-month, 3-month and 6-month course recommendations from this student’s results.</p><button class="btn teal" data-a="pwGen" data-id="${att.id}">Generate pathway options</button></div>`;
   const editable = pw.status === 'draft', opts = ['short', 'medium', 'long'];
   return `<div class="card noprint"><div class="row sp"><h2>Learning pathway</h2><span class="row" style="gap:6px"><span class="pill ${pw.status === 'shared' ? 'ok' : pw.status === 'sent' ? 'warn' : pw.status === 'final' ? 'ok' : ''}">${esc(PW_STATUS_NAME[pw.status])}</span>${pw.assignedTeacherAt ? '<span class="pill ok">Forwarded to teacher</span>' : ''}</span></div>
     <div class="grid g3" style="margin-top:8px">${opts.map(k => { const o = pw.options[k], legacy = o.steps.some(s => typeof s === 'string');
