@@ -278,6 +278,7 @@
             </span>
             <div class="opt-bar-bg {{ $barClass }}">
                 <div class="opt-bar-fill" style="width:{{ $barWidth }}%"></div>
+                <span class="opt-text">{{ $opt['text'] }}</span>
             </div>
             <span class="opt-count">{{ $opt['count'] }}</span>
             <span class="opt-pct text-muted">({{ $countPct }}%)</span>
