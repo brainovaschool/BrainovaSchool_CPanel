@@ -16,9 +16,41 @@ class ProgramClassMaterial extends BaseModel
         'allow_download'   => 'boolean',
     ];
 
+    /** A Resource belongs to exactly one of these three - whichever owner
+     *  column (program_class_id/program_module_id/program_unit_id) is set
+     *  on this row decides which. Enforced in code (quickAdd() etc.), not
+     *  a DB constraint, same as every other "one of several owners"
+     *  column already in this app. */
     public function programClass(): BelongsTo
     {
         return $this->belongsTo(ProgramClass::class, 'program_class_id');
+    }
+
+    public function module(): BelongsTo
+    {
+        return $this->belongsTo(ProgramModule::class, 'program_module_id');
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(ProgramUnit::class, 'program_unit_id');
+    }
+
+    /** The Program this Resource ultimately belongs to, however it's
+     *  attached - used for authorization (is this admin/teacher allowed to
+     *  manage it) wherever a material's owner type doesn't matter. */
+    public function resolveProgram(): ?Program
+    {
+        if ($this->program_class_id) {
+            return $this->programClass?->program;
+        }
+        if ($this->program_module_id) {
+            return $this->module?->unit?->program;
+        }
+        if ($this->program_unit_id) {
+            return $this->unit?->program;
+        }
+        return null;
     }
 
     /** is_visible means "visible to students" (the name predates

@@ -38,6 +38,14 @@ class ProgramUnit extends Model
         return $this->hasMany(ProgramModule::class, 'program_unit_id')->orderBy('sort_order');
     }
 
+    /** A Resource attached to this Unit itself (e.g. "Unit 1 test",
+     *  "Final assessment") rather than to one of its Lessons or Modules -
+     *  see ProgramClassMaterial. */
+    public function materials(): HasMany
+    {
+        return $this->hasMany(ProgramClassMaterial::class, 'program_unit_id')->orderBy('sort_order');
+    }
+
     public function hasEndOfUnitProject(): bool
     {
         return (bool) $this->end_of_unit_project_title;

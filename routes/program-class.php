@@ -95,6 +95,13 @@ Route::middleware(saasMiddleware())->group(function () {
                 // ProgramClassMaterialController::quickAdd().
                 Route::post('/program-class/{programClass}/materials/quick-add', [ProgramClassMaterialController::class, 'quickAdd'])
                     ->name('program-class-material.quick-add')->middleware('DemoCheck');
+                // Same, for a Resource attached to a whole Module/Unit
+                // instead of one Lesson - see ProgramClassMaterialController::
+                // quickAddToModule()/quickAddToUnit().
+                Route::post('/program-class-modules/{module}/materials/quick-add', [ProgramClassMaterialController::class, 'quickAddToModule'])
+                    ->name('program-module-material.quick-add')->middleware('DemoCheck');
+                Route::post('/program-class-units/{unit}/materials/quick-add', [ProgramClassMaterialController::class, 'quickAddToUnit'])
+                    ->name('program-unit-material.quick-add')->middleware('DemoCheck');
 
                 Route::delete('/program-class/materials/{material}', [ProgramClassMaterialController::class, 'destroy'])
                     ->name('program-class-material.destroy')->middleware('DemoCheck');

@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\WebsiteSetup;
 
 use App\Http\Controllers\Controller;
+use App\Models\WebsiteSetup\Program;
 use App\Models\WebsiteSetup\ProgramClass;
 use App\Models\WebsiteSetup\ProgramClassMaterial;
+use App\Models\WebsiteSetup\ProgramModule;
+use App\Models\WebsiteSetup\ProgramUnit;
 use App\Services\B2Storage;
 use App\Services\FilePreviewService;
 use Illuminate\Http\Request;
@@ -19,9 +22,22 @@ class ProgramClassMaterialController extends Controller
         $this->authorizeProgramAccess($class->program);
     }
 
-    /** Shared by authorizeLesson() (a lesson's own program) and
+    /** A Resource's owner can be a Lesson, a Module, or a Unit (see
+     *  ProgramClassMaterial::resolveProgram()) - this is the one check
+     *  every mutating action on a Resource goes through regardless of
+     *  which. */
+    private function authorizeMaterial(ProgramClassMaterial $row): void
+    {
+        $program = $row->resolveProgram();
+        if (!$program) {
+            abort(404);
+        }
+        $this->authorizeProgramAccess($program);
+    }
+
+    /** Shared by authorizeLesson()/authorizeMaterial() and
      *  bulkSetVisibility()'s module scope (a module's unit's program). */
-    private function authorizeProgramAccess(\App\Models\WebsiteSetup\Program $program): void
+    private function authorizeProgramAccess(Program $program): void
     {
         $user = Auth::user();
         $isAdmin = (int) ($user->role_id ?? 0) === 1;
@@ -31,6 +47,44 @@ class ProgramClassMaterialController extends Controller
                 abort(403, "You're not assigned to teach this program.");
             }
         }
+    }
+
+    /** Shared quick-add body for quickAdd()/quickAddToModule()/
+     *  quickAddToUnit() - only what owner column gets set differs. */
+    private function storeQuickAdd(Request $request, B2Storage $storage, array $ownerColumn, $owner)
+    {
+        $request->validate([
+            'label'       => 'required|string|max:150',
+            'url'         => 'nullable|string|max:500',
+            'description' => 'nullable|string|max:2000',
+            'file'        => 'nullable|file|max:51200',
+        ]);
+
+        if (!$request->hasFile('file') && trim((string) $request->url) === '' && trim((string) $request->description) === '') {
+            return redirect()->back()->with('danger', 'Add a file, a link, or some instructions for that resource.');
+        }
+
+        $storageKey = null;
+        $originalFilename = null;
+        if ($request->hasFile('file')) {
+            $uploaded = $storage->upload($request->file('file'), 'program-class-materials');
+            if (!$uploaded['ok']) {
+                return redirect()->back()->with('danger', $uploaded['message']);
+            }
+            $storageKey = $uploaded['storage_key'];
+            $originalFilename = $uploaded['original_filename'];
+        }
+
+        ProgramClassMaterial::create(array_merge($ownerColumn, [
+            'label'             => $request->label,
+            'description'       => trim((string) $request->description) ?: null,
+            'url'               => $storageKey ? null : (trim((string) $request->url) ?: null),
+            'storage_key'       => $storageKey,
+            'original_filename' => $originalFilename,
+            'sort_order'        => $owner->materials()->count(),
+        ]));
+
+        return redirect()->back()->with('success', 'Resource added.');
     }
 
     /** The signed-URL middleware is still the base access control (this
@@ -45,19 +99,21 @@ class ProgramClassMaterialController extends Controller
             abort(403, "Your role doesn't have download access to this file. Ask your administrator.");
         }
 
-        $row = ProgramClassMaterial::with('programClass.program.teachers')->find($material);
+        $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
         if (!$row) {
             abort(404);
         }
 
         $isAdmin = (int) ($user->role_id ?? 0) === 1;
         $staffId = $user->staff->id ?? null;
-        // Whoever actually manages this lesson (admin, or its assigned
-        // teacher, from Units & Modules) can always download it to edit and
-        // re-upload it - visibility/allow_download are controls for
-        // everyone ELSE (students, and staff only viewing read-only Course
-        // Details), not for the person maintaining the content.
-        $isManager = $isAdmin || ($staffId && $row->programClass && $row->programClass->program->teachers->contains('id', $staffId));
+        // Whoever actually manages this (admin, or the assigned teacher of
+        // whichever program it ultimately belongs to, from Units &
+        // Modules) can always download it to edit and re-upload it -
+        // visibility/allow_download are controls for everyone ELSE
+        // (students, and staff only viewing read-only Course Details), not
+        // for the person maintaining the content.
+        $resolvedProgram = $row->resolveProgram();
+        $isManager = $isAdmin || ($staffId && $resolvedProgram && $resolvedProgram->teachers->contains('id', $staffId));
 
         // This route is shared by both the admin/teacher Course Details page
         // and the student portal's own (see ProgramClassMaterial::
@@ -134,39 +190,35 @@ class ProgramClassMaterialController extends Controller
         }
         $this->authorizeLesson($class);
 
-        $request->validate([
-            'label'       => 'required|string|max:150',
-            'url'         => 'nullable|string|max:500',
-            'description' => 'nullable|string|max:2000',
-            'file'        => 'nullable|file|max:51200',
-        ]);
+        return $this->storeQuickAdd($request, $storage, ['program_class_id' => $class->id], $class);
+    }
 
-        if (!$request->hasFile('file') && trim((string) $request->url) === '' && trim((string) $request->description) === '') {
-            return redirect()->back()->with('danger', 'Add a file, a link, or some instructions for that resource.');
+    /** Same as quickAdd(), but the Resource belongs to this whole Module
+     *  (e.g. "Module 1.4 test") rather than to one of its Lessons - see
+     *  ProgramClassMaterial::resolveProgram(). */
+    public function quickAddToModule(Request $request, $module, B2Storage $storage)
+    {
+        $module = ProgramModule::with('unit.program.teachers')->find($module);
+        if (!$module) {
+            return redirect()->back()->with('danger', 'Module not found.');
         }
+        $this->authorizeProgramAccess($module->unit->program);
 
-        $storageKey = null;
-        $originalFilename = null;
-        if ($request->hasFile('file')) {
-            $uploaded = $storage->upload($request->file('file'), 'program-class-materials');
-            if (!$uploaded['ok']) {
-                return redirect()->back()->with('danger', $uploaded['message']);
-            }
-            $storageKey = $uploaded['storage_key'];
-            $originalFilename = $uploaded['original_filename'];
+        return $this->storeQuickAdd($request, $storage, ['program_module_id' => $module->id], $module);
+    }
+
+    /** Same as quickAdd(), but the Resource belongs to this whole Unit
+     *  (e.g. "Unit 1 test", "Final assessment") rather than to one of its
+     *  Lessons or Modules - see ProgramClassMaterial::resolveProgram(). */
+    public function quickAddToUnit(Request $request, $unit, B2Storage $storage)
+    {
+        $unit = ProgramUnit::with('program.teachers')->find($unit);
+        if (!$unit) {
+            return redirect()->back()->with('danger', 'Unit not found.');
         }
+        $this->authorizeProgramAccess($unit->program);
 
-        ProgramClassMaterial::create([
-            'program_class_id'  => $class->id,
-            'label'             => $request->label,
-            'description'       => trim((string) $request->description) ?: null,
-            'url'               => $storageKey ? null : (trim((string) $request->url) ?: null),
-            'storage_key'       => $storageKey,
-            'original_filename' => $originalFilename,
-            'sort_order'        => $class->materials()->count(),
-        ]);
-
-        return redirect()->back()->with('success', 'Resource added.');
+        return $this->storeQuickAdd($request, $storage, ['program_unit_id' => $unit->id], $unit);
     }
 
     /** Lets whoever can manage this lesson remove one Resource - from
@@ -176,11 +228,11 @@ class ProgramClassMaterialController extends Controller
      *  its own, same as every other delete in this app). */
     public function destroy($material)
     {
-        $row = ProgramClassMaterial::with('programClass.program.teachers')->find($material);
+        $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
         if (!$row) {
             return redirect()->back()->with('danger', 'That resource was already removed.');
         }
-        $this->authorizeLesson($row->programClass);
+        $this->authorizeMaterial($row);
 
         $row->delete();
 
@@ -205,11 +257,11 @@ class ProgramClassMaterialController extends Controller
      *  instantly without a full page reload. */
     public function toggleVisibility(Request $request, $material)
     {
-        $row = ProgramClassMaterial::with('programClass.program.teachers')->find($material);
+        $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
         if (!$row) {
             return response()->json(['message' => 'Not found.'], 404);
         }
-        $this->authorizeLesson($row->programClass);
+        $this->authorizeMaterial($row);
 
         $column = $this->visibilityColumn($request->input('field'));
         $row->$column = !$row->$column;
@@ -264,11 +316,11 @@ class ProgramClassMaterialController extends Controller
      *  Called via fetch() from the number field next to it. */
     public function updateOrder(Request $request, $material)
     {
-        $row = ProgramClassMaterial::with('programClass.program.teachers')->find($material);
+        $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
         if (!$row) {
             return response()->json(['message' => 'Not found.'], 404);
         }
-        $this->authorizeLesson($row->programClass);
+        $this->authorizeMaterial($row);
 
         $request->validate(['sort_order' => 'required|integer|min:0']);
         $row->sort_order = (int) $request->sort_order;

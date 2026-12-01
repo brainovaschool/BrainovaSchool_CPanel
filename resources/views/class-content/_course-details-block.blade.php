@@ -361,7 +361,7 @@
 
                             @foreach ($cd_unit->modules as $cd_module)
                                 @php $cd_module_lessons = $cd_program_classes->where('program_module_id', $cd_module->id)->values(); @endphp
-                                @if ($cd_module_lessons->isNotEmpty())
+                                @if ($cd_module_lessons->isNotEmpty() || $cd_module->materials->isNotEmpty())
                                     <details class="cc-cd-module" open>
                                         <summary class="cc-cd-module-summary">
                                             <span class="cc-cd-module-title">{{ $cd_module->title }}</span>
@@ -372,10 +372,17 @@
                                                 @php $cd_num++; @endphp
                                                 @include('class-content._program-class-lesson')
                                             @endforeach
+                                            {{-- This Module's own resources (e.g. "Module 1.4 test") -
+                                                 separate from any of its lessons' own. --}}
+                                            @include('class-content._owner-resources-block', ['materials' => $cd_module->materials])
                                         </div>
                                     </details>
                                 @endif
                             @endforeach
+
+                            {{-- This Unit's own resources (e.g. "Unit 1 test", "Final
+                                 assessment") - separate from any of its modules'/lessons' own. --}}
+                            @include('class-content._owner-resources-block', ['materials' => $cd_unit->materials])
 
                             @if ($cd_unit->hasEndOfUnitProject())
                                 <div class="cc-cd-unit-project">

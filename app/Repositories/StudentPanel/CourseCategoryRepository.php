@@ -110,8 +110,12 @@ class CourseCategoryRepository
                 // Same Unit -> Module grouping the admin/teacher Course
                 // Details page shows - a lesson with no program_module_id
                 // still falls back to a flat list below them (see the
-                // blade), same as there.
+                // blade), same as there. units.materials/units.modules.
+                // materials are a Module's/Unit's OWN resources (e.g.
+                // "Unit 1 test"), separate from any lesson's.
                 'units.modules',
+                'units.materials' => fn ($mq) => $mq->visible()->orderBy('sort_order'),
+                'units.modules.materials' => fn ($mq) => $mq->visible()->orderBy('sort_order'),
                 'programClasses' => fn ($q) => $q->approved()
                     ->with([
                         // A resource a teacher has toggled off stays
@@ -145,12 +149,24 @@ class CourseCategoryRepository
      *  id either. */
     public function materialPreviewData(Student $student, int $materialId): array
     {
-        $row = ProgramClassMaterial::with('programClass.program')->find($materialId);
-        if (!$row || !$row->is_visible || !$row->programClass || !$row->programClass->isApproved()) {
+        $row = ProgramClassMaterial::with(['programClass.program', 'module.unit.program', 'unit.program'])->find($materialId);
+        if (!$row || !$row->is_visible) {
+            return ['type' => 'none'];
+        }
+        // Only a Lesson-owned resource needs its lesson to be Approved - a
+        // Module/Unit has no review workflow of its own (see ProgramUnit's
+        // own doc comment, "an organisational label"), so this check only
+        // applies when program_class_id is actually set.
+        if ($row->program_class_id && (!$row->programClass || !$row->programClass->isApproved())) {
             return ['type' => 'none'];
         }
 
-        $enrolled = $student->programs()->active()->where('programs.id', $row->programClass->program_id)->exists();
+        $program = $row->resolveProgram();
+        if (!$program) {
+            return ['type' => 'none'];
+        }
+
+        $enrolled = $student->programs()->active()->where('programs.id', $program->id)->exists();
         if (!$enrolled) {
             return ['type' => 'denied'];
         }

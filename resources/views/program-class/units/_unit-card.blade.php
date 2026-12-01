@@ -32,6 +32,10 @@
                 </form>
 
                 <hr>
+                <p class="fw-bold mb-2" style="font-size: 14px;">This unit's own resources (e.g. "Unit 1 test", "Final assessment")</p>
+                @include('program-class.units._owner-resources', ['owner' => $unit, 'addRoute' => 'program-unit-material.quick-add'])
+
+                <hr>
                 <p class="fw-bold mb-2" style="font-size: 14px;">Modules in this unit</p>
 
                 @forelse ($unit->modules as $module)
@@ -55,6 +59,10 @@
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger">Delete Module</button>
                             </form>
+
+                            <hr>
+                            <p class="fw-bold mb-2" style="font-size: 13px;">This module's own resources (e.g. "Module 1.4 test")</p>
+                            @include('program-class.units._owner-resources', ['owner' => $module, 'addRoute' => 'program-module-material.quick-add'])
 
                             <hr>
                             <p class="fw-bold mb-2" style="font-size: 13px;">Lessons in this module ({{ $module->lessons->count() }})</p>

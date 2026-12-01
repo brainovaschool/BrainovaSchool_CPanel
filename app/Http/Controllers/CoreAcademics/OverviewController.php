@@ -134,7 +134,7 @@ class OverviewController extends Controller
         $selectedOption = $data['courseOptions']->firstWhere('id', $selectedId) ?? $data['courseOptions']->first();
 
         $data['selectedProgram'] = $selectedOption
-            ? Program::with(['teachers', 'students', 'programClasses.materials', 'programClasses.activities', 'programClasses.outcomes', 'programClasses.marks', 'units.modules'])->find($selectedOption->id)
+            ? Program::with(['teachers', 'students', 'programClasses.materials', 'programClasses.activities', 'programClasses.outcomes', 'programClasses.marks', 'units.modules', 'units.materials', 'units.modules.materials'])->find($selectedOption->id)
             : null;
 
         $data['contentModules'] = $data['selectedProgram'] ? $data['selectedProgram']->contentModules() : collect();

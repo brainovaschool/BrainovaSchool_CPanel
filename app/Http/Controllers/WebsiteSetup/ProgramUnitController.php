@@ -35,7 +35,11 @@ class ProgramUnitController extends Controller
     public function index($programId)
     {
         $program = Program::with([
+            'units.materials',
+            'units.modules.materials',
             'units.modules.lessons.materials',
+            'terms.units.materials',
+            'terms.units.modules.materials',
             'terms.units.modules.lessons.materials',
             'programClasses.materials',
         ])->find($programId);
@@ -55,7 +59,7 @@ class ProgramUnitController extends Controller
                     $program->terms()->create(['title' => 'Term ' . $n, 'term_number' => $n, 'sort_order' => $n]);
                 }
             }
-            $program->load('terms.units.modules.lessons.materials');
+            $program->load('terms.units.materials', 'terms.units.modules.materials', 'terms.units.modules.lessons.materials');
         }
 
         $data['program'] = $program;
@@ -249,12 +253,18 @@ class ProgramUnitController extends Controller
      *  course-level bulk import (ProgramClassRepository::bulkStore()):
      *  a curriculum.csv (same columns as above) at the zip's top level or
      *  one folder deep, plus an optional materials.csv (columns: lesson,
-     *  label, file, type - "file" is either a filename found under files/,
-     *  or a plain http(s) link; "type" is normally left blank for an
-     *  ordinary Resource, or set to "quiz" to attach that row's file as the
-     *  lesson's real quiz instead - see importZip()) and a files/ folder
-     *  holding the actual documents. Materials are matched to a lesson by
-     *  its exact title, same as the lesson row itself. */
+     *  module, unit, label, file, type) and a files/ folder holding the
+     *  actual documents. A row's owner is whichever of lesson/module/unit
+     *  is filled in (fill in only one; module also needs unit filled in
+     *  too, since a module title alone isn't unique across different
+     *  units) - lets a Resource belong to a whole Module (e.g. "Module 1.4
+     *  test") or a whole Unit (e.g. "Unit 1 test"/"Final assessment")
+     *  instead of always being dumped onto one specific lesson. "file" is
+     *  either a filename found under files/, or a plain http(s) link;
+     *  "type" is normally left blank for an ordinary Resource, or set to
+     *  "quiz" to attach that row's file as the LESSON's real quiz instead
+     *  (lesson rows only - see importZip()). Matched by exact title,
+     *  same as the lesson/module/unit rows in curriculum.csv itself. */
     public function importCsv(Request $request, $programId, B2Storage $storage, \App\Services\Quiz\QuizEngineService $quizEngine)
     {
         $program = Program::find($programId);
@@ -418,7 +428,16 @@ class ProgramUnitController extends Controller
             $lessons[$lessonTitle] = $lesson;
         }
 
-        return ['units' => count($units), 'modules' => count($modules), 'lessons' => $lessons];
+        return [
+            'units' => count($units), 'modules' => count($modules), 'lessons' => $lessons,
+            // The actual rows (not just counts) - importZip()'s materials.csv
+            // loop matches a module/unit-level Resource row against these by
+            // title, the same way it already matches a lesson-level one
+            // against $lessons. $modulesByTitle is keyed "<unit title>|
+            // <module title>" since a module's title alone isn't unique
+            // across different units (see $moduleKey above).
+            'unitsByTitle' => $units, 'modulesByTitle' => $modules,
+        ];
     }
 
     private function importMessage(array $result, int $materialsImported = 0): string
@@ -495,55 +514,84 @@ class ProgramUnitController extends Controller
 
                     while (($mRow = fgetcsv($mHandle)) !== false) {
                         $lessonTitle = isset($mColIndex['lesson'], $mRow[$mColIndex['lesson']]) ? trim((string) $mRow[$mColIndex['lesson']]) : '';
+                        $moduleTitle = isset($mColIndex['module'], $mRow[$mColIndex['module']]) ? trim((string) $mRow[$mColIndex['module']]) : '';
+                        $unitTitle   = isset($mColIndex['unit'], $mRow[$mColIndex['unit']]) ? trim((string) $mRow[$mColIndex['unit']]) : '';
                         $label       = isset($mColIndex['label'], $mRow[$mColIndex['label']]) ? trim((string) $mRow[$mColIndex['label']]) : '';
                         $fileRef     = isset($mColIndex['file'], $mRow[$mColIndex['file']]) ? trim((string) $mRow[$mColIndex['file']]) : '';
                         $rowType     = isset($mColIndex['type'], $mRow[$mColIndex['type']]) ? strtolower(trim((string) $mRow[$mColIndex['type']])) : '';
 
-                        $lesson = $result['lessons'][$lessonTitle] ?? null;
-                        if (!$lesson || $fileRef === '') {
+                        // A row's owner is whichever of lesson/module/unit
+                        // is filled in - a Resource for the whole Module
+                        // (e.g. "Module 1.4 test") or the whole Unit (e.g.
+                        // "Unit 1 test"/"Final assessment") no longer has to
+                        // be dumped onto one of its lessons just because
+                        // that's the only place a file could go before.
+                        $owner = null;
+                        $ownerColumn = [];
+                        $ownerLabel = '';
+                        if ($lessonTitle !== '') {
+                            $owner = $result['lessons'][$lessonTitle] ?? null;
+                            $ownerColumn = ['program_class_id' => $owner?->id];
+                            $ownerLabel = "Lesson \"{$lessonTitle}\"";
+                        } elseif ($moduleTitle !== '' && $unitTitle !== '') {
+                            $owner = $result['modulesByTitle'][$unitTitle . '|' . $moduleTitle] ?? null;
+                            $ownerColumn = ['program_module_id' => $owner?->id];
+                            $ownerLabel = "Module \"{$moduleTitle}\"";
+                        } elseif ($unitTitle !== '') {
+                            $owner = $result['unitsByTitle'][$unitTitle] ?? null;
+                            $ownerColumn = ['program_unit_id' => $owner?->id];
+                            $ownerLabel = "Unit \"{$unitTitle}\"";
+                        }
+
+                        if (!$owner || $fileRef === '') {
                             continue;
                         }
 
                         // type=quiz: this row's file is a quiz-questions
                         // CSV (same format the single-lesson Edit screen's
                         // own quiz uploader takes), not a plain Resource -
-                        // import it as the lesson's real, gradable quiz.
+                        // import it as the lesson's real, gradable quiz. A
+                        // Module/Unit has no quiz of its own - only a Lesson
+                        // ($ownerColumn has program_class_id) does.
                         if ($rowType === 'quiz' && $quizEngine) {
+                            if (!isset($ownerColumn['program_class_id'])) {
+                                $quizWarnings[] = "{$ownerLabel}: a quiz row only makes sense on a lesson, not a module or unit - skipped.";
+                                continue;
+                            }
                             if (preg_match('#^https?://#i', $fileRef)) {
-                                $quizWarnings[] = "Lesson \"{$lessonTitle}\": a quiz row needs a CSV file in the zip, not a link - skipped.";
+                                $quizWarnings[] = "{$ownerLabel}: a quiz row needs a CSV file in the zip, not a link - skipped.";
                                 continue;
                             }
                             $realPath = $filesDir ? $this->findEntry($filesDir, $fileRef, false) : null;
                             if (!$realPath) {
-                                $quizWarnings[] = "Lesson \"{$lessonTitle}\": quiz file \"{$fileRef}\" was not found in the zip's files folder - skipped.";
+                                $quizWarnings[] = "{$ownerLabel}: quiz file \"{$fileRef}\" was not found in the zip's files folder - skipped.";
                                 continue;
                             }
 
-                            $lesson->quiz_title = $label ?: ($lesson->title . ' Quiz');
+                            $owner->quiz_title = $label ?: ($owner->title . ' Quiz');
                             $quizFile = new \Illuminate\Http\UploadedFile($realPath, basename($fileRef), null, null, true);
-                            $quizResult = $quizEngine->replaceQuestions($quizFile, \App\Services\Quiz\QuizEngineService::OWNER_PROGRAM_CLASS, $lesson->id);
+                            $quizResult = $quizEngine->replaceQuestions($quizFile, \App\Services\Quiz\QuizEngineService::OWNER_PROGRAM_CLASS, $owner->id);
 
                             if ($quizResult['status'] === 'blocked') {
-                                $quizWarnings[] = "Lesson \"{$lessonTitle}\": " . $quizResult['message'];
+                                $quizWarnings[] = "{$ownerLabel}: " . $quizResult['message'];
                                 continue;
                             }
 
-                            $lesson->quiz_link_url = route('student-panel-program-class-quiz.take-quiz', $lesson->id);
+                            $owner->quiz_link_url = route('student-panel-program-class-quiz.take-quiz', $owner->id);
                             if (isset($quizResult['marks_total'])) {
-                                $lesson->quiz_max_marks = (int) round($quizResult['marks_total']);
+                                $owner->quiz_max_marks = (int) round($quizResult['marks_total']);
                             }
-                            $lesson->save();
+                            $owner->save();
                             $quizzesImported++;
                             continue;
                         }
 
-                        // Same title + label already attached to this
-                        // lesson from an earlier run of this same zip -
-                        // don't attach a second copy of it, so re-uploading
-                        // just to add/fix a couple of rows (without
-                        // re-listing every material that's already there)
-                        // is safe.
-                        if ($lesson->materials()->where('label', $label ?: 'Material')->exists()) {
+                        // Same title + label already attached to this same
+                        // owner from an earlier run of this same zip - don't
+                        // attach a second copy of it, so re-uploading just to
+                        // add/fix a couple of rows (without re-listing
+                        // everything already there) is safe.
+                        if ($owner->materials()->where('label', $label ?: 'Material')->exists()) {
                             continue;
                         }
 
@@ -567,14 +615,13 @@ class ProgramUnitController extends Controller
                             $originalFilename = $uploaded['original_filename'];
                         }
 
-                        \App\Models\WebsiteSetup\ProgramClassMaterial::create([
-                            'program_class_id'  => $lesson->id,
+                        \App\Models\WebsiteSetup\ProgramClassMaterial::create(array_merge($ownerColumn, [
                             'label'             => $label ?: 'Material',
                             'url'               => $storageKey ? null : $url,
                             'storage_key'       => $storageKey,
                             'original_filename' => $originalFilename,
-                            'sort_order'        => $lesson->materials()->count(),
-                        ]);
+                            'sort_order'        => $owner->materials()->count(),
+                        ]));
                         $materialsImported++;
                     }
                 }

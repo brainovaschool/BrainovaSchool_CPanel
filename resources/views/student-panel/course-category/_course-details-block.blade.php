@@ -119,7 +119,7 @@
 
                             @foreach ($sp_unit->modules as $sp_module)
                                 @php $sp_module_lessons = $sp_classes->where('program_module_id', $sp_module->id)->values(); @endphp
-                                @if ($sp_module_lessons->isNotEmpty())
+                                @if ($sp_module_lessons->isNotEmpty() || $sp_module->materials->isNotEmpty())
                                     <details class="cc-cd-module" open>
                                         <summary class="cc-cd-module-summary">
                                             <span class="cc-cd-module-title">{{ $sp_module->title }}</span>
@@ -130,10 +130,17 @@
                                                 @php $sp_num++; @endphp
                                                 @include('student-panel.course-category._lesson')
                                             @endforeach
+                                            {{-- This Module's own resources (e.g. "Module 1.4 test") -
+                                                 separate from any of its lessons' own. --}}
+                                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_module->materials])
                                         </div>
                                     </details>
                                 @endif
                             @endforeach
+
+                            {{-- This Unit's own resources (e.g. "Unit 1 test", "Final
+                                 assessment") - separate from any of its modules'/lessons' own. --}}
+                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_unit->materials])
 
                             @if ($sp_unit->hasEndOfUnitProject())
                                 <div class="cc-cd-unit-project">
