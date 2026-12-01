@@ -173,6 +173,9 @@ class LiveChatController extends Controller
     {
         try {
             $data = $this->live_chat->studentChatList($request);
+            if (!is_array($data)) {
+                $data = [];
+            }
             $users = [];
             $userId = null;
             $user = null;
@@ -220,8 +223,7 @@ class LiveChatController extends Controller
                 'result' => true,
                 'data' => $content
             ]);
-        } catch (\Exception $e) {
-            dd($e);
+        } catch (\Throwable $e) {
             return $this->responseWithError(___('alert.something_went_wrong_please_try_again'));
         }
     }
@@ -243,6 +245,9 @@ class LiveChatController extends Controller
     {
         try {
             $data = $this->live_chat->instructorChatList($request);
+            if (!is_array($data)) {
+                $data = [];
+            }
             $users = [];
             $userId = null;
             $user = null;
@@ -283,7 +288,6 @@ class LiveChatController extends Controller
                 'data' => $content
             ]);
         } catch (\Throwable $th) {
-            dd($th);
             return $this->responseWithError(___('alert.something_went_wrong_please_try_again'), [], 400); // return error response
         }
     }
@@ -304,6 +308,9 @@ class LiveChatController extends Controller
     {
         try {
             $data = $this->live_chat->guardianChatList($request);
+            if (!is_array($data)) {
+                $data = [];
+            }
             $users = [];
             $userId = null;
             $user = null;
@@ -353,7 +360,6 @@ class LiveChatController extends Controller
                 'data' => $content
             ]);
         } catch (\Throwable $th) {
-            dd($th);
             return $this->responseWithError(___('alert.something_went_wrong_please_try_again'), [], 400); // return error response
         }
     }
