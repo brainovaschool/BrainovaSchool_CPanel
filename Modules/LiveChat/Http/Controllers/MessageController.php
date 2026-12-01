@@ -102,7 +102,22 @@ class MessageController extends Controller
             $parentUser->user_id = $parentUser->id;
             $user = $parentUser;
         } else {
-            abort(404, 'User not found.');
+            $adminUser = User::query()
+                ->whereIn('role_id', [RoleEnum::SUPERADMIN, RoleEnum::ADMIN])
+                ->with('upload')
+                ->where('id', $decryptedId)
+                ->first();
+
+            if (! $adminUser) {
+                abort(404, 'User not found.');
+            }
+
+            $name = trim((string) ($adminUser->name ?? ''));
+            $parts = preg_split('/\s+/', $name, 2, PREG_SPLIT_NO_EMPTY);
+            $adminUser->first_name = $parts[0] ?? $name;
+            $adminUser->last_name = $parts[1] ?? '';
+            $adminUser->user_id = $adminUser->id;
+            $user = $adminUser;
         }
 
         // Mark messages as read

@@ -205,53 +205,47 @@ class LiveChatRepository implements LiveChatInterface
     {
         $authStudent = auth()->user();
         $user = null;
-        $users = [];
+        $users = collect();
         $userId = $request->input('user_id');
 
+        /** Teachers assigned to the student’s class (subject staff) — only
+         *  when the student actually has a class + subject-teacher setup.
+         *  A student with no academic class (e.g. Beyond Academics only)
+         *  simply gets no teacher rows here; they still get admins below. */
         $studentClass = SessionClassStudent::where('student_id', $authStudent->student->id)
             ->primary()
             ->latest('id')
             ->first();
 
-        if (!$studentClass) {
-            return $this->responseWithError('Student class not found');
+        if ($studentClass) {
+            $subjectAssign = SubjectAssign::where('classes_id', $studentClass->classes_id)
+                ->where('section_id', $studentClass->section_id)->get();
+
+            if ($subjectAssign->isNotEmpty()) {
+                $subjectAssignChildren = SubjectAssignChildren::whereIn('subject_assign_id', $subjectAssign->pluck('id'))->get();
+
+                if ($subjectAssignChildren->isNotEmpty()) {
+                    $staffIdsArray = $subjectAssignChildren->pluck('staff_id')->toArray();
+                    $uniqueStaffIds = array_unique($staffIdsArray);
+
+                    $users = Staff::query()
+                        ->with(['lastMessage' => function ($query) {
+                            $query->latest('created_at');
+                        }])
+                        ->whereIn('id', $uniqueStaffIds)
+                        ->when($request->filled('key'), function ($query) use ($request) {
+                            $query->where(function ($q) use ($request) {
+                                $q->where('first_name', 'like', '%' . $request->key . '%')
+                                    ->orWhere('last_name', 'like', '%' . $request->key . '%');
+                            });
+                        })
+                        ->select('staff.*')
+                        ->addSelect(DB::raw('(SELECT MAX(created_at) FROM messages WHERE receiver_id = staff.user_id) as last_message_time'))
+                        ->orderBy('last_message_time', 'desc')
+                        ->get();
+                }
+            }
         }
-
-        $subjectAssign = SubjectAssign::where('classes_id', $studentClass->classes_id)
-            ->where('section_id', $studentClass->section_id)->get();
-
-
-        if ($subjectAssign->isEmpty()) {
-            return $this->responseWithError('Subject not assigned');
-        }
-        // dd($subjectAssign->pluck('id'));
-        $subjectAssignChildren = SubjectAssignChildren::whereIn('subject_assign_id', $subjectAssign->pluck('id'))->get();
-
-
-        if ($subjectAssignChildren->isEmpty()) {
-            return $this->responseWithError('Subject not assigned');
-        }
-
-        $staffIdsArray = $subjectAssignChildren->pluck('staff_id')->toArray();
-
-        $uniqueStaffIds = array_unique($staffIdsArray);
-
-        /** Teachers assigned to the student’s class (subject staff). */
-        $users = Staff::query()
-            ->with(['lastMessage' => function ($query) {
-                $query->latest('created_at');
-            }])
-            ->whereIn('id', $uniqueStaffIds)
-            ->when($request->filled('key'), function ($query) use ($request) {
-                $query->where(function ($q) use ($request) {
-                    $q->where('first_name', 'like', '%' . $request->key . '%')
-                        ->orWhere('last_name', 'like', '%' . $request->key . '%');
-                });
-            })
-            ->select('staff.*')
-            ->addSelect(DB::raw('(SELECT MAX(created_at) FROM messages WHERE receiver_id = staff.user_id) as last_message_time'))
-            ->orderBy('last_message_time', 'desc')
-            ->get();
 
         /** Parent / guardian for this student (same thread model as teachers). */
         $student = $authStudent->student()->with('parent.user.upload')->first();
@@ -278,6 +272,26 @@ class LiveChatRepository implements LiveChatInterface
                 $users = $users->push($parent);
             }
         }
+
+        /** School admins — always reachable, independent of class/subject
+         *  setup (covers Beyond Academics enrollees with no formal
+         *  subject-teacher link, same as parents already get). */
+        $authUserId = (int) $authStudent->id;
+        $admins = User::query()
+            ->whereIn('role_id', [RoleEnum::SUPERADMIN, RoleEnum::ADMIN])
+            ->with('upload')
+            ->when($request->filled('key'), function ($query) use ($request) {
+                $query->where('name', 'like', '%' . $request->key . '%');
+            })
+            ->get();
+
+        foreach ($admins as $admin) {
+            $meta = $this->liveChatThreadMetaForUserPair($authUserId, (int) $admin->id);
+            $admin->setRelation('lastMessage', $meta['last']);
+            $admin->setAttribute('_unread_count', $meta['unread']);
+        }
+
+        $users = $users->merge($admins);
 
         $users = $users
             ->sortByDesc(function ($u) {
