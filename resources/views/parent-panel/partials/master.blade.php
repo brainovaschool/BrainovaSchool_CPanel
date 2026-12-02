@@ -35,6 +35,7 @@
     <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/style.css">
     <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/style2.css">
     <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/custom.css">
+    <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/theme-picker.css?v={{ @filemtime(public_path('backend/assets/css/theme-picker.css')) }}">
     @stack('css')
 </head>
 

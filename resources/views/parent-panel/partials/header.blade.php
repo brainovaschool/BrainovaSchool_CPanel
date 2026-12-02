@@ -108,6 +108,9 @@
 
             </div>
             <div class="header-control-item">
+                @include('backend.partials.header-theme-colors')
+            </div>
+            <div class="header-control-item">
                 <div class="dropdown theme_dropdown ">
                     <button id="button" class="btn "><i class="lar la-sun"></i></button>
                 </div>

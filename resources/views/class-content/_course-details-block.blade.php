@@ -305,7 +305,7 @@
 
         <div class="cc-cd-card">
             <div class="cc-cd-head-row">
-                <p class="cc-cd-label mb-0">Lessons in this course</p>
+                <p class="cc-cd-label mb-0">Course Overview</p>
                 <div class="d-flex align-items-center gap-3">
                     @if ($cd_can_manage)
                         <a class="cc-cd-manage-link" href="{{ route('program-unit.index', $cd_selected->id) }}"><i class="fa-solid fa-layer-group"></i> Manage lessons (Units &amp; Modules)</a>

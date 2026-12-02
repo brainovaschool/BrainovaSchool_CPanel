@@ -78,8 +78,15 @@
 
         <div class="cc-cd-card">
             <div class="cc-cd-head-row">
-                <p class="cc-cd-label mb-0">Lessons in this course</p>
+                <p class="cc-cd-label mb-0">Course Overview</p>
             </div>
+
+            @include('class-content._unit-info-block', [
+                'info_description' => null,
+                'info_objectives'  => $sp_selected->course_objectives ?? null,
+                'info_outcomes'    => $sp_selected->course_learning_outcomes ?? null,
+                'info_keywords'    => null,
+            ])
 
             @php
                 $sp_classes = $sp_selected->programClasses;

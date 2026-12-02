@@ -44,6 +44,7 @@
          loaded it, which is why the student panel looked like a plain,
          unthemed version of the same pages. --}}
     <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/aurora-glass.css?v={{ @filemtime(public_path('backend/assets/css/aurora-glass.css')) }}">
+    <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/theme-picker.css?v={{ @filemtime(public_path('backend/assets/css/theme-picker.css')) }}">
     @stack('css')
 </head>
 
@@ -87,6 +88,7 @@
 
     {{-- theme mode switch --}}
     <script src="{{ global_asset('backend') }}/assets/js/theme.js"></script>
+    <script src="{{ global_asset('backend') }}/assets/js/theme-colors.js?v={{ @filemtime(public_path('backend/assets/js/theme-colors.js')) }}"></script>
     <script src="{{ global_asset('backend') }}/assets/js/popper.min.js"></script>
     <script src="{{ global_asset('backend') }}/assets/js/bootstrap.min.js"></script>
     <script src="{{ global_asset('backend') }}/assets/js/jquery-3.6.0.min.js"></script>
