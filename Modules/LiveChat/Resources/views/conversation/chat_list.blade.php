@@ -6,7 +6,7 @@
         $user2 = App\Models\User::find($participantIds[1]);
         $conversationTitle = $user1->name . ' - ' . $user2->name;
     @endphp
-    <a href="{{ route('admin.livechat.conversation', ['conversation_id' => $groupKey]) }}" class="single-chat">
+    <a href="{{ route('admin.livechat.conversations', ['conversation_id' => $groupKey]) }}" class="single-chat">
         <div class="chat-cap d-flex gap-3 mb-3">
             <div class="users position-relative me-3">
                 <div class="user-img position-absolute border border-secondary" aria-hidden="true"></div>

@@ -52,9 +52,6 @@ Route::middleware(saasMiddleware())->group(function () {
         Route::controller(LiveChatController::class)->group(function () {
             Route::get('/live-chat', 'adminLiveChat')->name('admin.live_chat');
             Route::get('/chat-list', 'adminChatList')->name('livechat.admin_chat_list');
-
-            Route::get('/conversation-list', 'conversationList')->name('admin.livechat.conversation_list');
-            Route::get('/conversation/{id}', 'conversation')->name('admin.livechat.conversation');
         });
 
         Route::controller(MessageController::class)->group(function () {
