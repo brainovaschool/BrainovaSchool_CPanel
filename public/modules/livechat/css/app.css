@@ -1,3 +1,20 @@
+/* .chatSend-wrapper below is position:absolute, bottom:15px against the
+   nearest positioned ancestor (.chat-body). None of these pages give
+   .chat-box-area an explicit height, so height:100% on .chat-body/.row
+   resolves to auto against an unbounded ancestor, letting .chatBox-message
+   (height:calc(100vh)) stretch .chat-body to a full viewport height and
+   push the message box ~1 screen down. Bounding .chat-box-area itself
+   fixes the whole chain. */
+.chat-box-area.card {
+    height: 80vh;
+}
+.chat-box-area .row {
+    height: 100%;
+}
+.chat-box-area .row > [class*="col-"] {
+    height: 100%;
+}
+
 .chat-box-area .chat-body {
     height: 100% !important;
 }
