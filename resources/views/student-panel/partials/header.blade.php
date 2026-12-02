@@ -1,3 +1,114 @@
+<style>
+    /* Notification bell — same markup/behaviour as backend.partials.header,
+       duplicated here because student-panel has its own header partial and
+       this stylesheet isn't shared between them. */
+    .notification_wrapper .notification_items {
+        -webkit-transition: 0.3s;
+        transition: 0.3s;
+        position: absolute;
+        top: 50px;
+        right: 0;
+        width: 300px;
+        border-radius: 10px;
+        z-index: 121;
+        background: #f6f8ff;
+        -webkit-box-shadow: 0 0 10px 3px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 0 10px 3px rgba(0, 0, 0, 0.05);
+        -webkit-transform: translateY(10px) translateX(50%);
+        transform: translateY(10px) translateX(50%);
+        opacity: 0;
+        visibility: hidden;
+    }
+    .notification_wrapper .notification_items .notification_header {
+        padding: 20px;
+        background-color: #2B2D35;
+        border-radius: 10px 10px 0 0;
+    }
+    .notification_wrapper .notification_items .notification_header h3 {
+        font-size: 18px;
+        font-weight: 700;
+        color: #fff;
+    }
+    .notification_wrapper .notification_items .notification_body {
+        padding: 20px;
+        overflow: auto;
+        max-height: 350px;
+        border-radius: 0 0 10px 10px;
+    }
+    .notification_wrapper .notification_items .notification_body .notification_item {
+        grid-gap: 10px;
+        padding: 8px;
+        border-radius: 8px;
+        transition: background-color .2s;
+    }
+    .notification_wrapper .notification_items .notification_body .notification_item.is-unread {
+        background-color: #eef1ff;
+    }
+    .notification_wrapper .notification_items .notification_body .notification_item.is-unread .notification_item_content h6 {
+        font-weight: 700;
+    }
+    .notification_wrapper .notification_items .notification_body .notification_item.is-unread::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #7367f0;
+        flex-shrink: 0;
+        margin-right: 2px;
+    }
+    .notification_wrapper .notification_items .notification_body .notification_item.is-read {
+        opacity: .55;
+    }
+    .notification_wrapper .notification_items .notification_body .notification_item .icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 500;
+        color: #fff;
+        background-color: #7367f0;
+        border-radius: 0.475rem;
+        flex-shrink: 0;
+        width: 35px;
+        height: 35px;
+    }
+    .notification_wrapper .notification_items .notification_body .notification_item .notification_item_content h6 {
+        font-size: 14px;
+        color: #000;
+        margin-bottom: 2px;
+    }
+    .notification_wrapper .notification_items .notification_body .notification_item .notification_item_content p {
+        font-size: 12px;
+        color: #555;
+        margin-bottom: 0;
+    }
+    .notification_wrapper .notification_items .notification_body .notification_item .notification_item_content .notification_time {
+        background-color: #f9f9f9;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 4px;
+        white-space: nowrap;
+    }
+    .notification_wrapper:hover .notification_items {
+        opacity: 1;
+        visibility: visible;
+        -webkit-transform: translateY(0px) translateX(50%);
+        transform: translateY(0px) translateX(50%);
+    }
+    .notification_counter {
+        position: absolute;
+        top: -8px;
+        right: -4px;
+        color: #fff;
+        background: red;
+        border-radius: 50%;
+        width: 16px;
+        height: 16px;
+        font-size: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
 <header class="header">
     <button class="close-toggle sidebar-toggle p-0">
         <img src="{{ asset('backend') }}/assets/images/icons/hammenu-2.svg" alt="" />
@@ -94,6 +205,47 @@
                 </div>
             </div>
             {{-- End attendance --}}
+
+            <div class="header-control-item">
+                <div class="notification_wrapper position-relative d-none d-xl-flex">
+                    <a href="#" class="search-home">
+                        <i class="las la-bell fs_25"></i>
+                        @if(($unreadNotificationsCount ?? 0) > 0)
+                            <span class="notification_counter">{{ $unreadNotificationsCount }}</span>
+                        @endif
+                    </a>
+                    <div class="notification_items">
+                        <div class="notification_header d-flex align-items-center justify-content-between">
+                            <h3 class="mb-0">{{ ___('common.Notifications') }}</h3>
+                            @if (collect($notifications ?? [])->contains('is_read', 1))
+                                <form action="{{ route('notifications.clear-read') }}" method="post" onsubmit="return confirm('Clear all read notifications?');">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm p-0" style="color:#c9cbe0; font-size:12px; text-decoration:underline; background:transparent; border:0;">Clear read</button>
+                                </form>
+                            @endif
+                        </div>
+                        <div class="notification_body d-flex flex-column gap-2">
+                            @forelse ($notifications ?? [] as $notification)
+                                <a href="{{ route('viewNotification', $notification->id) }}"
+                                   class="notification_item d-flex align-items-center {{ $notification->is_read ? 'is-read' : 'is-unread' }}">
+                                    <div class="icon">
+                                        <i class="fas fa-bell"></i>
+                                    </div>
+                                    <div class="notification_item_content flex-fill d-flex align-items-center">
+                                        <div class="notification_item_content_left flex-fill">
+                                            <h6>{{ $notification->title }}</h6>
+                                            <p>{{ $notification->message }}</p>
+                                        </div>
+                                        <span class="notification_time">{{ \Carbon\Carbon::parse($notification->created_at)->diffForHumans() }}</span>
+                                    </div>
+                                </a>
+                            @empty
+                                <p class="text-center mb-0" style="color:#999; font-size:13px;">No notifications yet</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <div class="header-control-item">
                 <div class="item-content">

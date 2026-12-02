@@ -18,6 +18,7 @@ use App\Traits\FileUploadTrait;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Services\Portal\PortalNotifier;
 use Modules\LiveChat\Entities\Message;
 use Modules\LiveChat\Entities\MessageUser;
 use Modules\LiveChat\Interfaces\LiveChatInterface;
@@ -67,6 +68,13 @@ class LiveChatRepository implements LiveChatInterface
                 'receiver_id' => decryptFunction($request->user_id),
             ]);
 
+            PortalNotifier::send(
+                $receiver->id,
+                'New message from ' . auth()->user()->name,
+                \Illuminate\Support\Str::limit($request->message, 80),
+                $this->chatNotificationUrl($receiver->role_id, auth()->user()->id)
+            );
+
             $result = $this->sendMessage($message);
 
             if (!$result['status']) {
@@ -86,6 +94,21 @@ class LiveChatRepository implements LiveChatInterface
             DB::rollBack(); // rollback database transaction
             return $this->responseWithError($th->getMessage(), [], 400);
         }
+    }
+
+    /** Which role-specific Live Chat page a notification should open to -
+     *  every role's chat route takes the SAME encrypted value (the other
+     *  party's users.id), only the route name differs. */
+    private function chatNotificationUrl(int $receiverRoleId, int $senderUserId): string
+    {
+        $routeName = match ($receiverRoleId) {
+            RoleEnum::SUPERADMIN, RoleEnum::ADMIN => 'admin_livechat.chat',
+            RoleEnum::STUDENT => 'student_livechat.chat',
+            RoleEnum::GUARDIAN => 'guardian_livechat.chat',
+            default => 'instructor_livechat.chat',
+        };
+
+        return route($routeName, encryptFunction($senderUserId));
     }
 
     public function update($request)
