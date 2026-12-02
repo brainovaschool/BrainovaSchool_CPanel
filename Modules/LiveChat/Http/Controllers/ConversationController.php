@@ -2,6 +2,7 @@
 
 namespace Modules\LiveChat\Http\Controllers;
 
+use App\Enums\RoleEnum;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -78,5 +79,37 @@ class ConversationController extends Controller
             ->get();
 
         return view('livechat::conversation.show')->with($data);
+    }
+
+    /** Wipes an entire conversation between two users - any two, not just
+     *  ones the acting admin is personally part of. Restricted to
+     *  Super Admin/Admin specifically (narrower than the 'admin'
+     *  middleware on this route group, which also lets plain Staff in). */
+    public function destroy(Request $request)
+    {
+        $roleId = (int) auth()->user()->role_id;
+        if (!in_array($roleId, [RoleEnum::SUPERADMIN, RoleEnum::ADMIN], true)) {
+            abort(403);
+        }
+
+        if (!$request->filled('conversation_id')) {
+            return redirect()->back()->with('danger', ___('livechat.Conversation not found'));
+        }
+
+        $participants = explode('-', $request->conversation_id);
+        $user1 = $participants[0] ?? null;
+        $user2 = $participants[1] ?? null;
+
+        if (!$user1 || !$user2) {
+            return redirect()->back()->with('danger', ___('livechat.Conversation not found'));
+        }
+
+        Message::where(function ($query) use ($user1, $user2) {
+            $query->where('sender_id', $user1)->where('receiver_id', $user2);
+        })->orWhere(function ($query) use ($user1, $user2) {
+            $query->where('sender_id', $user2)->where('receiver_id', $user1);
+        })->delete();
+
+        return redirect()->route('admin.livechat.conversation_list')->with('success', ___('alert.deleted_successfully'));
     }
 }

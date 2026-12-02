@@ -67,6 +67,7 @@ Route::middleware(saasMiddleware())->group(function () {
         Route::controller(ConversationController::class)->group(function () {
             Route::get('/conversation-list', 'conversationList')->name('admin.livechat.conversation_list');
             Route::get('/conversation', 'conversation')->name('admin.livechat.conversations');
+            Route::delete('/conversation', 'destroy')->name('admin.livechat.conversations.destroy');
         });
     });
 

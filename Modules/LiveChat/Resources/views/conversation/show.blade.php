@@ -49,14 +49,25 @@
             <div class="col-xxl-9 col-xl-8 col-lg-6 col-md-7 col-sm-7">
                 <!-- curren-chat-user -->
                 <div class="current-chat-user pb-2">
-                    <div class="chat-cap d-flex gap-3 mb-3 align-items-center">
-                        <div class="users position-relative me-3">
-                            <div class="user-img position-absolute border border-secondary" aria-hidden="true"></div>
-                            <div class="user-img position-absolute border border-secondary ms-3 mt-3 shadow-sm" aria-hidden="true"></div>
+                    <div class="chat-cap d-flex gap-3 mb-3 align-items-center justify-content-between w-100">
+                        <div class="d-flex gap-3 align-items-center">
+                            <div class="users position-relative me-3">
+                                <div class="user-img position-absolute border border-secondary" aria-hidden="true"></div>
+                                <div class="user-img position-absolute border border-secondary ms-3 mt-3 shadow-sm" aria-hidden="true"></div>
+                            </div>
+                            <div class="user-chat-caption ms-5">
+                                <h3 class="mb-0">{{ $user1->name . ' - ' . $user2->name }}</h3>
+                            </div>
                         </div>
-                        <div class="user-chat-caption ms-5">
-                            <h3 class="mb-0">{{ $user1->name . ' - ' . $user2->name }}</h3>
-                        </div>
+                        <form action="{{ route('admin.livechat.conversations.destroy') }}" method="post"
+                            onsubmit="return confirm('Permanently delete this entire conversation between {{ $user1->name }} and {{ $user2->name }}? This cannot be undone.');">
+                            @csrf
+                            @method('DELETE')
+                            <input type="hidden" name="conversation_id" value="{{ $user1->id }}-{{ $user2->id }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="las la-trash-alt"></i> Delete conversation
+                            </button>
+                        </form>
                     </div>
                 </div>
                 <!-- End-of Show product -->
