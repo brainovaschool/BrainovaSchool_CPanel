@@ -24,20 +24,35 @@
         }
         .cc-cd-info-objectives p { margin: 0; }
         .cc-cd-info-ico { font-size: 1.1rem; flex-shrink: 0; }
+        .cc-cd-info-heading {
+            font-size: 0.85rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+            color: #8b93a3; margin: 0 0 -0.35rem;
+        }
         .cc-cd-outcome-grid {
             display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.55rem;
         }
+        {{-- Tinted with Primary (the header "Theme colours" picker's --bn-turquoise-rgb)
+             instead of a flat white card, so this recolours along with the rest of the
+             gamified pages whenever the theme colour is changed. --}}
         .cc-cd-outcome-card {
-            display: flex; align-items: flex-start; gap: 0.5rem; background: #fff; border: 1px solid #e2e8f0;
+            display: flex; align-items: flex-start; gap: 0.5rem;
+            background: rgba(var(--bn-turquoise-rgb, 0, 151, 178), 0.08);
+            border: 1px solid rgba(var(--bn-turquoise-rgb, 0, 151, 178), 0.28);
             border-radius: 8px; padding: 0.55rem 0.7rem; font-size: 0.88rem; color: #1e293b;
         }
         .cc-cd-outcome-check {
-            flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; background: #dcfce7; color: #15803d;
+            flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%;
+            background: rgba(var(--bn-turquoise-rgb, 0, 151, 178), 0.2);
+            color: var(--bn-turquoise-text, #0f766e);
             font-size: 0.7rem; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px;
         }
         .cc-cd-keyword-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        {{-- Tinted with Secondary (--bn-purple-rgb) so keywords read as a distinct
+             group from the outcome cards above, both still following the theme picker. --}}
         .cc-cd-keyword-pill {
-            font-size: 0.78rem; font-weight: 700; color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0;
+            font-size: 0.78rem; font-weight: 700; color: var(--bn-purple, #6d28d9);
+            background: rgba(var(--bn-purple-rgb, 139, 123, 240), 0.12);
+            border: 1px solid rgba(var(--bn-purple-rgb, 139, 123, 240), 0.32);
             border-radius: 999px; padding: 0.2rem 0.65rem;
         }
     </style>
@@ -63,6 +78,7 @@
         @endif
 
         @if (!empty($info_outcomes))
+            <p class="cc-cd-info-heading">Learning Outcomes</p>
             <div class="cc-cd-outcome-grid">
                 @foreach ($info_outcomes as $outcome)
                     <div class="cc-cd-outcome-card">
@@ -74,6 +90,7 @@
         @endif
 
         @if (!empty($info_keywords))
+            <p class="cc-cd-info-heading">Keywords</p>
             <div class="cc-cd-keyword-row">
                 @foreach ($info_keywords as $keyword)
                     <span class="cc-cd-keyword-pill">{{ $keyword }}</span>
