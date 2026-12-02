@@ -524,6 +524,29 @@
             @endforelse
         </div>
 
+        <div class="bn-dv2-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="bn-dv2-card-label"><i class="fa-solid fa-bell"></i>{{ ___('common.Notifications') }}</div>
+                @if (collect($data['recentNotifications'] ?? [])->contains('is_read', 1))
+                    <form action="{{ route('notifications.clear-read') }}" method="post" onsubmit="return confirm('Clear all read notifications?');">
+                        @csrf
+                        <button type="submit" class="btn btn-sm p-0" style="color:#999; font-size:12px; text-decoration:underline; background:transparent; border:0;">Clear read</button>
+                    </form>
+                @endif
+            </div>
+            @forelse ($data['recentNotifications'] ?? [] as $notification)
+                <a href="{{ route('viewNotification', $notification->id) }}" class="bn-dv2-hw-row" style="padding-block:6px; {{ $notification->is_read ? 'opacity:.55;' : '' }}">
+                    <div class="icn"><i class="fa-solid fa-bell"></i></div>
+                    <div>
+                        <div class="t">{{ $notification->title }}</div>
+                        <div class="m">{{ $notification->message }} | {{ \Carbon\Carbon::parse($notification->created_at)->diffForHumans() }}</div>
+                    </div>
+                </a>
+            @empty
+                <p class="bn-empty-note">{{ ___('common.no_data_available') }}</p>
+            @endforelse
+        </div>
+
     </div>
 </div>
 

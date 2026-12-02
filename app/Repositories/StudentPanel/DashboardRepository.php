@@ -99,6 +99,14 @@ class DashboardRepository implements DashboardInterface
                 }
             }
 
+            $data['recentNotifications'] = \App\Models\SystemNotification::recentNotifications();
+            if (is_countable($data['recentNotifications'])) {
+                $data['recentNotifications'] = collect($data['recentNotifications'])->take(10);
+            } else {
+                $data['recentNotifications'] = collect();
+            }
+            $data['unreadNotificationsCount'] = Auth::check() ? (int) Auth::user()->unreadNotifications()->count() : 0;
+
             return $data;
         } catch (\Throwable $th) {
             return false;
