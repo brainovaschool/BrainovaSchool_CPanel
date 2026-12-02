@@ -3,7 +3,7 @@
     {{ @$data['title'] }}
 @endsection
 @push('css')
-    <link rel="stylesheet" href="{{ asset('modules/livechat/css/app.css') }}">
+    <link rel="stylesheet" href="{{ route('livechat.asset.css') }}">
 @endpush
 @section('content')
     <div class="page-content">
@@ -119,5 +119,5 @@
 @endsection
 @push('script')
     <script src="https://js.pusher.com/7.0/pusher.min.js"></script>
-    <script src="{{ asset('modules/livechat/js/app.js') }}"></script>
+    <script src="{{ route('livechat.asset.js') }}"></script>
 @endpush

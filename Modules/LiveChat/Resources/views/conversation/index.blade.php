@@ -1,7 +1,7 @@
 @extends('backend.master')
 @section('title', @$data['title'])
 @push('css')
-    <link rel="stylesheet" href="{{ asset('modules/livechat/css/app.css') }}">
+    <link rel="stylesheet" href="{{ route('livechat.asset.css') }}">
 @endpush
 @section('content')
 

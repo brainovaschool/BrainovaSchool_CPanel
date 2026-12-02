@@ -17,6 +17,23 @@ use Modules\LiveChat\Http\Controllers\ConversationController;
  */
 Route::middleware(saasMiddleware())->group(function () {
 
+    // Served directly from the app's own public/ folder, bypassing the
+    // tenant asset mirror (`/tenancy/assets/...`) that `asset()` resolves
+    // to here — that mirror doesn't have this module's files, so every
+    // Live Chat page's JS/CSS 404'd silently while the page around it
+    // rendered fine (confirmed live on brainovaschool.com 2026-12-02).
+    Route::get('/livechat-assets/app.js', function () {
+        return response()->file(public_path('modules/livechat/js/app.js'), [
+            'Content-Type' => 'application/javascript',
+        ]);
+    })->name('livechat.asset.js');
+
+    Route::get('/livechat-assets/app.css', function () {
+        return response()->file(public_path('modules/livechat/css/app.css'), [
+            'Content-Type' => 'text/css',
+        ]);
+    })->name('livechat.asset.css');
+
     Route::prefix('admin')->middleware(['auth.routes'],)->group(function () {
         Route::controller(LiveChatController::class)->group(function () {
             Route::get('/live-chat', 'index')->name('livechat.index')->middleware('PermissionCheck:livechat_read');

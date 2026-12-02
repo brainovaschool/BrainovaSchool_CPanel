@@ -1,7 +1,7 @@
 @extends('student-panel.partials.master')
 @section('title', @$data['title'])
 @push('css')
-    <link rel="stylesheet" href="{{ asset('modules/livechat/css/app.css') }}">
+    <link rel="stylesheet" href="{{ route('livechat.asset.css') }}">
     <style>
         /* Student live chat index — layout + empty state (replaces greetings artwork) */
         .lc-student-live .chat-box-area.card {
@@ -114,7 +114,7 @@
 
 @push('script')
     <script src="https://js.pusher.com/7.0/pusher.min.js"></script>
-    <script src="{{ asset('modules/livechat/js/app.js') }}"></script>
+    <script src="{{ route('livechat.asset.js') }}"></script>
     <script>
         (function () {
             var $name = $('#lc-empty-teacher-name');
