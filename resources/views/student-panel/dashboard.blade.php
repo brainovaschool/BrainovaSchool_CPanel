@@ -493,6 +493,22 @@
             </div>
         @endif
 
+        @if (!empty($data['upcoming_live_classes']) && count($data['upcoming_live_classes']))
+            <div class="bn-dv2-card">
+                <div class="bn-dv2-card-label"><i class="fa-solid fa-video"></i>Upcoming Class</div>
+                @foreach ($data['upcoming_live_classes'] as $liveClass)
+                    <div class="bn-dv2-hw-row" style="padding-block:6px;">
+                        <div class="icn"><i class="fa-solid fa-video"></i></div>
+                        <div>
+                            <div class="t">{{ $liveClass->title ?: ($liveClass->program->title ?? 'Live class') }}</div>
+                            <div class="m">{{ $liveClass->program->title ?? '' }} | {{ $liveClass->starts_at->isToday() ? ___('common.today') : $liveClass->starts_at->format('D, d M Y') }} | {{ $liveClass->starts_at->format('g:i A') }}</div>
+                        </div>
+                        <a href="{{ $liveClass->meeting_link }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary" style="margin-left:auto;flex-shrink:0;">Join</a>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         <div class="bn-dv2-card">
             <div class="bn-dv2-card-label"><i class="fa-solid fa-calendar-days"></i>{{___('dashboard.upcoming_events')}}</div>
             @forelse ($data['events'] as $item)

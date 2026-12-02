@@ -12,6 +12,7 @@ use App\Http\Controllers\WebsiteSetup\ProgramClassActivityController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassFileController;
 use App\Http\Controllers\WebsiteSetup\ProgramUnitController;
 use App\Http\Controllers\WebsiteSetup\ProgramModuleController;
+use App\Http\Controllers\WebsiteSetup\ProgramLiveClassController;
 use App\Http\Controllers\Admin\HomeworkController;
 
 /** The newer, simpler alternative to routes/class-content.php for
@@ -154,6 +155,14 @@ Route::middleware(saasMiddleware())->group(function () {
                 Route::controller(ProgramModuleController::class)->prefix('program-class-modules')->name('program-module.')->group(function () {
                     Route::post('/{unitId}',    'store')->name('store')->middleware('DemoCheck');
                     Route::put('/{id}',         'update')->name('update')->middleware('DemoCheck');
+                    Route::delete('/{id}',      'destroy')->name('destroy')->middleware('DemoCheck');
+                });
+
+                // Course Details' "Live classes" mini-form - see
+                // ProgramLiveClassController. Scheduling one notifies every
+                // student enrolled in that Program (Program::students()).
+                Route::controller(ProgramLiveClassController::class)->prefix('program-live-class')->name('program-live-class.')->group(function () {
+                    Route::post('/{programId}', 'store')->name('store')->middleware('DemoCheck');
                     Route::delete('/{id}',      'destroy')->name('destroy')->middleware('DemoCheck');
                 });
 

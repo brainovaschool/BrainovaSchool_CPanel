@@ -323,6 +323,8 @@
                 'info_keywords'    => null,
             ])
 
+            @include('class-content._live-classes-block', ['program' => $cd_selected, 'canManage' => $cd_can_manage || $cd_is_admin])
+
             @php $cd_num = 0; @endphp
 
             @php

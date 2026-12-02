@@ -133,6 +133,14 @@ class Program extends Model
         return $this->hasMany(ProgramClass::class, 'program_id')->orderBy('sort_order');
     }
 
+    /** Scheduled live class sessions (meeting link + date/time) - see
+     *  ProgramLiveClassController. Shown on Course Details and read from
+     *  the student dashboard for this program's enrolled students. */
+    public function liveClasses()
+    {
+        return $this->hasMany(ProgramLiveClass::class, 'program_id')->orderBy('starts_at');
+    }
+
     /** Program Class's optional Unit grouping (Unit -> Module -> Lesson) -
      *  empty for any program that hasn't been organised into units yet, in
      *  which case its programClasses() render flat, exactly as before. For

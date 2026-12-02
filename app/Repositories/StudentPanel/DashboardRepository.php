@@ -12,6 +12,7 @@ use App\Models\Academic\SubjectAssign;
 use App\Models\Academic\SubjectAssignChildren;
 use App\Models\StudentInfo\SessionClassStudent;
 use App\Models\StudentInfo\StudentProgramEnrollment;
+use App\Models\WebsiteSetup\ProgramLiveClass;
 use App\Interfaces\StudentPanel\DashboardInterface;
 
 class DashboardRepository implements DashboardInterface
@@ -67,6 +68,19 @@ class DashboardRepository implements DashboardInterface
                     ->pluck('program')
                     ->filter()
                     ->values()
+                : collect();
+
+            // Only classes scheduled against a Program this student is
+            // actually enrolled in (same roster as $data['programs'] above) -
+            // see ProgramLiveClassController::store() for how these get
+            // created and notified.
+            $data['upcoming_live_classes'] = $data['programs']->isNotEmpty()
+                ? ProgramLiveClass::whereIn('program_id', $data['programs']->pluck('id'))
+                    ->upcoming()
+                    ->with('program')
+                    ->orderBy('starts_at')
+                    ->take(3)
+                    ->get()
                 : collect();
 
             $data['homework_total_marks'] = null;
