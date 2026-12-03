@@ -3,6 +3,7 @@
 namespace Modules\LiveChat\Http\Controllers;
 
 use App\Enums\RoleEnum;
+use App\Models\SystemNotification;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -108,11 +109,31 @@ class ConversationController extends Controller
             return redirect()->back()->with('danger', ___('livechat.Conversation not found'));
         }
 
+        // The bell notification each message creates (LiveChatRepository::
+        // store()) lives in a separate table with no link back to the
+        // Message row it came from - only reciver_id and a
+        // "New message from {sender name}" title. Deleting the messages
+        // alone leaves those behind as ghost notifications that still
+        // point at a conversation that no longer exists.
+        $user1Name = User::find($user1)?->name;
+        $user2Name = User::find($user2)?->name;
+
         Message::where(function ($query) use ($user1, $user2) {
             $query->where('sender_id', $user1)->where('receiver_id', $user2);
         })->orWhere(function ($query) use ($user1, $user2) {
             $query->where('sender_id', $user2)->where('receiver_id', $user1);
         })->delete();
+
+        if ($user1Name) {
+            SystemNotification::where('reciver_id', $user2)
+                ->where('title', 'New message from ' . $user1Name)
+                ->delete();
+        }
+        if ($user2Name) {
+            SystemNotification::where('reciver_id', $user1)
+                ->where('title', 'New message from ' . $user2Name)
+                ->delete();
+        }
 
         return redirect()->route('admin.livechat.conversation_list')->with('success', ___('alert.deleted_successfully'));
     }
