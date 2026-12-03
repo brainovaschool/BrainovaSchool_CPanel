@@ -99,7 +99,7 @@ ACT.previewAsmt = el => { const a = asmtById(el.dataset.id); if (!a) return; con
 ACT.publish = () => { const v = validateDraft(U.draft); if (v.err.length) { toast(v.err[0]); return; } U.draft.status = 'published'; persistDraft(); toast('Published. Assigned students can see it now.'); go('assess'); };
 
 /* simple assessment procedure */
-ACT.setMode = el => { S.settings.assessmentMode = el.dataset.v; save(); if (window.BrainovaAPI) window.BrainovaAPI.syncSettingsNow(S); render();
+ACT.setMode = el => { if (MODE_LOCKED && el.dataset.v === 'old') return; S.settings.assessmentMode = el.dataset.v; save(); if (window.BrainovaAPI) window.BrainovaAPI.syncSettingsNow(S); render();
   toast(el.dataset.v === 'simple' ? 'Switched to the simple CSV system. Any old assessment still offered on the public page has been suspended for now - open each simple set and turn its own "offer on the public booking page" on when it is ready.' : 'Switched back to the original Builder system - any suspended assessment is offered again exactly as it was.'); };
 ACT.simpleNew = () => { U.simpleDraft = { _origId: null, grade: 1, subject: 'Mathematics', title: '', counts: { H: 0, S: 0, E: 0 }, model: 'fixed', leadIntake: false, questions: [] }; U.simpleErr = null; render(); scrollTop(); };
 // A set saved before per-tier counts existed only has the old single

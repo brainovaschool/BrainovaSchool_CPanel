@@ -111,10 +111,15 @@ function asgPanel(a) {
   <div class="grid g3" style="margin:10px 0">${cand.map(s => { const n = attemptsOf(a.id, s.id).length; return `<label class="chk"><input type="checkbox" data-a="asgTgl" data-id="${a.id}" data-sid="${s.id}" ${a.assignedTo.includes(s.id) ? 'checked' : ''}><span>${esc(s.name)} <span class="muted small">Grade ${s.grade == null ? '—' : s.grade}${n ? ' · ' + n + ' attempt' + (n === 1 ? '' : 's') : ''}</span></span></label>`; }).join('')}</div>
   <div class="row"><label class="small">Attempts allowed per student <select data-a="asgAttempts" data-id="${a.id}">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${+a.attempts === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><span class="muted small">Raise this to let students try again. Every attempt keeps its own report.</span></div></div>`;
 }
+// Temporarily locked to "simple" at her own request, while the old
+// Builder's public-booking assessments are being sorted out - remove
+// MODE_LOCKED and the disabled/title bits below once she says to
+// unlock switching back to "Old (Builder)".
+const MODE_LOCKED = true;
 function modeToggle() {
   const mode = S.settings.assessmentMode || 'old';
-  return `<div class="card" style="margin-bottom:16px"><div class="row sp"><div><h3 style="margin:0 0 4px">Assessment procedure</h3><p class="muted small" style="margin:0">Which system builds and delivers tests right now - everywhere, including the public booking page.</p></div>
-    <div class="chips"><button class="chip" data-a="setMode" data-v="old" aria-pressed="${mode === 'old'}">Old (Builder)</button><button class="chip" data-a="setMode" data-v="simple" aria-pressed="${mode === 'simple'}">New (Simple CSV)</button></div></div></div>`;
+  return `<div class="card" style="margin-bottom:16px"><div class="row sp"><div><h3 style="margin:0 0 4px">Assessment procedure</h3><p class="muted small" style="margin:0">Which system builds and delivers tests right now - everywhere, including the public booking page.${MODE_LOCKED ? ' Locked to Simple CSV for now.' : ''}</p></div>
+    <div class="chips"><button class="chip" data-a="setMode" data-v="old" aria-pressed="${mode === 'old'}" ${MODE_LOCKED ? 'disabled title="Locked to Simple CSV for now"' : ''}>Old (Builder)</button><button class="chip" data-a="setMode" data-v="simple" aria-pressed="${mode === 'simple'}">New (Simple CSV)</button></div></div></div>`;
 }
 VIEWS.assess = function () {
   if ((S.settings.assessmentMode || 'old') === 'simple') return modeToggle() + VIEWS.simpleAssess();
