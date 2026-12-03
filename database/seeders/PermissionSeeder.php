@@ -182,6 +182,11 @@ class PermissionSeeder extends Seeder
             'forum_comment'        => ['read' => 'forum_comment_list', 'create' => 'forum_comment_create', 'update' => 'forum_comment_update', 'delete' => 'forum_comment_delete'],
             // Memories
             'memories'             => ['read' => 'memory_list', 'create' => 'memory_create', 'update' => 'memory_update', 'delete' => 'memory_delete'],
+            // Assessment System administration (deploy HTML, staff access list,
+            // booking slots, leads) - delegatable to a restricted role instead
+            // of staying Superadmin/Admin-only. Launching the tool itself stays
+            // on its own separate checklist (Assessment Staff Access).
+            'assessment'           => ['manage' => 'assessment_manage'],
 
 
         ];

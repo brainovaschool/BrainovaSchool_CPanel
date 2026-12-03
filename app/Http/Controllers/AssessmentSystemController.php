@@ -97,10 +97,11 @@ class AssessmentSystemController extends Controller
         return $target.'?'.http_build_query($query);
     }
 
-    /** Admin-only upload form for replacing the live assessment HTML. */
+    /** Upload form for replacing the live assessment HTML - delegatable
+     *  via the assessment_manage permission, not hardcoded to admin. */
     public function deployForm(Request $request)
     {
-        if (! in_array((int) $request->user()->role_id, [RoleEnum::SUPERADMIN, RoleEnum::ADMIN], true)) {
+        if (! authHasPermission('assessment_manage')) {
             abort(403);
         }
 
@@ -118,7 +119,7 @@ class AssessmentSystemController extends Controller
      */
     public function deploy(Request $request)
     {
-        if (! in_array((int) $request->user()->role_id, [RoleEnum::SUPERADMIN, RoleEnum::ADMIN], true)) {
+        if (! authHasPermission('assessment_manage')) {
             abort(403);
         }
 
@@ -290,10 +291,12 @@ class AssessmentSystemController extends Controller
         return null;
     }
 
-    /** Admin-only checklist of which staff roles may open the Assessment System. */
+    /** Checklist of which staff roles may open the Assessment System -
+     *  gated by assessment_manage, same as the rest of this controller's
+     *  admin actions. */
     public function accessForm(Request $request)
     {
-        if (! in_array((int) $request->user()->role_id, [RoleEnum::SUPERADMIN, RoleEnum::ADMIN], true)) {
+        if (! authHasPermission('assessment_manage')) {
             abort(403);
         }
 
@@ -308,7 +311,7 @@ class AssessmentSystemController extends Controller
 
     public function accessUpdate(Request $request)
     {
-        if (! in_array((int) $request->user()->role_id, [RoleEnum::SUPERADMIN, RoleEnum::ADMIN], true)) {
+        if (! authHasPermission('assessment_manage')) {
             abort(403);
         }
 

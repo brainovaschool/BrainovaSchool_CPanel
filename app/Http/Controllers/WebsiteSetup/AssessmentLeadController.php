@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\WebsiteSetup;
 
-use App\Enums\RoleEnum;
 use App\Http\Controllers\AssessmentSystemController;
 use App\Http\Controllers\Controller;
 use App\Mail\AssessmentInviteMail;
@@ -18,14 +17,13 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 
 // Read-only triage list for assessment leads - a lead is never
-// hand-edited here, only created by the public booking form. Same
-// simple admin/superadmin role gate as AssessmentSlotController, for
-// the same reason (part of Assessment System administration).
+// hand-edited here, only created by the public booking form. Gated by
+// the assessment_manage permission, same as AssessmentSlotController.
 class AssessmentLeadController extends Controller
 {
     private function guard(Request $request)
     {
-        if (! in_array((int) $request->user()?->role_id, [RoleEnum::SUPERADMIN, RoleEnum::ADMIN], true)) {
+        if (! authHasPermission('assessment_manage')) {
             abort(403);
         }
     }

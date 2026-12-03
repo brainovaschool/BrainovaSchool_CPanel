@@ -2,19 +2,16 @@
 
 namespace App\Http\Controllers\WebsiteSetup;
 
-use App\Enums\RoleEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\WebsiteSetup\AssessmentSlot\AssessmentSlotRequest;
 use App\Repositories\WebsiteSetup\AssessmentSlotRepository;
 use Illuminate\Http\Request;
 
 // Admin management of the time slots visitors pick from on the public
-// "book an assessment" page. Deliberately gated the same simple way as
-// the rest of the Assessment System's own admin pages (AssessmentSystemController's
-// deployForm/accessForm) - a direct admin/superadmin role check - rather
-// than the permission-seeder + FeatureCheck system Trial Slot uses,
-// since this is part of Assessment System administration, not the
-// public Course Catalogue.
+// "book an assessment" page. Gated by the assessment_manage permission,
+// same as the rest of the Assessment System's own admin pages
+// (AssessmentSystemController's deployForm/accessForm) - delegatable to
+// a restricted role instead of staying Superadmin/Admin-only.
 class AssessmentSlotController extends Controller
 {
     private $repo;
@@ -26,7 +23,7 @@ class AssessmentSlotController extends Controller
 
     private function guard(Request $request)
     {
-        if (! in_array((int) $request->user()?->role_id, [RoleEnum::SUPERADMIN, RoleEnum::ADMIN], true)) {
+        if (! authHasPermission('assessment_manage')) {
             abort(403);
         }
     }

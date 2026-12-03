@@ -1454,38 +1454,37 @@
                     </ul>
                 </li>
                 @endif
-                @if (env('ASSESSMENT_SYSTEM_AUTH_SECRET') && assessmentSystemRoleAllowed((int) auth()->user()?->role_id))
-                    <li class="sidebar-menu-item">
-                        <a href="{{ route('assessment-system.launch') }}" target="_blank" rel="noopener" class="parent-item-content">
+                @php
+                    $canLaunchAssessment = env('ASSESSMENT_SYSTEM_AUTH_SECRET') && assessmentSystemRoleAllowed((int) auth()->user()?->role_id);
+                    $canManageAssessment = hasPermission('assessment_manage');
+                @endphp
+                @if ($canLaunchAssessment || $canManageAssessment)
+                    <li class="sidebar-menu-item {{ set_menu(['assessment-system*', 'assessment-slot*', 'assessment-lead*']) }}">
+                        <a class="parent-item-content has-arrow">
                             <i class="las la-clipboard-check"></i>
-                            <span class="on-half-expanded">Assessment System</span>
+                            <span class="on-half-expanded">{{ ___('setting.Assessment') }}</span>
                         </a>
-                    </li>
-                @endif
-                @if (in_array((int) auth()->user()?->role_id, [1, 2]))
-                    <li class="sidebar-menu-item {{ set_menu(['assessment-system/deploy']) }}">
-                        <a href="{{ route('assessment-system.deploy-form') }}" class="parent-item-content">
-                            <i class="las la-upload"></i>
-                            <span class="on-half-expanded">Deploy Assessment HTML</span>
-                        </a>
-                    </li>
-                    <li class="sidebar-menu-item {{ set_menu(['assessment-system/access']) }}">
-                        <a href="{{ route('assessment-system.access-form') }}" class="parent-item-content">
-                            <i class="las la-user-shield"></i>
-                            <span class="on-half-expanded">Assessment Staff Access</span>
-                        </a>
-                    </li>
-                    <li class="sidebar-menu-item {{ set_menu(['assessment-slot*']) }}">
-                        <a href="{{ route('assessment-slot.index') }}" class="parent-item-content">
-                            <i class="las la-calendar-check"></i>
-                            <span class="on-half-expanded">Assessment Slots</span>
-                        </a>
-                    </li>
-                    <li class="sidebar-menu-item {{ set_menu(['assessment-lead*']) }}">
-                        <a href="{{ route('assessment-lead.index') }}" class="parent-item-content">
-                            <i class="las la-user-clock"></i>
-                            <span class="on-half-expanded">Assessment Leads</span>
-                        </a>
+                        <ul class="child-menu-list">
+                            @if ($canLaunchAssessment)
+                                <li class="sidebar-menu-item">
+                                    <a href="{{ route('assessment-system.launch') }}" target="_blank" rel="noopener">{{ ___('setting.Assessment System') }}</a>
+                                </li>
+                            @endif
+                            @if ($canManageAssessment)
+                                <li class="sidebar-menu-item {{ set_menu(['assessment-system/deploy']) }}">
+                                    <a href="{{ route('assessment-system.deploy-form') }}">{{ ___('setting.Deploy Assessment HTML') }}</a>
+                                </li>
+                                <li class="sidebar-menu-item {{ set_menu(['assessment-system/access']) }}">
+                                    <a href="{{ route('assessment-system.access-form') }}">{{ ___('setting.Assessment Staff Access') }}</a>
+                                </li>
+                                <li class="sidebar-menu-item {{ set_menu(['assessment-slot*']) }}">
+                                    <a href="{{ route('assessment-slot.index') }}">{{ ___('setting.Assessment Slots') }}</a>
+                                </li>
+                                <li class="sidebar-menu-item {{ set_menu(['assessment-lead*']) }}">
+                                    <a href="{{ route('assessment-lead.index') }}">{{ ___('setting.Assessment Leads') }}</a>
+                                </li>
+                            @endif
+                        </ul>
                     </li>
                 @endif
                 <!-- School Feature Access start: Brainova's own Super Admin only --

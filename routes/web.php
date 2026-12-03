@@ -60,13 +60,13 @@ Route::middleware(saasMiddleware())->group(function () {
     // Same-origin JSON the assessment app's own "Import from LMS" button
     // calls (see source/actions.js's ACT.importRoster).
     Route::middleware(['auth.routes'])->get('/assessment-system/roster', [AssessmentSystemController::class, 'roster'])->name('assessment-system.roster');
-    // Admin-only "replace the live HTML myself" tool - see
-    // AssessmentSystemController::deploy() for what it checks first.
+    // "Replace the live HTML myself" tool, gated by assessment_manage -
+    // see AssessmentSystemController::deploy() for what it checks first.
     Route::middleware(['auth.routes'])->get('/assessment-system/deploy', [AssessmentSystemController::class, 'deployForm'])->name('assessment-system.deploy-form');
     Route::middleware(['auth.routes'])->post('/assessment-system/deploy', [AssessmentSystemController::class, 'deploy'])->name('assessment-system.deploy');
-    // Admin-only checklist of which staff roles may see/open it -
-    // students are gated separately via the existing Student Feature
-    // Access screen (Website Setup -> Learning Engine).
+    // Checklist of which staff roles may see/open it, gated by
+    // assessment_manage - students are gated separately via the existing
+    // Student Feature Access screen (Website Setup -> Learning Engine).
     Route::middleware(['auth.routes'])->get('/assessment-system/access', [AssessmentSystemController::class, 'accessForm'])->name('assessment-system.access-form');
     Route::middleware(['auth.routes'])->post('/assessment-system/access', [AssessmentSystemController::class, 'accessUpdate'])->name('assessment-system.access-update');
 
@@ -76,12 +76,10 @@ Route::middleware(saasMiddleware())->group(function () {
     Route::middleware(['auth.routes'])->get('/lesson-material-access', [\App\Http\Controllers\LessonMaterialAccessController::class, 'form'])->name('lesson-material-access.form');
     Route::middleware(['auth.routes'])->post('/lesson-material-access', [\App\Http\Controllers\LessonMaterialAccessController::class, 'update'])->name('lesson-material-access.update');
 
-    // Admin management of the public "book an assessment" funnel: the
+    // Management of the public "book an assessment" funnel: the
     // bookable time slots, and the resulting leads - see
-    // AssessmentSlotController/AssessmentLeadController. Gated the same
-    // simple admin/superadmin way as the routes just above, not the
-    // permission-seeder system (this is part of Assessment System
-    // administration, not the public Course Catalogue).
+    // AssessmentSlotController/AssessmentLeadController. Gated by
+    // assessment_manage, same as the routes just above.
     Route::middleware(['auth.routes'])->controller(\App\Http\Controllers\WebsiteSetup\AssessmentSlotController::class)->prefix('assessment-slot')->name('assessment-slot.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');

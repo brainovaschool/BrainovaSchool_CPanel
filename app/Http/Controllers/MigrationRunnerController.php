@@ -73,6 +73,11 @@ class MigrationRunnerController extends Controller
         'knowledge_hub_page'   => ['read' => 'knowledge_hub_page_read', 'create' => 'knowledge_hub_page_create', 'update' => 'knowledge_hub_page_update', 'delete' => 'knowledge_hub_page_delete'],
         'knowledge_hub_topic'  => ['read' => 'knowledge_hub_topic_read', 'create' => 'knowledge_hub_topic_create', 'update' => 'knowledge_hub_topic_update', 'delete' => 'knowledge_hub_topic_delete'],
         'student_feature_access' => ['read' => 'student_feature_access_read', 'update' => 'student_feature_access_update'],
+        // Assessment System administration (deploy HTML, staff access list,
+        // booking slots, leads) - delegatable to a restricted role instead
+        // of staying Superadmin/Admin-only. Launching the tool itself stays
+        // on its own separate checklist (Assessment Staff Access).
+        'assessment' => ['manage' => 'assessment_manage'],
         'class_content' => [
             'read'   => 'class_content_read',
             'create' => 'class_content_create',
@@ -4898,6 +4903,21 @@ class MigrationRunnerController extends Controller
             if ($merged !== $accountingPerms) {
                 $accounting->permissions = $merged;
                 $accounting->save();
+            }
+        }
+
+        // Admin (role_id=2) used to get into Assessment System
+        // administration via a hardcoded role_id check, same as Super
+        // Admin - now that it's a real permission, Admin needs it granted
+        // explicitly (authHasPermission() only auto-passes role_id===1).
+        // Kept in sync every run for the same reason as Accounting above.
+        $adminRole = Role::find(2);
+        if ($adminRole) {
+            $adminPerms = is_array($adminRole->permissions) ? $adminRole->permissions : [];
+            $merged = array_values(array_unique(array_merge($adminPerms, ['assessment_manage'])));
+            if ($merged !== $adminPerms) {
+                $adminRole->permissions = $merged;
+                $adminRole->save();
             }
         }
 
