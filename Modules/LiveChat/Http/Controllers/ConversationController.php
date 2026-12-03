@@ -64,6 +64,10 @@ class ConversationController extends Controller
         $data['user1'] = User::find($user1);
         $data['user2'] = User::find($user2);
 
+        if (!$data['user1'] || !$data['user2']) {
+            return redirect()->route('admin.livechat.conversation_list')->with('danger', ___('livechat.Conversation not found'));
+        }
+
         $data['messages'] = Message::with(['sender:id,name,email,upload_id', 'receiver:id,name,email,upload_id'])
             ->select('sender_id', 'receiver_id', 'message', 'created_at')
             ->where(function ($query) use ($user1, $user2) {

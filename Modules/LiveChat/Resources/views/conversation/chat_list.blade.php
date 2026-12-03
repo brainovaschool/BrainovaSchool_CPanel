@@ -4,6 +4,9 @@
         $participantIds = explode('-', $groupKey);
         $user1 = App\Models\User::find($participantIds[0]);
         $user2 = App\Models\User::find($participantIds[1]);
+    @endphp
+    @continue(!$user1 || !$user2)
+    @php
         $conversationTitle = $user1->name . ' - ' . $user2->name;
     @endphp
     <a href="{{ route('admin.livechat.conversations', ['conversation_id' => $groupKey]) }}" class="single-chat">
