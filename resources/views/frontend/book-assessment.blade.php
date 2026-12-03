@@ -95,17 +95,19 @@
                                 </div>
                                 <div class="col-xl-12">
                                     <label class="primary_label2">Subject(s) <span class="text-danger">*</span></label>
-                                    <div class="row mb_20">
+                                    <div class="row mb_20" id="bnSubjectRow">
                                         @foreach ($data['subjects'] as $subj)
                                             <div class="col-6 col-md-3">
                                                 <div class="form-check">
                                                     <input class="form-check-input" type="checkbox" name="subjects[]" id="subj_{{ $loop->index }}" value="{{ $subj }}" {{ in_array($subj, (array) old('subjects', [])) ? 'checked' : '' }}>
                                                     <label class="form-check-label" for="subj_{{ $loop->index }}">{{ $subj }}</label>
+                                                    <small class="bn-subj-unavail text-muted d-block" style="display:none !important">Not available for this grade</small>
                                                 </div>
                                             </div>
                                         @endforeach
                                     </div>
                                     @error('subjects')<small class="text-danger d-block mb_20">{{ $message }}</small>@enderror
+                                    @error('subjects.*')<small class="text-danger d-block mb_20">{{ $message }}</small>@enderror
                                 </div>
                                 <div class="col-xl-6">
                                     <label class="primary_label2">Email <span class="text-danger">*</span></label>
@@ -287,6 +289,25 @@ window.bnAssessCal = {!! json_encode([
         btn.disabled = true; btn.textContent = 'Sending…';
         var wait = document.getElementById('bnBookWait'); if (wait) wait.style.display = 'block';
     });
+
+    // Grade => subjects actually offered there (e.g. Science only from
+    // Grade 4 up) - same data the server validates against, so a
+    // disabled checkbox here is never the only thing stopping it.
+    var subjectsByGrade = @json($data['subjectsByGrade'] ?? []);
+    var gradeSelect = form.querySelector('select[name="grade"]'), subjectRow = document.getElementById('bnSubjectRow');
+    if (!gradeSelect || !subjectRow) return;
+    function applyGradeSubjects() {
+        var allowed = subjectsByGrade[gradeSelect.value];
+        subjectRow.querySelectorAll('.form-check').forEach(function (row) {
+            var box = row.querySelector('input[type="checkbox"]'), note = row.querySelector('.bn-subj-unavail');
+            var ok = !allowed || allowed.indexOf(box.value) !== -1;
+            box.disabled = !ok;
+            if (!ok) box.checked = false;
+            if (note) note.style.setProperty('display', ok ? 'none' : 'block', 'important');
+        });
+    }
+    gradeSelect.addEventListener('change', applyGradeSubjects);
+    applyGradeSubjects();
 })();
 </script>
 @endpush

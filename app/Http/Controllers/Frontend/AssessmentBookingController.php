@@ -50,9 +50,11 @@ class AssessmentBookingController extends Controller
             ])->values())
             ->toArray();
 
+        $assessments = $this->publishedAssessments();
         $data['availableDates'] = array_keys($data['slotsByDate']);
-        $data['eligibleGrades'] = $this->eligibleGrades();
+        $data['eligibleGrades'] = $this->eligibleGrades($assessments);
         $data['subjects'] = self::SUBJECTS;
+        $data['subjectsByGrade'] = $this->subjectsByGrade($assessments);
 
         return view('frontend.book-assessment', compact('data'));
     }
@@ -64,7 +66,8 @@ class AssessmentBookingController extends Controller
                 ->with('message', 'Thanks! We\'ve received your booking — check your email for the assessment link.');
         }
 
-        $request->validate($this->validationRules($this->eligibleGrades()) + [
+        $assessments = $this->publishedAssessments();
+        $request->validate($this->validationRules($this->eligibleGrades($assessments), $this->subjectsByGrade($assessments)) + [
             'assessment_slot_id'  => 'required|integer|exists:assessment_slots,id',
         ]);
 
@@ -88,8 +91,10 @@ class AssessmentBookingController extends Controller
      */
     public function registerShow()
     {
-        $data['eligibleGrades'] = $this->eligibleGrades();
+        $assessments = $this->publishedAssessments();
+        $data['eligibleGrades'] = $this->eligibleGrades($assessments);
         $data['subjects'] = self::SUBJECTS;
+        $data['subjectsByGrade'] = $this->subjectsByGrade($assessments);
 
         return view('frontend.assessment-register', compact('data'));
     }
@@ -101,7 +106,8 @@ class AssessmentBookingController extends Controller
                 ->with('message', 'Thanks! Check your email for the assessment link.');
         }
 
-        $request->validate($this->validationRules($this->eligibleGrades()));
+        $assessments = $this->publishedAssessments();
+        $request->validate($this->validationRules($this->eligibleGrades($assessments), $this->subjectsByGrade($assessments)));
 
         $this->createLeadAndSend($request, null);
 
@@ -243,14 +249,17 @@ class AssessmentBookingController extends Controller
      * grade/subject pair that still has no matching assessment degrades
      * gracefully in createLeadAndSend() below.
      */
-    private function eligibleGrades(): array
+    private function publishedAssessments(): array
     {
         try {
-            $assessments = (new AssessmentSheetClient())->fetchPublishedAssessments();
+            return (new AssessmentSheetClient())->fetchPublishedAssessments();
         } catch (\Throwable $e) {
             return [];
         }
+    }
 
+    private function eligibleGrades(array $assessments): array
+    {
         $grades = [];
         foreach ($assessments as $a) {
             foreach (($a['grades'] ?? []) as $g) {
@@ -263,7 +272,48 @@ class AssessmentBookingController extends Controller
         return $grades;
     }
 
-    private function validationRules(array $eligibleGrades = []): array
+    /**
+     * Grade => the subjects actually covered there, e.g. Science only
+     * having content from Grade 4 up. Drives both the form's checklist
+     * (disabling a subject the moment an ineligible grade is picked) and
+     * subjectAvailableForGrade() below - built from the same live
+     * fetchPublishedAssessments() call as eligibleGrades(), so a subject
+     * added for a new grade shows up on the form automatically, with no
+     * code change needed here.
+     */
+    private function subjectsByGrade(array $assessments): array
+    {
+        $map = [];
+        foreach ($assessments as $a) {
+            $subjects = array_values(array_unique(array_filter(array_map(
+                fn ($t) => $t['subject'] ?? null, $a['topics'] ?? []
+            ))));
+            if (! $subjects) {
+                continue;
+            }
+            foreach (($a['grades'] ?? []) as $g) {
+                $g = (int) $g;
+                $map[$g] = array_values(array_unique(array_merge($map[$g] ?? [], $subjects)));
+            }
+        }
+
+        return $map;
+    }
+
+    /**
+     * Used server-side so a grade/subject combo the form never even
+     * offered (see subjectsByGrade()) can't be forced through anyway -
+     * e.g. Science for Grade 3. $subjectsByGrade empty (the Sheet fetch
+     * failed, or nothing published yet) means "unknown", not "nothing
+     * allowed" - eligibleGrades() already blocks the whole submission in
+     * that case, so this never needs to double-block it.
+     */
+    private function subjectAvailableForGrade(string $subject, int $grade, array $subjectsByGrade): bool
+    {
+        return ! $subjectsByGrade || in_array($subject, $subjectsByGrade[$grade] ?? [], true);
+    }
+
+    private function validationRules(array $eligibleGrades = [], array $subjectsByGrade = []): array
     {
         return [
             'guardian_name'       => 'required|string|max:120',
@@ -278,7 +328,19 @@ class AssessmentBookingController extends Controller
             // createLeadAndSend(), which now also matches on subject,
             // not grade alone.
             'subjects'            => 'required|array|min:1',
-            'subjects.*'          => Rule::in(self::SUBJECTS),
+            // The form's own JS already disables a subject the picked
+            // grade doesn't cover (e.g. Science below Grade 4) - this is
+            // the same check made server-side, so disabling it client-side
+            // is a convenience, not the only thing stopping it.
+            'subjects.*'          => [
+                Rule::in(self::SUBJECTS),
+                function ($attribute, $value, $fail) use ($subjectsByGrade) {
+                    $grade = (int) request('grade');
+                    if (! $this->subjectAvailableForGrade($value, $grade, $subjectsByGrade)) {
+                        $fail($value.' isn\'t available for Grade '.$grade.' yet.');
+                    }
+                },
+            ],
             'email'               => 'required|email|max:150',
             'whatsapp_number'     => 'required|string|max:40',
             'city'                => 'nullable|string|max:100',
