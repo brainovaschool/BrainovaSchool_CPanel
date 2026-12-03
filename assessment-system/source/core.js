@@ -51,7 +51,19 @@ const asmtById = id => S.assessments.find(a => a.id === id);
 const studentById = id => S.students.find(s => s.id === id);
 const attById = id => S.attempts.find(a => a.id === id) || (U.previewAtt && U.previewAtt.id === id ? U.previewAtt : null);
 const courseOf = a => a && a.courseId ? COURSES.find(c => c.id === a.courseId) : null;
-function AN(att) { let r = anCache.get(att); if (!r) { r = analyze(att, levels(), courseOf(att)); anCache.set(att, r); } return r; }
+function AN(att) {
+  let r = anCache.get(att);
+  if (!r) {
+    // Every real save path already puts a true array in att.responses
+    // (see makeAttempt/submitRun) - this only ever fires for an older
+    // or corrupted local record where it came back as something else,
+    // and coercing it here means one bad attempt can't crash every
+    // other student's report or the whole Pathways list.
+    if (!Array.isArray(att.responses)) att.responses = att.responses && typeof att.responses === 'object' ? Object.values(att.responses) : [];
+    r = analyze(att, levels(), courseOf(att)); anCache.set(att, r);
+  }
+  return r;
+}
 function finalLevelText(att, an) { return (att.review && att.review.override) ? att.review.override : (an.placement.tier || an.placement.grade || '—'); }
 function subjectsOf(a) { return [...new Set(a.topics.map(t => t.subject))]; }
 // Mirrors exactly what AssessmentBookingController::createLeadAndSend()

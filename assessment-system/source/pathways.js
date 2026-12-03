@@ -10,7 +10,7 @@
 const PW_STATUS_NAME = { draft: 'Draft', final: 'Finalised', sent: 'Sent to administrator', shared: 'Shared with parent' };
 const pwFileStem = att => att.studentName.replace(/\s+/g, '-').toLowerCase() + '-' + att.id.slice(-4);
 
-function pwReady(att) { return AN(att).overallIdx != null; }
+function pwReady(att) { try { return AN(att).overallIdx != null; } catch (e) { return false; } }
 function pwShared(att) { return !!(att && att.pathways && att.pathways.status === 'shared'); }
 
 // Recommended weeks for a topic at a given estimated level - more time
