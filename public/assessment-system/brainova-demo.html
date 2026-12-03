@@ -1349,6 +1349,28 @@ function simulateAttempt(a, bank, student, ability, seed, when) {
   // login, without ever letting their browser touch anyone else's data.
   function saveSelf(collection, record) { enqueue('self', { collection, record }); }
 
+  // The Sheet can only hold a plain cell value, so the backend writes
+  // each of these as JSON text and parses it back on read (Code.gs's
+  // safeParse_). If that text ever comes back truncated or otherwise
+  // broken (a very long attempt can run into a single cell's ~50,000
+  // character limit) safeParse_ falls back to the raw, unparsed string -
+  // which would otherwise reach the app looking like a normal attempt
+  // but crash the very first time anything calls .filter/.some/.map on
+  // what should have been one of its arrays. Coercing it back to [] here
+  // means that one bad attempt loses its own detail instead of taking
+  // down every report, list and pathway that has to look at ALL attempts.
+  function asArr_(v) {
+    if (Array.isArray(v)) return v;
+    if (typeof v === 'string') { try { const p = JSON.parse(v); if (Array.isArray(p)) return p; } catch (e) { /* fall through */ } }
+    return [];
+  }
+  function sanitizeAttempts_(state) {
+    if (state && Array.isArray(state.attempts)) {
+      state.attempts.forEach(a => { ['responses', 'items', 'trace', 'events'].forEach(k => { a[k] = asArr_(a[k]); }); });
+    }
+    return state;
+  }
+
   async function fetchSnapshot() {
     if (!isConfigured()) return null;
     try {
@@ -1356,7 +1378,7 @@ function simulateAttempt(a, bank, student, ability, seed, when) {
       const res = await fetch(url);
       if (!res.ok) return null;
       const data = await res.json();
-      return (data && data.ok !== false && data.state) ? data.state : null;
+      return (data && data.ok !== false && data.state) ? sanitizeAttempts_(data.state) : null;
     } catch (e) { return null; }
   }
 
