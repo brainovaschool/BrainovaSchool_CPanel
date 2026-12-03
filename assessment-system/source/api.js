@@ -258,6 +258,19 @@
   }
 
   function pendingCount() { return queue.length; }
+  // Settings (e.g. the Old/Simple CSV procedure toggle) matter too much
+  // to wait out scheduleSync()'s normal 1-second debounce: that debounce
+  // lives only in a setTimeout, so a refresh in that first second drops
+  // the pending write entirely, before it was ever even queued - the
+  // next bootstrap then happily re-adopts the Sheet's still-old copy and
+  // silently reverts the change. Queuing it immediately instead means
+  // it's durably recorded (queue is persisted to localStorage) the
+  // instant the toggle is clicked, refresh or not.
+  function syncSettingsNow(S) { enqueue('snapshot', { settings: [{ id: 'main', json: JSON.stringify(S.settings) }] }); }
+  // True while a settings write made in THIS browser is still unconfirmed -
+  // the one case where the Sheet's own copy, read at the very same
+  // moment, must not be trusted yet. See init()'s use of this.
+  function hasPendingSettings() { return queue.some(item => item.kind === 'snapshot' && item.payload && Object.prototype.hasOwnProperty.call(item.payload, 'settings')); }
   function getConfig() { return { url: cfg.url, token: cfg.token }; }
   function setAuthToken(t) { authToken = t || ''; }
   // A toast flashes for ~3 seconds and is easy to miss if nobody's
@@ -268,5 +281,5 @@
 
   flush(); // in case a previous session left queued items waiting for a connection
 
-  window.BrainovaAPI = { configure, isConfigured, getConfig, setAuthToken, scheduleSync, saveAttempt, saveResponse, saveSelf, fetchSnapshot, markSynced, pendingCount, lastSyncError, flush };
+  window.BrainovaAPI = { configure, isConfigured, getConfig, setAuthToken, scheduleSync, saveAttempt, saveResponse, saveSelf, fetchSnapshot, markSynced, pendingCount, lastSyncError, flush, syncSettingsNow, hasPendingSettings };
 })();

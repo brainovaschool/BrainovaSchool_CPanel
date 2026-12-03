@@ -99,7 +99,7 @@ ACT.previewAsmt = el => { const a = asmtById(el.dataset.id); if (!a) return; con
 ACT.publish = () => { const v = validateDraft(U.draft); if (v.err.length) { toast(v.err[0]); return; } U.draft.status = 'published'; persistDraft(); toast('Published. Assigned students can see it now.'); go('assess'); };
 
 /* simple assessment procedure */
-ACT.setMode = el => { S.settings.assessmentMode = el.dataset.v; save(); render();
+ACT.setMode = el => { S.settings.assessmentMode = el.dataset.v; save(); if (window.BrainovaAPI) window.BrainovaAPI.syncSettingsNow(S); render();
   toast(el.dataset.v === 'simple' ? 'Switched to the simple CSV system. Any old assessment still offered on the public page has been suspended for now - open each simple set and turn its own "offer on the public booking page" on when it is ready.' : 'Switched back to the original Builder system - any suspended assessment is offered again exactly as it was.'); };
 ACT.simpleNew = () => { U.simpleDraft = { _origId: null, grade: 1, subject: 'Mathematics', title: '', counts: { H: 0, S: 0, E: 0 }, model: 'fixed', leadIntake: false, questions: [] }; U.simpleErr = null; render(); scrollTop(); };
 // A set saved before per-tier counts existed only has the old single
@@ -587,8 +587,12 @@ function init() {
       // defaults", so this keeps whatever's already here instead of
       // replacing it with nothing (ensureSample() below repairs it
       // either way, but keeping real local values is still better than
-      // falling back to bare defaults every time).
-      if (!remote.settings) remote.settings = S.settings;
+      // falling back to bare defaults every time). Same if THIS browser
+      // just changed settings (e.g. the Old/Simple CSV toggle) and that
+      // write hasn't been confirmed yet - the Sheet it just read could
+      // easily still be the pre-change copy, and adopting that would
+      // silently flip the toggle straight back the moment the page loads.
+      if (!remote.settings || (window.BrainovaAPI.hasPendingSettings && window.BrainovaAPI.hasPendingSettings())) remote.settings = S.settings;
       ['students', 'parents', 'assessments', 'bank', 'simpleSets'].forEach(k => { remote[k] = mergeById(S[k], remote[k]); });
       // The backend attaches each attempt's learning pathway (if any and
       // if this role is allowed to see it) directly onto that attempt
@@ -633,7 +637,7 @@ function retryLeadAssignment_(n) {
   setTimeout(() => {
     window.BrainovaAPI.fetchSnapshot().then(remote => {
       if (!remote) return retryLeadAssignment_(n + 1);
-      if (!remote.settings) remote.settings = S.settings;
+      if (!remote.settings || (window.BrainovaAPI.hasPendingSettings && window.BrainovaAPI.hasPendingSettings())) remote.settings = S.settings;
       ['students', 'parents', 'assessments', 'bank', 'simpleSets'].forEach(k => { remote[k] = mergeById(S[k], remote[k]); });
       S = remote; anCache = new WeakMap(); ensureSample(); persistLocal();
       if (window.BrainovaAPI.markSynced) window.BrainovaAPI.markSynced(S);
