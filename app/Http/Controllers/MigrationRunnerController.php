@@ -201,13 +201,47 @@ class MigrationRunnerController extends Controller
         }
 
         // "Beyond Acedamics" -> "Beyond Academics" (typo fix, website fix list
-        // T8). Idempotent — once renamed, 0 rows match and this is a no-op.
+        // T8) - both the display name AND the URL slug (old slug now 301s to
+        // the new one in FrontendController::courses()/programCategory()).
+        // Idempotent — once renamed, 0 rows match and this is a no-op.
         $beyondAcademicsRename = 'skipped';
         try {
-            $renamed = ProgramCategory::where('name', 'Beyond Acedamics')->update(['name' => 'Beyond Academics']);
-            $beyondAcademicsRename = $renamed ? "ok — renamed {$renamed} category row(s)" : 'ok — already renamed (0 rows matched)';
+            $renamed = ProgramCategory::where('name', 'Beyond Acedamics')->update(['name' => 'Beyond Academics', 'slug' => 'beyond-academics']);
+            $beyondAcademicsRename = $renamed ? "ok — renamed {$renamed} category row(s) (name + slug)" : 'ok — already renamed (0 rows matched)';
         } catch (\Throwable $e) {
             $beyondAcademicsRename = 'error: ' . $e->getMessage();
+        }
+
+        // Homepage stat cards (website fix list T5) - the 4 Counter rows had
+        // made-up labels/numbers unrelated to the real catalogue. Relabelled
+        // to the 4 real categories with their actual program counts (16
+        // total in catalog: Homeschooling 6, Academics Boost 4, Beyond
+        // Academics 4, Beyond Screens 1 — Social Clubs is 0 and left off).
+        // Matched by CURRENT label, so idempotent: re-running finds nothing
+        // once already updated.
+        $statCardFix = 'skipped';
+        try {
+            $statCardMap = [
+                'Academic Boosters'     => ['Homeschooling', 6],
+                'Programming Courses'   => ['Academics Boost', 4],
+                'AI & Digital Mastery'  => ['Beyond Academics', 4],
+                'Life & Creative Skills' => ['Beyond Screens', 1],
+            ];
+            $updated = 0;
+            foreach ($statCardMap as $oldName => $new) {
+                [$newName, $newCount] = $new;
+                $translate = \App\Models\CounterTranslate::where('locale', 'en')->where('name', $oldName)->first();
+                if ($translate) {
+                    $translate->name        = $newName;
+                    $translate->total_count = $newCount;
+                    $translate->save();
+                    \App\Models\Counter::where('id', $translate->counter_id)->update(['name' => $newName, 'total_count' => $newCount]);
+                    $updated++;
+                }
+            }
+            $statCardFix = $updated ? "ok — updated {$updated} homepage stat card(s) to real counts" : 'ok — already updated (0 rows matched old labels)';
+        } catch (\Throwable $e) {
+            $statCardFix = 'error: ' . $e->getMessage();
         }
 
         // Starter testimonials + reviews (idempotent — matched on name + type).
@@ -266,6 +300,7 @@ class MigrationRunnerController extends Controller
             . e($migrate) . "\n\nPermissions: " . e($perms)
             . "\nCatalogue seed: " . e($seed)
             . "\nBeyond Academics rename: " . e($beyondAcademicsRename)
+            . "\nHomepage stat cards: " . e($statCardFix)
             . "\nTestimonials seed: " . e($tm)
             . "\nNotice seed: " . e($notice)
             . "\nDashboard features seed: " . e($features)

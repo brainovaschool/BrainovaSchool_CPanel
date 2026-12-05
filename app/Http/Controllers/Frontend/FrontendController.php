@@ -230,6 +230,11 @@ class FrontendController extends Controller
     /** All programs, with the 4 categories as filter pills. */
     public function courses(Request $request)
     {
+        // Legacy slug redirect ("Beyond Acedamics" -> "Beyond Academics", T8).
+        if ($request->query('category') === 'beyond-acedamics') {
+            return redirect()->route('frontend.courses', ['category' => 'beyond-academics'] + $request->query(), 301);
+        }
+
         $categories = \App\Models\WebsiteSetup\ProgramCategory::where('status', 1)
             ->with('upload')
             ->orderBy('sort_order')->orderBy('name')->get();
@@ -300,6 +305,11 @@ class FrontendController extends Controller
     /** A category landing page (/programs/{slug}) with its focus areas as sub-filters. */
     public function programCategory(Request $request, string $category)
     {
+        // Legacy slug redirect ("Beyond Acedamics" -> "Beyond Academics", T8).
+        if ($category === 'beyond-acedamics') {
+            return redirect()->route('frontend.program-category', ['category' => 'beyond-academics'] + $request->query(), 301);
+        }
+
         $model = \App\Models\WebsiteSetup\ProgramCategory::where('status', 1)
             ->where('slug', $category)->first();
 
