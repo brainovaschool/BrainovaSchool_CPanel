@@ -35,6 +35,7 @@
                             <div class="section__title mb_40 text-center">
                                 <h3 class="mb-2">Register your child for an assessment</h3>
                                 <p class="mb-0">Fill in a few details and we'll email the assessment link straight away — your child can take it whenever you're ready.</p>
+                                <p class="mb-0 mt_10"><small>Free for Grades 1 to 8. More subjects and Grades 9 and 10 are coming soon.</small></p>
                             </div>
                         @endif
 

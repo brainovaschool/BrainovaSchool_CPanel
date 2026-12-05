@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 
 /** Default images for the categories that have a clear fit among the
  *  mascot art provided - Academic Support (reading), Beyond Screens
- *  (tablet), Social Clubs (together). Homeschooling and Beyond Acedamics
+ *  (tablet), Social Clubs (together). Homeschooling and Beyond Academics
  *  are left as the accent-gradient placeholder until a fitting image
  *  exists - admin can replace any of these any time from Website Setup
  *  > Course Catalogue > Program Category > Edit. */

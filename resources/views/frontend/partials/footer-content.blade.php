@@ -11,7 +11,7 @@
                                     <img height="60" src="{{ @globalAsset(setting('light_logo'), '154X38.webp') }}" alt="Brainova School">
                                 </a>
                             </div>
-                            <p class="description_text">At Brainova, we combine nurturing care with advanced AI-powered learning to create a safe, interactive, and future-focused environment guided by experienced professionals.</p>
+                            <p class="description_text">Brainova is an online school for Grades 1 to 8: live academic support, future skills and creative courses, with a free assessment to find your child's weak topics.</p>
                         </div>
                     </div>
                     <div class="col-xl-2 col-lg-2 col-md-6">

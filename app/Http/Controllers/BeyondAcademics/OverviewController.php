@@ -82,7 +82,7 @@ class OverviewController extends Controller
      *  category everywhere it's shown. */
     private function category(): ?ProgramCategory
     {
-        return ProgramCategory::where('name', 'Beyond Acedamics')->with('upload')->first();
+        return ProgramCategory::where('name', 'Beyond Academics')->with('upload')->first();
     }
 
     private function courseOptions(?ProgramCategory $category, ?array $programIds)
@@ -103,7 +103,7 @@ class OverviewController extends Controller
         /** Pulled straight from the same Programs the public Course
          *  Catalogue already shows - nothing new to maintain here, this
          *  page just reflects whatever's set up in Website Setup. Scoped
-         *  to the "Beyond Acedamics" category specifically - coding,
+         *  to the "Beyond Academics" category specifically - coding,
          *  Canva, AI, robotics etc - not every program in the catalogue. */
         $data['featured'] = Program::active()
             ->when($category, fn ($q) => $q->where('program_category_id', $category->id))

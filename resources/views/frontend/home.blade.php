@@ -1,9 +1,9 @@
 @extends('frontend.master')
-@section('title')
-    Online Homeschooling, Academic Support & Future Skills Courses
+@section('title_full')
+    Brainova School | Online Academic Support, Future Skills & Free Assessment | Beyond Classrooms
 @endsection
 @section('meta_description')
-    Brainova is an online school offering Homeschooling, Academic Support, Electives & Enrichment (coding, AI, design) and Social Clubs for students aged 5 to 16. Book a free demo class today.
+    Live online classes for Grades 1 to 8: academic support, coding, AI and creative skills. Take the free assessment to find your child's weak topics.
 @endsection
 
 @section('main')

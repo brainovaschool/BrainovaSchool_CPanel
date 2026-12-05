@@ -26,6 +26,13 @@
 <!-- eventList_area::start  -->
 <div class="eventList_area section_padding ">
     <div class="container">
+        @if ($events->isEmpty())
+            <div class="row">
+                <div class="col-12 text-center">
+                    <p class="mb-0">New events are coming soon. Follow us on Instagram and Facebook for updates.</p>
+                </div>
+            </div>
+        @endif
         <div class="row align-items-center">
 
 

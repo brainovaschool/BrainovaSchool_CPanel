@@ -45,7 +45,7 @@
                     @endif
                 </div>
                 @if (!$cat)
-                    <p class="ba-hero-missing">No "Beyond Acedamics" category found in Website Setup &rarr; Course Catalogue &rarr; Program Category.</p>
+                    <p class="ba-hero-missing">No "Beyond Academics" category found in Website Setup &rarr; Course Catalogue &rarr; Program Category.</p>
                 @endif
             </div>
 

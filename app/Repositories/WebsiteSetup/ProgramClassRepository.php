@@ -603,7 +603,7 @@ class ProgramClassRepository
         $routeName = match ($program->category?->name) {
             'Homeschooling'    => 'homeschooling.course-details',
             'Academics Boost'  => 'core-academics.course-details',
-            'Beyond Acedamics' => 'beyond-academics.course-details',
+            'Beyond Academics' => 'beyond-academics.course-details',
             'Beyond Screens'   => 'beyond-screens.course-details',
             default            => 'dashboard',
         };

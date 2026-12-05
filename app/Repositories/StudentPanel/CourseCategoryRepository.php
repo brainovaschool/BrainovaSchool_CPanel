@@ -23,13 +23,15 @@ class CourseCategoryRepository
     use ReturnFormatTrait;
 
     /** Slug (used in the URL and sidebar) -> real ProgramCategory name.
-     *  "beyond-academics" maps to the DB's actual (misspelled) category
-     *  name - this is not a typo to fix, the admin side already matches
-     *  it exactly the same way. */
+     *  The category was named "Beyond Acedamics" (typo) everywhere,
+     *  including the DB row itself - fixed repo-wide together with a
+     *  one-time data rename in MigrationRunnerController (website fix
+     *  list T8). Run /db/migrate/{key} after deploying this, or this
+     *  lookup won't match the still-misspelled live row. */
     public const CATEGORIES = [
         'homeschooling'    => 'Homeschooling',
         'academics-boost'  => 'Academics Boost',
-        'beyond-academics' => 'Beyond Acedamics',
+        'beyond-academics' => 'Beyond Academics',
         'beyond-screens'   => 'Beyond Screens',
     ];
 

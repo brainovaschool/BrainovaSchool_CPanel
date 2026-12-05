@@ -200,6 +200,16 @@ class MigrationRunnerController extends Controller
             $seed = 'error: ' . $e->getMessage();
         }
 
+        // "Beyond Acedamics" -> "Beyond Academics" (typo fix, website fix list
+        // T8). Idempotent — once renamed, 0 rows match and this is a no-op.
+        $beyondAcademicsRename = 'skipped';
+        try {
+            $renamed = ProgramCategory::where('name', 'Beyond Acedamics')->update(['name' => 'Beyond Academics']);
+            $beyondAcademicsRename = $renamed ? "ok — renamed {$renamed} category row(s)" : 'ok — already renamed (0 rows matched)';
+        } catch (\Throwable $e) {
+            $beyondAcademicsRename = 'error: ' . $e->getMessage();
+        }
+
         // Starter testimonials + reviews (idempotent — matched on name + type).
         $tm = 'skipped';
         try {
@@ -255,6 +265,7 @@ class MigrationRunnerController extends Controller
             '<pre style="font:14px/1.5 monospace;padding:24px">'
             . e($migrate) . "\n\nPermissions: " . e($perms)
             . "\nCatalogue seed: " . e($seed)
+            . "\nBeyond Academics rename: " . e($beyondAcademicsRename)
             . "\nTestimonials seed: " . e($tm)
             . "\nNotice seed: " . e($notice)
             . "\nDashboard features seed: " . e($features)
@@ -3924,9 +3935,9 @@ class MigrationRunnerController extends Controller
             return response('Run /db/seed-class-content-demo/{key} first — the Robotics (Demo) class, subject and teacher need to exist before this can link a Program to them.', 422);
         }
 
-        $category = ProgramCategory::where('name', 'Beyond Acedamics')->first();
+        $category = ProgramCategory::where('name', 'Beyond Academics')->first();
         if (!$category) {
-            return response('No "Beyond Acedamics" program category found.', 422);
+            return response('No "Beyond Academics" program category found.', 422);
         }
 
         $program = Program::where('slug', 'robotics-explorers-demo')->first();
@@ -4525,11 +4536,9 @@ class MigrationRunnerController extends Controller
             foreach ($program->teachers as $teacher) {
                 $teacherUser = $teacher->user_id ? \App\Models\User::find($teacher->user_id) : null;
                 $academicsBoost   = $categoryName === 'Academics Boost'   ? 'YES (this program IS Academics Boost)'   : 'no (this program is not Academics Boost)';
-                // The category row is actually named "Beyond Acedamics"
-                // (typo, matches every other lookup of it in this app) -
-                // teachesInCategory('Beyond Academics') would never match
-                // anything, which was the actual bug.
-                $beyondAcademics  = $categoryName === 'Beyond Acedamics'  ? 'YES (this program IS Beyond Academics)'  : 'no (this program is not Beyond Academics)';
+                // The category row was named "Beyond Acedamics" (typo) -
+                // renamed repo-wide including the DB row (website fix list T8).
+                $beyondAcademics  = $categoryName === 'Beyond Academics'  ? 'YES (this program IS Beyond Academics)'  : 'no (this program is not Beyond Academics)';
                 $lines[] = sprintf(
                     "  Teacher: %s %s (staff #%d)%s\n    Academics Boost sidebar would show: %s\n    Beyond Academics sidebar would show: %s",
                     $teacher->first_name,

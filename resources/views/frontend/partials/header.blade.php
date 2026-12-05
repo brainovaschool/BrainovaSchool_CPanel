@@ -13,7 +13,11 @@
          Centralising the " | Brainova School | Beyond Classrooms" suffix
          here means every page gets it automatically, with no per-page
          template needing to repeat it. --}}
-    <title>@yield('title', 'Home') | Brainova School | Beyond Classrooms</title>
+    {{-- A page can set @section('title_full') instead of 'title' to supply its
+         whole <title> verbatim, bypassing the "{title} | Brainova School |
+         Beyond Classrooms" suffix below - used by the home page (T4), whose
+         exact SEO title has "Brainova School" at the front, not repeated twice. --}}
+    <title>@hasSection('title_full')@yield('title_full')@else@yield('title', 'Home') | Brainova School | Beyond Classrooms@endif</title>
     <meta name="description" content="@yield('meta_description', setting('application_name'))">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">

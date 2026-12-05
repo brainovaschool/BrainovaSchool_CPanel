@@ -30,7 +30,7 @@
                         <li class="sidebar-menu-item {{ set_menu(["student-panel-course/{$spSlug}*"]) }}">
                             <a class="parent-item-content has-arrow">
                                 <i class="las {{ $spCategoryIcons[$spSlug] ?? 'la-book-open' }}"></i>
-                                <span class="on-half-expanded">{{ $spCategoryName === 'Beyond Acedamics' ? 'Beyond Academics' : $spCategoryName }}</span>
+                                <span class="on-half-expanded">{{ $spCategoryName }}</span>
                             </a>
                             <ul class="child-menu-list">
                                 <li class="sidebar-menu-item {{ set_menu(["student-panel-course/{$spSlug}/overview"]) }}">

@@ -107,7 +107,8 @@ class FrontendRepository implements FrontendInterface
     // Events
     public function events()
     {
-        return Event::where('session_id', setting('session'))->where('status', Status::ACTIVE)->orderBy('id', 'desc')->paginate(6);
+        // Hides past events (T7) - same cutoff as comingEvents() below.
+        return Event::where('session_id', setting('session'))->where('status', Status::ACTIVE)->where('date', '>=', date('Y-m-d'))->orderBy('date')->paginate(6);
     }
 
     public function eventDetail($id)

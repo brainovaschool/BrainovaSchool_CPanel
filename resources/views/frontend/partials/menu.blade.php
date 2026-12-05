@@ -118,7 +118,7 @@
 
                                     <li><a href="{{ route('frontend.events') }}">{{ ___('frontend.Events') }}</a></li>
 
-                                    <!-- Community: unchanged, already working -->
+                                    @if (false) {{-- Community hidden: website fix list T1 - submenu pages 404/not ready. Route/views untouched; flip to true (or delete this @if/@endif pair) once ready. --}}
                                     <li class="has-programs-menu">
                                         <a href="#">Community</a>
                                         <ul class="submenu">
@@ -129,7 +129,7 @@
                                         </ul>
                                     </li>
 
-                                    <!-- Resources: unchanged, already working -->
+                                    @endif {{-- /Community --}} @if (false) {{-- Resources hidden: website fix list T1 - submenu pages 404/not ready. Route/views untouched; flip to true (or delete this @if/@endif pair) once ready. --}}
                                     <li class="has-programs-menu">
                                         <a href="#">Resources</a>
                                         <ul class="submenu">
@@ -140,8 +140,13 @@
                                         </ul>
                                     </li>
 
-                                    <li class="d-lg-none"><a href="{{ route('frontend.online-admission') }}">{{ ___('frontend.online_admission') }}</a></li>
+                                    @endif {{-- /Resources --}}
+                    <li class="d-lg-none"><a href="{{ route('frontend.online-admission') }}">{{ ___('frontend.online_admission') }}</a></li>
                                     <li class="d-lg-none"><a href="{{ route('frontend.book-free-trial') }}">Demo Class</a></li>
+                    {{-- Free Assessment: shown as a header button on desktop (see
+                         contact_btn below); the button itself is hidden on mobile,
+                         so it needs its own entry in this same menu list (T2). --}}
+                    <li class="d-lg-none"><a href="{{ route('frontend.register-assessment') }}">Free Assessment</a></li>
                                 </ul>
                             </nav>
                         </div>
@@ -163,6 +168,8 @@
                                             <li><a href="{{ route('frontend.book-free-trial') }}">Demo Class</a></li>
                                         </ul>
                                     </div>
+                                    {{-- Free Assessment: secondary/outline button next to Contact Us (T2). Hidden on mobile - see the Free Assessment entry added to #mobile-menu above instead. --}}
+                                    <a href="{{ route('frontend.register-assessment') }}" class="theme_line_btn small_btn3 min_windth_150 text-center">Free Assessment</a>
                                 </div>
                             </div>
                         </div>
