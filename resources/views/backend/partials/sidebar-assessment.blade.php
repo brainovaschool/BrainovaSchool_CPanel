@@ -1,5 +1,6 @@
 @php($canLaunchAssessment = env('ASSESSMENT_SYSTEM_AUTH_SECRET') && assessmentSystemRoleAllowed((int) auth()->user()?->role_id))
 @php($canManageAssessment = hasPermission('assessment_manage'))
+@php($canManageSlotsAndLeads = $canManageAssessment || $canLaunchAssessment)
 @if ($canLaunchAssessment || $canManageAssessment)
     <li class="sidebar-menu-item {{ set_menu(['assessment-system*', 'assessment-slot*', 'assessment-lead*']) }}">
         <a class="parent-item-content has-arrow">
@@ -19,6 +20,8 @@
                 <li class="sidebar-menu-item {{ set_menu(['assessment-system/access']) }}">
                     <a href="{{ route('assessment-system.access-form') }}">{{ ___('setting.Assessment Staff Access') }}</a>
                 </li>
+            @endif
+            @if ($canManageSlotsAndLeads)
                 <li class="sidebar-menu-item {{ set_menu(['assessment-slot*']) }}">
                     <a href="{{ route('assessment-slot.index') }}">{{ ___('setting.Assessment Slots') }}</a>
                 </li>

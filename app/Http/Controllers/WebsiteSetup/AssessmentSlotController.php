@@ -8,10 +8,13 @@ use App\Repositories\WebsiteSetup\AssessmentSlotRepository;
 use Illuminate\Http\Request;
 
 // Admin management of the time slots visitors pick from on the public
-// "book an assessment" page. Gated by the assessment_manage permission,
-// same as the rest of the Assessment System's own admin pages
-// (AssessmentSystemController's deployForm/accessForm) - delegatable to
-// a restricted role instead of staying Superadmin/Admin-only.
+// "book an assessment" page. Open to the assessment_manage permission
+// (Roles & Permissions) OR any role checked on the existing Assessment
+// Staff Access checklist (Assessment System -> Staff Access) - the
+// Permissions picker doesn't expose a category for every custom role
+// setup out there, so this checklist (which already has to be kept
+// current for who can open the tool) is the simpler single place to
+// grant this from.
 class AssessmentSlotController extends Controller
 {
     private $repo;
@@ -23,7 +26,7 @@ class AssessmentSlotController extends Controller
 
     private function guard(Request $request)
     {
-        if (! authHasPermission('assessment_manage')) {
+        if (! authHasPermission('assessment_manage') && ! assessmentSystemRoleAllowed((int) $request->user()->role_id)) {
             abort(403);
         }
     }

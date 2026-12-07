@@ -78,8 +78,8 @@ Route::middleware(saasMiddleware())->group(function () {
 
     // Management of the public "book an assessment" funnel: the
     // bookable time slots, and the resulting leads - see
-    // AssessmentSlotController/AssessmentLeadController. Gated by
-    // assessment_manage, same as the routes just above.
+    // AssessmentSlotController/AssessmentLeadController for the two ways
+    // in (assessment_manage permission, or the Staff Access checklist).
     Route::middleware(['auth.routes'])->controller(\App\Http\Controllers\WebsiteSetup\AssessmentSlotController::class)->prefix('assessment-slot')->name('assessment-slot.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');

@@ -17,13 +17,13 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 
 // Read-only triage list for assessment leads - a lead is never
-// hand-edited here, only created by the public booking form. Gated by
-// the assessment_manage permission, same as AssessmentSlotController.
+// hand-edited here, only created by the public booking form. Gated the
+// same way as AssessmentSlotController - see that class's comment.
 class AssessmentLeadController extends Controller
 {
     private function guard(Request $request)
     {
-        if (! authHasPermission('assessment_manage')) {
+        if (! authHasPermission('assessment_manage') && ! assessmentSystemRoleAllowed((int) $request->user()->role_id)) {
             abort(403);
         }
     }
