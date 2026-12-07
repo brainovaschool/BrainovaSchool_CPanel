@@ -139,15 +139,23 @@ class MeetingBookingController extends Controller
     }
 
     /**
-     * A real Google Meet link when Calendar is connected (see
-     * AssessmentLeadController::calendarConnect()); otherwise a free,
-     * no-login Jitsi room keyed off the lead's own id, so a meeting link
-     * always exists from the moment a slot is booked, same as it would
-     * once Calendar is connected - nothing downstream has to handle "no
-     * link yet" as a separate case.
+     * Three tiers, in order: (1) a fixed, permanent Google Meet link the
+     * admin set up themselves (see AssessmentLeadController::meetingLinkSettings()) -
+     * always the same URL, and the admin is always its host/owner so it
+     * never shows "Ask to join" for them, however many bookings reuse it;
+     * (2) a one-off Calendar-generated Meet link, when Calendar is
+     * connected instead; (3) a free, no-login Jitsi room keyed off the
+     * lead's own id. A meeting link always exists from the moment a slot
+     * is booked either way - nothing downstream has to handle "no link
+     * yet" as a separate case.
      */
     private function buildMeetingLink(AssessmentLead $lead, AssessmentSlot $slot): string
     {
+        $fixedLink = trim((string) setting('assessment_fixed_meeting_link'));
+        if ($fixedLink !== '') {
+            return $fixedLink;
+        }
+
         try {
             $start = Carbon::createFromFormat('Y-m-d g:i A', $slot->slot_date->format('Y-m-d').' '.$slot->start_time);
             $end = $slot->end_time

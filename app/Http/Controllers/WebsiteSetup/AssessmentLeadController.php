@@ -5,6 +5,7 @@ namespace App\Http\Controllers\WebsiteSetup;
 use App\Http\Controllers\AssessmentSystemController;
 use App\Http\Controllers\Controller;
 use App\Mail\AssessmentInviteMail;
+use App\Mail\AssessmentMeetingReminderMail;
 use App\Models\Setting;
 use App\Models\WebsiteSetup\AssessmentLead;
 use App\Models\WebsiteSetup\AssessmentSlot;
@@ -60,6 +61,7 @@ class AssessmentLeadController extends Controller
         $data['calendarConnected'] = (new \App\Services\GoogleCalendarClient())->isConfigured();
         $data['calendarClientId'] = setting('assessment_calendar_client_id') ?: setting('ai_helper_drive_client_id');
         $data['calendarClientSecret'] = setting('assessment_calendar_client_secret') ?: setting('ai_helper_drive_client_secret');
+        $data['fixedMeetingLink'] = setting('assessment_fixed_meeting_link');
 
         return view('website-setup.assessment-lead.index', compact('data'));
     }
@@ -171,6 +173,34 @@ class AssessmentLeadController extends Controller
         return back()->with('success', 'Saved. Now click "Connect Google Calendar" below to finish.');
     }
 
+    /**
+     * A single, permanent Google Meet link (one the admin created and
+     * owns in the Google Meet app - "New meeting" -> "Create a meeting
+     * for later" - which is always the same URL and always has them as
+     * its host) used for every booked meeting instead of a fresh
+     * Calendar-generated link each time. Set this to stop "Ask to join"
+     * showing up: the admin is always the room's owner, so opening it
+     * from their own Google account never knocks, no matter who else is
+     * invited to that same room. Takes priority over the Calendar
+     * connection above (see MeetingBookingController::buildMeetingLink()) -
+     * leave it blank to go back to a fresh link per booking.
+     */
+    public function meetingLinkSettings(Request $request)
+    {
+        $this->guard($request);
+
+        $request->validate([
+            'assessment_fixed_meeting_link' => 'nullable|string|max:500',
+        ]);
+
+        Setting::updateOrCreate(
+            ['name' => 'assessment_fixed_meeting_link'],
+            ['value' => trim((string) $request->input('assessment_fixed_meeting_link'))]
+        );
+
+        return back()->with('success', 'Meeting link saved.');
+    }
+
     // Sends the admin to Google's own consent screen. access_type=offline +
     // prompt=consent are both required to actually get a refresh_token back.
     public function calendarConnect(Request $request)
@@ -272,21 +302,30 @@ class AssessmentLeadController extends Controller
 
         $lead = AssessmentLead::findOrFail($id);
 
-        if (! $lead->assessment_link) {
-            return back()->with('danger', 'This lead has no assessment link yet to resend.');
+        if (! $lead->assessment_link && ! $lead->meeting_link) {
+            return back()->with('danger', 'This lead has nothing to resend yet.');
         }
 
         if ($this->sendInviteMail($lead)) {
-            return back()->with('success', 'Assessment link resent to '.$lead->email.'.');
+            return back()->with('success', ($lead->status === AssessmentLead::STATUS_BOOKED_MEETING ? 'Meeting link' : 'Assessment link').' resent to '.$lead->email.'.');
         }
 
         return back()->with('danger', 'Could not send the email - please try again shortly.');
     }
 
-    /** Shared by resend() (one lead, visible errors) and bulkResend()
-     *  (many leads, errors just get skipped and counted). */
+    /**
+     * Shared by resend() (one lead, visible errors) and bulkResend()
+     * (many leads, errors just get skipped and counted). Sends whichever
+     * link this lead actually needs right now: once a meeting is booked,
+     * "resend" means the meeting link + confirm button, not the original
+     * assessment-test invite, which the parent already used.
+     */
     private function sendInviteMail(AssessmentLead $lead): bool
     {
+        if ($lead->status === AssessmentLead::STATUS_BOOKED_MEETING && $lead->meeting_link) {
+            return $this->sendMeetingMail($lead);
+        }
+
         try {
             Mail::to($lead->email)->send(new AssessmentInviteMail([
                 'guardian_name' => $lead->guardian_name,
@@ -310,9 +349,31 @@ class AssessmentLeadController extends Controller
         }
     }
 
-    /** Resends the assessment invite email to every selected lead that
-     *  actually has one to resend - a lead with no assigned assessment
-     *  yet is silently skipped and counted, not an error. */
+    private function sendMeetingMail(AssessmentLead $lead): bool
+    {
+        try {
+            Mail::to($lead->email)->send(new AssessmentMeetingReminderMail([
+                'guardian_name' => $lead->guardian_name,
+                'student_name' => $lead->student_name,
+                'slot_label' => $lead->booked_slot_label ?: (optional($lead->slot)->slot_date?->format('D, d M Y').' · '.optional($lead->slot)->time_label),
+                'meeting_link' => $lead->meeting_link,
+                'confirm_link' => URL::signedRoute('frontend.confirm-meeting', ['lead' => $lead->id], now()->addDays(30)),
+                'timeframe' => 'justBooked',
+            ]));
+            $lead->link_sent_at = now();
+            $lead->save();
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Assessment lead meeting-link resend failed for lead '.$lead->id.': '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    /** Resends whichever link each selected lead actually has (meeting
+     *  link once booked, assessment link before that) - one with
+     *  neither yet is silently skipped and counted, not an error. */
     public function bulkResend(Request $request)
     {
         $this->guard($request);
@@ -327,7 +388,7 @@ class AssessmentLeadController extends Controller
         $skipped = 0;
 
         foreach ($leads as $lead) {
-            if (! $lead->assessment_link) {
+            if (! $lead->assessment_link && ! $lead->meeting_link) {
                 $skipped++;
                 continue;
             }

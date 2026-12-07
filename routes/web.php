@@ -103,6 +103,7 @@ Route::middleware(saasMiddleware())->group(function () {
         Route::get('/calendar-connect', 'calendarConnect')->name('calendar-connect');
         Route::get('/calendar-callback', 'calendarCallback')->name('calendar-callback');
         Route::post('/calendar-disconnect', 'calendarDisconnect')->name('calendar-disconnect');
+        Route::post('/meeting-link-settings', 'meetingLinkSettings')->name('meeting-link-settings');
     });
 
     Route::get('/test-emails', function () {

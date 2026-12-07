@@ -18,12 +18,34 @@
 
         <div class="card ot-card mb-20">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h4 class="mb-0">Google Meet for meetings</h4>
+                <h4 class="mb-0">Meeting link for parents</h4>
+                <span class="badge-basic-{{ $data['fixedMeetingLink'] ? 'success' : 'warning' }}-text">{{ $data['fixedMeetingLink'] ? 'Fixed link set' : 'Using a fresh link each time' }}</span>
+            </div>
+            <div class="card-body">
+                <p class="text-secondary mb-3">
+                    Paste one permanent Google Meet link here (in the Google Meet app: "New meeting" → "Create a meeting for later") and every booked meeting will use that exact same link, with you as its host — so you never have to click "Ask to join" on your own meeting. Leave this blank to go back to a fresh link generated per booking.
+                </p>
+                <form method="post" action="{{ route('assessment-lead.meeting-link-settings') }}" class="d-flex align-items-end gap-2 flex-wrap">
+                    @csrf
+                    <div class="flex-grow-1">
+                        <label class="form-label">Your permanent Google Meet link</label>
+                        <input type="text" name="assessment_fixed_meeting_link" class="form-control" placeholder="https://meet.google.com/xxx-xxxx-xxx" value="{{ $data['fixedMeetingLink'] }}">
+                    </div>
+                    <button type="submit" class="btn btn-sm ot-btn-primary">Save</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card ot-card mb-20">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">Google Calendar (optional — a fresh link per meeting instead)</h4>
                 <span class="badge-basic-{{ $data['calendarConnected'] ? 'success' : 'danger' }}-text">{{ $data['calendarConnected'] ? 'Connected' : 'Not connected' }}</span>
             </div>
             <div class="card-body">
-                @if ($data['calendarConnected'])
-                    <p class="text-secondary mb-3">Connected — every meeting a parent books now gets a real Google Meet link automatically.</p>
+                @if ($data['fixedMeetingLink'])
+                    <p class="text-secondary mb-0">Not used right now — the fixed meeting link above takes priority. Clear it first if you'd rather have a new Google Meet link generated for every booking instead.</p>
+                @elseif ($data['calendarConnected'])
+                    <p class="text-secondary mb-3">Connected — every meeting a parent books now gets its own real Google Meet link automatically.</p>
                     <form method="post" action="{{ route('assessment-lead.calendar-disconnect') }}">
                         @csrf
                         <button type="submit" class="btn btn-sm btn-danger">Disconnect</button>
