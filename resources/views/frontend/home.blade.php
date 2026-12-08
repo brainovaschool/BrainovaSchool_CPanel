@@ -3,7 +3,7 @@
     Brainova School | Online Academic Support, Future Skills & Free Assessment | Beyond Classrooms
 @endsection
 @section('meta_description')
-    Live online classes for Grades 1 to 8: academic support, coding, AI and creative skills. Take the free assessment to find your child's weak topics.
+    Live online classes for Grades 1 to 8. Take the free assessment to find your child's weak topics, then get tuition support. New short courses launch this winter.
 @endsection
 
 @section('main')
@@ -45,6 +45,15 @@
 
     @include('frontend.partials.home.welcome')
 
+    @include('frontend.partials.start-with-assessment')
+
+    {{-- Website fix list v2, T5: the 4 stat cards (12+/10+/8+/20+, later
+         relabelled to real category names/counts) don't reflect anything
+         true about the school today, so they're hidden rather than shown
+         with any number. Flip this @if to true once the winter courses
+         launch and the counts are computed live from published programs
+         per category - see docs/course-publishing.md. --}}
+    @if (false)
     <!-- FACILITES_AREA::START  -->
     <div class="facilites_area">
         <div class="container">
@@ -70,6 +79,7 @@
         </div>
     </div>
     <!-- FACILITES_AREA::END  -->
+    @endif
 
     @include('frontend.partials.home.videos', ['videos' => $data['videos']])
 

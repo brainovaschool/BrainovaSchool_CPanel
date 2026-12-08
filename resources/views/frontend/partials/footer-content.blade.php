@@ -11,7 +11,12 @@
                                     <img height="60" src="{{ @globalAsset(setting('light_logo'), '154X38.webp') }}" alt="Brainova School">
                                 </a>
                             </div>
-                            <p class="description_text">Brainova is an online school for Grades 1 to 8: live academic support, future skills and creative courses, with a free assessment to find your child's weak topics.</p>
+                            {{-- Website fix list v2, T9. English only; this paragraph has no
+                                 separate Urdu string anywhere in the app (it's plain hardcoded
+                                 text, not routed through ___()), so there's no existing Urdu
+                                 version to keep in sync - TODO for the founder if an Urdu
+                                 translation of this line is wanted. --}}
+                            <p class="description_text">Brainova is an online school for Grades 1 to 8: a free assessment to find your child's weak topics, tuition support, live coding classes and new short courses launching this winter.</p>
                         </div>
                     </div>
                     <div class="col-xl-2 col-lg-2 col-md-6">

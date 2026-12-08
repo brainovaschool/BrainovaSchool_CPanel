@@ -237,6 +237,7 @@ class FrontendController extends Controller
 
         $categories = \App\Models\WebsiteSetup\ProgramCategory::where('status', 1)
             ->with('upload')
+            ->withCount(['programs as active_programs_count' => fn ($q) => $q->where('status', 1)])
             ->orderBy('sort_order')->orderBy('name')->get();
 
         $activeCategory = trim((string) $request->query('category', 'all')) ?: 'all';
@@ -264,9 +265,14 @@ class FrontendController extends Controller
             'primary_cta'   => ['label' => 'Talk to admissions', 'route' => 'frontend.contact'],
             'secondary_cta' => ['label' => 'Start online admission', 'route' => 'frontend.online-admission'],
         ];
+        // T17: a category with no published program would open an empty
+        // tab, so it's left out of the pill list entirely (the category
+        // landing page itself still works via a direct/bookmarked link —
+        // it already has its own "no programs match" empty-state).
         $data['categories'] = array_merge(
             [['slug' => 'all', 'label' => 'All programs']],
-            $categories->map(fn ($c) => ['slug' => $c->slug, 'label' => $c->name])->all()
+            $categories->filter(fn ($c) => $c->active_programs_count > 0)
+                ->map(fn ($c) => ['slug' => $c->slug, 'label' => $c->name])->all()
         );
         $data['courses']             = $paginator->getCollection();
         $data['active_category']     = $activeCategory;
@@ -359,7 +365,7 @@ class FrontendController extends Controller
     {
         return [
             ['q' => 'Which program should we start with?', 'a' => 'Share your child’s grade band and weekly availability — admissions will point you to a short diagnostic or straight enrolment when the placement is obvious.'],
-            ['q' => 'Are programs online or on campus?', 'a' => 'Most younger cohorts are face-to-face. Middle and upper programs often blend live sessions with portal tasks; the exact mix is published in each intake letter.'],
+            ['q' => 'Are programs online or on campus?', 'a' => 'All Brainova classes are live online for now.'],
             ['q' => 'Fees, scholarships and payment plans?', 'a' => 'Contact admissions or complete the online admission flow — counsellors share the current fee grid, sibling policies and any term-limited bursaries.'],
         ];
     }

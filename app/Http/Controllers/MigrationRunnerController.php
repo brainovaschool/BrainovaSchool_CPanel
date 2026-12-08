@@ -244,6 +244,91 @@ class MigrationRunnerController extends Controller
             $statCardFix = 'error: ' . $e->getMessage();
         }
 
+        // Website fix list v2, T13/T15/T16 — only the Scratch Beginner
+        // Course and the 6 Homeschooling grade cards stay published;
+        // everything else is hidden (status 0) until the founder switches
+        // it on. Matched by exact title (trimmed, case-insensitive), so
+        // idempotent — a row already in the right state is a no-op.
+        $programVisibility = 'skipped';
+        try {
+            $publishTitles = [
+                'scratch beginner course',
+                'pre-k & kindergarten programme',
+                'grade 1 programme',
+                'grade 2 programme',
+                'grade 3 programme',
+                'grade 4 programme',
+                'grade 5 programme',
+            ];
+            $hideTitles = [
+                'candle making',
+                'coding basics',
+                'ai sparklab',
+                'advanced maths',
+                'advanced english',
+                'brainova mathematics confidence pathway',
+                'science lab juniors',
+                'canva & digital content creation',
+            ];
+            $placeholders = fn (array $titles) => implode(',', array_fill(0, count($titles), '?'));
+
+            $published = Program::whereRaw('LOWER(TRIM(title)) IN (' . $placeholders($publishTitles) . ')', $publishTitles)
+                ->where('status', '!=', 1)->update(['status' => 1]);
+            $hidden = Program::whereRaw('LOWER(TRIM(title)) IN (' . $placeholders($hideTitles) . ')', $hideTitles)
+                ->where('status', '!=', 0)->update(['status' => 0]);
+
+            // T15 — the Scratch course's title was stored in lowercase.
+            $titleFixed = Program::whereRaw('LOWER(TRIM(title)) = ?', ['scratch beginner course'])
+                ->where('title', '!=', 'Scratch Beginner Course')
+                ->update(['title' => 'Scratch Beginner Course']);
+
+            // T16 — the 6 Homeschooling cards aren't open for enrolment yet
+            // (proper schooling starts 2027), so the "Open enrolment" line
+            // their `enrolled` field was showing is cleared.
+            $enrolmentCleared = Program::whereRaw('LOWER(TRIM(title)) IN (' . $placeholders($publishTitles) . ')', $publishTitles)
+                ->where('title', '!=', 'Scratch Beginner Course')
+                ->whereNotNull('enrolled')
+                ->update(['enrolled' => null]);
+
+            $programVisibility = "ok — {$published} published, {$hidden} hidden, {$titleFixed} title(s) fixed, {$enrolmentCleared} enrolment line(s) cleared";
+        } catch (\Throwable $e) {
+            $programVisibility = 'error: ' . $e->getMessage();
+        }
+
+        // Website fix list v2, T14 — "Brainova Mathematics Confidence
+        // Pathway" exists as two identical rows under different slugs.
+        // Keep whichever has real relational data (enrolled students /
+        // classes / live sessions); if neither does — expected, since
+        // nobody has enrolled in this still-hidden catalogue entry — keep
+        // the lowest id (the original) and remove the rest. Never deletes
+        // a row with an enrolled student, so this is safe to leave running
+        // on every visit once the duplicate is gone (0 extra rows = no-op).
+        $mathDupeFix = 'skipped';
+        try {
+            $dupes = Program::whereRaw('LOWER(TRIM(title)) = ?', ['brainova mathematics confidence pathway'])->get();
+            if ($dupes->count() > 1) {
+                $ranked = $dupes->sortBy(function ($p) {
+                    $relevance = $p->students()->count() + $p->programClasses()->count() + $p->liveClasses()->count();
+                    return (-$relevance * 1000000) + $p->id;
+                })->values();
+                $keep = $ranked->first();
+                $removed = 0;
+                foreach ($ranked->slice(1) as $dupe) {
+                    if ($dupe->students()->count() === 0) {
+                        $dupe->delete();
+                        $removed++;
+                    }
+                }
+                $mathDupeFix = $removed
+                    ? "ok — removed {$removed} duplicate row(s), kept id {$keep->id}"
+                    : 'not removed — a duplicate row has enrolled students, left for manual review';
+            } else {
+                $mathDupeFix = 'ok — no duplicate found (0 or 1 matching row)';
+            }
+        } catch (\Throwable $e) {
+            $mathDupeFix = 'error: ' . $e->getMessage();
+        }
+
         // Starter testimonials + reviews (idempotent — matched on name + type).
         $tm = 'skipped';
         try {
@@ -301,6 +386,8 @@ class MigrationRunnerController extends Controller
             . "\nCatalogue seed: " . e($seed)
             . "\nBeyond Academics rename: " . e($beyondAcademicsRename)
             . "\nHomepage stat cards: " . e($statCardFix)
+            . "\nProgram visibility (v2 T13/T15/T16): " . e($programVisibility)
+            . "\nMath Confidence Pathway duplicate (v2 T14): " . e($mathDupeFix)
             . "\nTestimonials seed: " . e($tm)
             . "\nNotice seed: " . e($notice)
             . "\nDashboard features seed: " . e($features)

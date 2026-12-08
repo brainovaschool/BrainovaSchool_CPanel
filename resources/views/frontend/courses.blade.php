@@ -101,6 +101,8 @@
         </section>
     @endif
 
+    @include('frontend.partials.start-with-assessment')
+
     <section class="fe-courses-grid section_padding pt-4">
         <div class="container">
             <div class="fe-courses-toolbar">
