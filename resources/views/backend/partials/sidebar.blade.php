@@ -1182,7 +1182,7 @@
                      easy to find (used to be split between Website Setup and a
                      standalone Program Waitlist item). -->
                 @if ((hasPermission('program_category_read') || hasPermission('program_focus_read') || hasPermission('program_read') || hasPermission('testimonial_read') || hasPermission('trial_slot_read') || hasPermission('program_waitlist_read')) && hasFeature('course_catalogue'))
-                    <li class="sidebar-menu-item {{ set_menu(['program-category*', 'program-focus*', 'program/*', 'testimonial*', 'trial-slot*', 'program-waitlist*']) }}">
+                    <li class="sidebar-menu-item {{ set_menu(['program-category*', 'program-focus*', 'program/*', 'program-import*', 'testimonial*', 'trial-slot*', 'program-waitlist*']) }}">
                         <a class="parent-item-content has-arrow">
                             <i class="las la-graduation-cap"></i>
                             <span class="on-half-expanded">Course Catalogue</span>
@@ -1201,6 +1201,14 @@
                             @if (hasPermission('program_read'))
                                 <li class="sidebar-menu-item {{ set_menu(['program', 'program/*']) }}">
                                     <a href="{{ route('program.index') }}">{{ ___('settings.programs') }}</a>
+                                </li>
+                            @endif
+                            @if (hasPermission('program_update'))
+                                <li class="sidebar-menu-item {{ set_menu(['program-import*']) }}">
+                                    <a href="{{ route('program-import.create') }}">Import Programs (CSV)</a>
+                                </li>
+                                <li class="sidebar-menu-item {{ set_menu(['program-import/package*']) }}">
+                                    <a href="{{ route('program-import.package-form') }}">Import Course Package</a>
                                 </li>
                             @endif
                             @if (hasPermission('testimonial_read'))

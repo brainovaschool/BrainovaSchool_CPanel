@@ -21,11 +21,21 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h4 class="mb-0">{{ $data['title'] }}</h4>
-                    @if (hasPermission('program_create'))
-                        <a href="{{ route('program.create') }}" class="btn btn-lg ot-btn-primary">
-                            <span><i class="fa-solid fa-plus"></i> </span><span>{{ ___('common.add') }}</span>
-                        </a>
-                    @endif
+                    <div>
+                        @if (hasPermission('program_update'))
+                            <a href="{{ route('program-import.package-form') }}" class="btn btn-lg btn-outline-secondary">
+                                <span><i class="fa-solid fa-box-open"></i> </span><span>Import Course Package</span>
+                            </a>
+                            <a href="{{ route('program-import.create') }}" class="btn btn-lg btn-outline-secondary">
+                                <span><i class="fa-solid fa-file-csv"></i> </span><span>Import Programs (CSV)</span>
+                            </a>
+                        @endif
+                        @if (hasPermission('program_create'))
+                            <a href="{{ route('program.create') }}" class="btn btn-lg ot-btn-primary">
+                                <span><i class="fa-solid fa-plus"></i> </span><span>{{ ___('common.add') }}</span>
+                            </a>
+                        @endif
+                    </div>
                 </div>
                 <div class="card-body">
                     @if (hasPermission('program_delete') || hasPermission('program_update'))

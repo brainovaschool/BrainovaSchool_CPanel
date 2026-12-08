@@ -24,6 +24,7 @@ use App\Http\Controllers\WebsiteSetup\GalleryCategoryController;
 use App\Http\Controllers\WebsiteSetup\DepartmentContactController;
 use App\Http\Controllers\WebsiteSetup\PagesController;
 use App\Http\Controllers\WebsiteSetup\ProgramController;
+use App\Http\Controllers\WebsiteSetup\ProgramCsvImportController;
 use App\Http\Controllers\WebsiteSetup\ProgramFocusController;
 use App\Http\Controllers\WebsiteSetup\ProgramCategoryController;
 use App\Http\Controllers\WebsiteSetup\TestimonialController;
@@ -160,17 +161,31 @@ Route::middleware(saasMiddleware())->group(function () {
                     Route::post('/store',          'store')->name('store')->middleware('PermissionCheck:program_create', 'DemoCheck');
                     Route::get('/edit/{id}',        'edit')->name('edit')->middleware('PermissionCheck:program_update');
                     Route::put('/update/{id}',      'update')->name('update')->middleware('PermissionCheck:program_update', 'DemoCheck');
-                    // Fills in this program's own content fields (title,
-                    // description, overview, highlights, course objectives/
-                    // outcomes etc.) from one CSV - see ProgramRepository::
-                    // importInfoCsv(). Never touches Category/Teachers/
-                    // Students/Link to Class Content/Status/Price/dates/
-                    // schedule/Image - those stay admin-set.
+                    // Fills in this program's fields from one CSV - the
+                    // original 14 content fields (title, description,
+                    // overview, highlights, course objectives/outcomes etc.)
+                    // plus, since the 09 Program CSV Import Brief, every
+                    // other column too (Category/Focus Area/Teachers/
+                    // Status/Level/Price/dates/schedule/Image and the
+                    // admin-only pricing fields) - see ProgramRepository::
+                    // importInfoCsv() / ProgramCsvImportService.
                     Route::post('/import-info/{id}', 'importInfo')->name('import-info')->middleware('PermissionCheck:program_update', 'DemoCheck');
                     Route::get('/info-sample-csv',   'downloadInfoSample')->name('info-sample-csv')->middleware('PermissionCheck:program_update');
                     Route::delete('/delete/{id}',   'delete')->name('delete')->middleware('PermissionCheck:program_delete', 'DemoCheck');
                     Route::post('/bulk-delete',     'bulkDelete')->name('bulk-delete')->middleware('PermissionCheck:program_delete', 'DemoCheck');
                     Route::post('/bulk-status',     'bulkStatus')->name('bulk-status')->middleware('PermissionCheck:program_update', 'DemoCheck');
+                });
+
+                // 09 Program CSV Import Brief: one CSV row = one whole
+                // program (P3), plus a whole course package zip (P6).
+                // Admin-only - reuses program_update, the same permission
+                // every other Program-mutating route above already needs.
+                Route::controller(ProgramCsvImportController::class)->prefix('program-import')->name('program-import.')->group(function () {
+                    Route::get('/',         'create')->name('create')->middleware('PermissionCheck:program_update');
+                    Route::post('/preview', 'preview')->name('preview')->middleware('PermissionCheck:program_update', 'DemoCheck');
+                    Route::post('/confirm', 'confirm')->name('confirm')->middleware('PermissionCheck:program_update', 'DemoCheck');
+                    Route::get('/package',  'packageForm')->name('package-form')->middleware('PermissionCheck:program_update');
+                    Route::post('/package', 'importPackage')->name('package-import')->middleware('PermissionCheck:program_update', 'DemoCheck');
                 });
 
                 Route::controller(TestimonialController::class)->prefix('testimonial')->name('testimonial.')->group(function () {
