@@ -68,6 +68,23 @@ class Program extends Model
         return $this->belongsTo(Upload::class, 'upload_id', 'id');
     }
 
+    /** The fixed accent-colour choices the Program form's "Accent Colour"
+     *  dropdown offers (_form.blade.php) - single source of truth so the
+     *  09 Program CSV Import Brief's importer validates a row's `accent`
+     *  cell against the exact same list instead of a second hardcoded
+     *  copy of it. */
+    public const ACCENTS = ['teal', 'ocean', 'amber', 'indigo', 'violet', 'rose', 'coral', 'slate'];
+
+    /** Admin-only pricing internals (complexity_factor, level_factor,
+     *  teacher_pay_total, break_even_students) set by the CSV/package
+     *  importer - see ProgramInternalCost's own doc comment for why these
+     *  live in a separate table. Never eager-loaded by any public
+     *  controller. */
+    public function internalCost()
+    {
+        return $this->hasOne(ProgramInternalCost::class, 'program_id', 'id');
+    }
+
     /** Which staff teach this program - set from the Program edit form. */
     public function teachers()
     {

@@ -1,5 +1,5 @@
 @php $p = $data['program'] ?? null; @endphp
-@php $accents = ['teal', 'ocean', 'amber', 'indigo', 'violet', 'rose', 'coral', 'slate']; @endphp
+@php $accents = \App\Models\WebsiteSetup\Program::ACCENTS; @endphp
 
 @if (!$p)
     {{-- Only on Add Program - there's no program yet for the Edit page's
@@ -416,6 +416,29 @@
                 <i class="fa-solid fa-layer-group"></i> Manage Units &amp; Modules
             </a>
             <small class="text-secondary d-block mt-1">Group this course's lessons into Units and Modules — shown on Course Details and the public course page.</small>
+        </div>
+
+        {{-- 09 Program CSV Import Brief, P5: these come only from a program
+             CSV/package import (Course Designer) - read-only here, never on
+             a form input, since there's no pricing engine on the website
+             side. Never shown on any public page. --}}
+        <div class="col-md-12 mb-3">
+            <div class="card" style="background:#f8fafc; border:1px solid #e2e8f0;">
+                <div class="card-body">
+                    <h5 class="mb-2"><i class="fa-solid fa-lock me-1"></i> Internal (admin only — from the Course Designer)</h5>
+                    <div class="row">
+                        <div class="col-md-3 mb-2"><small class="text-secondary d-block">Price (numeric)</small>{{ $p->price_amount ?? '—' }}</div>
+                        <div class="col-md-3 mb-2"><small class="text-secondary d-block">Weeks</small>{{ $p->weeks ?? '—' }}</div>
+                        <div class="col-md-3 mb-2"><small class="text-secondary d-block">Total classes</small>{{ $p->total_classes ?? '—' }}</div>
+                        <div class="col-md-3 mb-2"><small class="text-secondary d-block">Class minutes</small>{{ $p->class_minutes ?? '—' }}</div>
+                        <div class="col-md-3 mb-2"><small class="text-secondary d-block">Complexity factor</small>{{ $p->internalCost?->complexity_factor ?? '—' }}</div>
+                        <div class="col-md-3 mb-2"><small class="text-secondary d-block">Level factor</small>{{ $p->internalCost?->level_factor ?? '—' }}</div>
+                        <div class="col-md-3 mb-2"><small class="text-secondary d-block">Teacher pay total</small>{{ $p->internalCost?->teacher_pay_total ?? '—' }}</div>
+                        <div class="col-md-3 mb-2"><small class="text-secondary d-block">Break-even students</small>{{ $p->internalCost?->break_even_students ?? '—' }}</div>
+                    </div>
+                    <small class="text-secondary">Set by importing a program CSV or course package — see Programs &gt; Import Programs (CSV).</small>
+                </div>
+            </div>
         </div>
     @endif
 

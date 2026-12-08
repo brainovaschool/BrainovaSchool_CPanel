@@ -41,13 +41,14 @@
 
         <div class="card ot-card mb-3">
             <div class="card-body">
-                <h5 class="mb-1"><i class="fa-solid fa-file-csv me-1"></i> Upload course info CSV</h5>
+                <h5 class="mb-1"><i class="fa-solid fa-file-csv me-1"></i> Upload program CSV</h5>
                 <p class="text-secondary mb-2" style="font-size:.85rem;">
-                    Fills in this program's own content fields below - Title, Badge, Description, Age Range, Grade, Lessons, Duration, Format,
-                    Meta Description, Overview Paragraphs, Highlights, Course Objectives and Course Learning Outcomes - from one CSV row.
-                    A blank cell leaves that field as it already is, so a partial file is safe to upload.
-                    Category, Focus Area, Teachers, Students, Link to Class Content, Status, Level, Price, dates, Class days/time and Image stay as you set them here -
-                    a curriculum file has no business changing those.
+                    Fills in this program's fields below from one CSV row - the content fields (Title, Badge, Description, Age Range, Grade,
+                    Lessons, Duration, Format, Meta Description, Overview Paragraphs, Highlights, Course Objectives, Course Learning Outcomes)
+                    and, if the file has them, Category, Focus Area, Teachers, Status, Level, Price, dates, Class days/time, Image and the
+                    admin-only pricing fields too. A blank cell leaves that field as it already is, so either the short original file or the
+                    full column set is safe to upload - and an invalid value (e.g. an unknown category) is skipped and reported without
+                    blocking the rest. Link to Class Content and Students still stay as you set them here.
                     <a href="{{ route('program.info-sample-csv') }}">Download the column format</a>.
                 </p>
                 <form action="{{ route('program.import-info', $data['program']->id) }}" method="post" enctype="multipart/form-data" class="d-flex align-items-center gap-2 flex-wrap">

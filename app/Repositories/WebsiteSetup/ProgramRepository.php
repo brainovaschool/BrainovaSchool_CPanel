@@ -4,6 +4,7 @@ namespace App\Repositories\WebsiteSetup;
 
 use App\Enums\Settings;
 use App\Models\WebsiteSetup\Program;
+use App\Services\ProgramCsvImportService;
 use App\Traits\CommonHelperTrait;
 use App\Traits\ReturnFormatTrait;
 use Illuminate\Support\Facades\DB;
@@ -15,10 +16,12 @@ class ProgramRepository
     use CommonHelperTrait;
 
     private $program;
+    private ProgramCsvImportService $csvImport;
 
-    public function __construct(Program $program)
+    public function __construct(Program $program, ProgramCsvImportService $csvImport)
     {
         $this->program = $program;
+        $this->csvImport = $csvImport;
     }
 
     public function getAll()
@@ -30,7 +33,7 @@ class ProgramRepository
 
     public function show($id)
     {
-        return $this->program->with(['teachers', 'students'])->find($id);
+        return $this->program->with(['teachers', 'students', 'internalCost'])->find($id);
     }
 
     public function store($request)
@@ -175,20 +178,26 @@ class ProgramRepository
         return $startFmt ?: $endFmt;
     }
 
-    /** Fills in this program's own CONTENT fields - title, badge,
+    /** Fills in this program's fields from one CSV row (header row +
+     *  exactly one data row, since this is one program's own info sheet,
+     *  not a list) - the original 14 content fields (title, badge,
      *  description, age range, grade, lessons, duration, format, meta
-     *  description, overview paragraphs, highlights, course objectives and
-     *  course learning outcomes - from one CSV row (header row + exactly
-     *  one data row, since this is one program's own info sheet, not a
-     *  list). A blank cell leaves that field as it already is, so a CSV
-     *  that only has some of these columns filled in is safe to upload -
-     *  nothing gets blanked out by omission.
-     *
-     *  Deliberately does NOT touch Category/Focus Area/Teachers/Students/
-     *  Link to Class Content/Status/Level/Price/Enrolment Note/Accent
-     *  Colour/Image/dates/Class days/Class time - those are administrative
-     *  or scheduling choices a curriculum-writing tool has no business
-     *  setting, not course content.
+     *  description, overview paragraphs, highlights, course objectives,
+     *  course learning outcomes, course_type) always worked this way, and
+     *  that file keeps working unchanged. 09 Program CSV Import Brief, P2:
+     *  this same upload now ALSO accepts every other column from section 3
+     *  (category, focus_area, skill_level, status_label, published,
+     *  teachers, weeks/total_classes/class_minutes/classes_per_week,
+     *  class_days, class_time_start/end, start_date/end_date,
+     *  enrolment_note, accent, image_url, price, price_amount, and the
+     *  admin-only complexity_factor/level_factor/teacher_pay_total/
+     *  break_even_students) via ProgramCsvImportService - see that class
+     *  for the validation rules. A blank cell leaves that field as it
+     *  already is, whether it's one of the original 14 or one of the new
+     *  ones, so a CSV with only some columns filled in is always safe to
+     *  upload. A column with an invalid value (e.g. an unknown category)
+     *  is skipped and reported, without blocking the other valid columns
+     *  from being applied.
      *  @return array{status:bool,message:string} */
     public function importInfoCsv($file, int $id): array
     {
@@ -249,9 +258,48 @@ class ProgramRepository
                 }
             }
 
+            // P2: the rest of section 3's columns, if this file has them -
+            // an old 14-column file simply has none of these cells, so
+            // every one of these is a no-op for it.
+            $cells = $this->csvImport->rowToCells($header, $data);
+            $parsed = $this->csvImport->parseRow($cells, $row);
+            // 'title' and the 14 content/course_type fields above are
+            // already handled (and were already part of the original
+            // importer) - drop them here so they aren't double-applied,
+            // and so a title error from parseRow() (required/[SAMPLE]) is
+            // reported without blocking the fields above, which this
+            // route's own $id already made unambiguous.
+            foreach (array_merge($plainFields, $listFields, ['course_type', 'title']) as $already) {
+                unset($parsed['attrs'][$already], $parsed['errors'][$already]);
+            }
+
+            foreach ($parsed['attrs'] as $field => $value) {
+                $row->{$field} = $value;
+            }
             $row->save();
 
-            return $this->responseWithSuccess('Course info imported.', []);
+            if ($parsed['teacherIds'] !== null) {
+                $row->teachers()->sync($parsed['teacherIds']);
+            }
+            if ($parsed['internal']) {
+                $cost = $row->internalCost ?: new \App\Models\WebsiteSetup\ProgramInternalCost(['program_id' => $row->id]);
+                foreach ($parsed['internal'] as $field => $value) {
+                    $cost->{$field} = $value;
+                }
+                $cost->program_id = $row->id;
+                $cost->save();
+            }
+
+            $message = 'Course info imported.';
+            $updatedColumns = array_merge(array_keys($parsed['attrs']), $parsed['teacherIds'] !== null ? ['teachers'] : [], array_keys($parsed['internal']));
+            if ($updatedColumns) {
+                $message .= ' Updated: ' . implode(', ', $updatedColumns) . '.';
+            }
+            if ($parsed['errors']) {
+                $message .= ' Skipped (fix and re-upload): ' . implode(' ', $parsed['errors']) . '.';
+            }
+
+            return $this->responseWithSuccess($message, []);
         } catch (\Throwable $th) {
             return $this->responseWithError('Something went wrong: ' . $th->getMessage(), []);
         }
