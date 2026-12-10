@@ -97,12 +97,13 @@ Route::middleware(saasMiddleware())->group(function () {
                             Route::get('/', 'index')->name('parent-panel-attendance.index');
                             Route::any('/search', 'search')->name('parent-panel-attendance.search');
                         });
+                    });
 
+                    Route::group(['middleware' => ['FeatureCheck:homework']], function () {
                         Route::controller(HomeworkController::class)->prefix('parent-panel-homeworks')->group(function () {
                             Route::get('/', 'index')->name('parent-panel-homeworks.index');
                             Route::any('/search', 'search')->name('parent-panel-homeworks.search');
                         });
-
                     });
 
                     Route::controller(DashboardController::class)->group(function () {

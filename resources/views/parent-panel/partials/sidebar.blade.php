@@ -42,7 +42,7 @@
                     </li>
                 @endif
 
-                @if (hasFeature('fees') && hasModule('BehaviourRecord'))
+                @if (hasModule('BehaviourRecord'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel.behaviourrecord.index', 'parent-panel.behaviourrecord.*']) }}">
                         <a href="{{ route('parent-panel.behaviourrecord.index') }}" class="parent-item-content">
                             <i class="las la-book"></i>
@@ -106,7 +106,7 @@
                         </a>
                     </li>
                 @endif
-                @if (hasFeature('attendance'))
+                @if (hasFeature('communication'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-notice*']) }}">
                         <a href="{{ route('parent-panel-notices.index') }}" class="parent-item-content">
                             <i class="las la-bell"></i>
@@ -115,7 +115,7 @@
                     </li>
                 @endif
                 <!-- Library start -->
-                @if (hasFeature('attendance'))
+                @if (hasFeature('library'))
                     <li
                         class="sidebar-menu-item {{ set_menu(['parent-panel-book.index', 'parent-panel-issue-books.index']) }}">
                         <a class="parent-item-content has-arrow">
@@ -142,7 +142,7 @@
                 </li>
 
                 <!-- Library end -->
-                @if (hasFeature('attendance'))
+                @if (hasFeature('homework'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-homework*']) }}">
                         <a href="{{ route('parent-panel-homeworks.index') }}" class="parent-item-content">
                             <i class="las la-home"></i>
