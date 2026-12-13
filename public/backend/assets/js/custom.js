@@ -2086,10 +2086,10 @@ $("form#merit_list .section").on('change', function (e) {
 
 
 // get exam_type from parent panel
-$("form#exam_routine .student").on('change', function (e) {
+function getParentExamRoutineExamTypes(studentId) {
     var url = $('#url').val();
     var formData = {
-        id: $(this).val(),
+        id: studentId,
     }
     $.ajax({
         type: "GET",
@@ -2120,16 +2120,22 @@ $("form#exam_routine .student").on('change', function (e) {
             console.log(data);
         }
     });
+}
+$("form#exam_routine .student").on('change', function (e) {
+    getParentExamRoutineExamTypes($(this).val());
 });
+if ($("form#exam_routine .student").length && $("form#exam_routine .student").val()) {
+    getParentExamRoutineExamTypes($("form#exam_routine .student").val());
+}
 // end get exam_types from parent panel
 
 
 
 // get exam_type from parent panel
-$("form#marksheet .student").on('change', function (e) {
+function getParentMarksheetExamTypes(studentId) {
     var url = $('#url').val();
     var formData = {
-        id: $(this).val(),
+        id: studentId,
     }
     $.ajax({
         type: "GET",
@@ -2161,7 +2167,13 @@ $("form#marksheet .student").on('change', function (e) {
             console.log(data);
         }
     });
+}
+$("form#marksheet .student").on('change', function (e) {
+    getParentMarksheetExamTypes($(this).val());
 });
+if ($("form#marksheet .student").length && $("form#marksheet .student").val()) {
+    getParentMarksheetExamTypes($("form#marksheet .student").val());
+}
 // end get exam_types from parent panel
 
 
