@@ -5252,4 +5252,115 @@ class MigrationRunnerController extends Controller
         }
         return $summary;
     }
+
+    /** One-off: creates the Parent Panel / Student Panel sidebar-visibility
+     *  Permission rows (resources/views/parent-panel/partials/sidebar.blade.php
+     *  and resources/views/student-panel/partials/sidebar.blade.php now check
+     *  authHasPermission('parent_xxx_view') / 'student_panel_xxx_view' on
+     *  every item) and grants the existing "Student" (#6) and "Gurdian" (#7)
+     *  roles every one of them - both roles were seeded with permissions=[],
+     *  and authHasPermission() returns false for everything when a role has
+     *  no permissions at all, so skipping this step would hide every sidebar
+     *  item from every real parent/student the moment the gated views and
+     *  routes deploy. Safe to re-run: only adds permissions that are missing,
+     *  never removes one an admin may have already unticked from the Roles
+     *  screen. */
+    public function seedParentStudentPermissions(string $key)
+    {
+        if (!hash_equals(self::KEY, $key)) {
+            abort(404);
+        }
+
+        if (!Auth::check() || (int) Auth::user()->role_id !== 1) {
+            abort(403, 'Log in as the main administrator first, then reload this page.');
+        }
+
+        $parentKeywords = [
+            'parent_subject_list_view', 'parent_class_routine_view', 'parent_fees_view',
+            'parent_behaviour_record_view', 'parent_transport_view', 'parent_exam_routine_view',
+            'parent_marksheet_view', 'parent_assessment_system_view', 'parent_attendance_view',
+            'parent_notices_view', 'parent_library_view', 'parent_leave_view',
+            'parent_homeworks_view', 'parent_class_content_view', 'parent_study_material_view',
+            'parent_live_chat_view', 'parent_forums_view',
+        ];
+        $studentKeywords = [
+            'student_panel_subject_list_view', 'student_panel_class_routine_view', 'student_panel_fees_view',
+            'student_panel_behaviour_record_view', 'student_panel_transport_view', 'student_panel_exam_routine_view',
+            'student_panel_online_examination_view', 'student_panel_homeworks_view', 'student_panel_class_content_view',
+            'student_panel_study_material_view', 'student_panel_leave_view', 'student_panel_gmeet_view',
+            'student_panel_marksheet_view', 'student_panel_assessment_system_view', 'student_panel_attendance_view',
+            'student_panel_notices_view', 'student_panel_library_view', 'student_panel_live_chat_view',
+            'student_panel_forums_view',
+        ];
+
+        $attributes = [];
+        foreach ($parentKeywords as $kw) {
+            $attributes[substr($kw, 0, -5)] = ['view' => $kw]; // strip trailing "_view"
+        }
+        foreach ($studentKeywords as $kw) {
+            $attributes[substr($kw, 0, -5)] = ['view' => $kw];
+        }
+
+        $createdPermissions = [];
+        foreach ($attributes as $attribute => $keywords) {
+            if (!Permission::where('attribute', $attribute)->exists()) {
+                Permission::create(['attribute' => $attribute, 'keywords' => $keywords]);
+                $createdPermissions[] = $attribute;
+            }
+        }
+
+        $report = [];
+        $report[] = $createdPermissions
+            ? ('Created ' . count($createdPermissions) . ' new permission(s): ' . implode(', ', $createdPermissions))
+            : 'All Parent/Student Panel permissions already existed.';
+
+        foreach ([6 => ['label' => 'Student', 'keywords' => $studentKeywords], 7 => ['label' => 'Gurdian', 'keywords' => $parentKeywords]] as $roleId => $info) {
+            $role = Role::find($roleId);
+            if (!$role) {
+                $report[] = "Role #{$roleId} ({$info['label']}) not found - skipped.";
+                continue;
+            }
+            $before = is_array($role->permissions) ? $role->permissions : [];
+            $merged = array_values(array_unique(array_merge($before, $info['keywords'])));
+            sort($before);
+            $sortedMerged = $merged;
+            sort($sortedMerged);
+            if ($sortedMerged !== $before) {
+                $role->permissions = $merged;
+                $role->save();
+                $report[] = "{$info['label']} role (#{$roleId}) granted every Panel sidebar permission - every item stays visible until you untick one from Settings -> Roles.";
+            } else {
+                $report[] = "{$info['label']} role (#{$roleId}) already had every Panel sidebar permission.";
+            }
+
+            // authEffectivePermissions() only falls back to the role template
+            // when a user's own permissions snapshot is empty - patch any
+            // individual parent/student account that already has a non-empty
+            // one, so it doesn't silently miss the new grants (same approach
+            // as seedHrRole() above).
+            $patched = [];
+            foreach (\App\Models\User::where('role_id', $roleId)->get() as $u) {
+                $userPerms = is_array($u->permissions) ? $u->permissions : [];
+                if ($userPerms === []) {
+                    continue;
+                }
+                $mergedUser = array_values(array_unique(array_merge($userPerms, $info['keywords'])));
+                if ($mergedUser !== $userPerms) {
+                    $u->permissions = $mergedUser;
+                    $u->saveQuietly();
+                    $patched[] = $u->name;
+                }
+            }
+            if ($patched) {
+                $report[] = "Patched stale personal permission snapshots for {$info['label']}(s): " . implode(', ', $patched);
+            }
+        }
+
+        return response(
+            '<pre style="font:14px/1.6 monospace;padding:24px;white-space:pre-wrap;">'
+            . implode("\n", $report)
+            . "\n\nTo hide an item (e.g. Assessment System) from Parents or Students: go to Settings -> Roles, edit \"Gurdian\" or \"Student\", open the \"Parent Panel\" / \"Student Panel\" section, untick that item, and save."
+            . '</pre>'
+        );
+    }
 }

@@ -188,6 +188,54 @@ class PermissionSeeder extends Seeder
             // on its own separate checklist (Assessment Staff Access).
             'assessment'           => ['manage' => 'assessment_manage'],
 
+            // Parent Panel sidebar visibility - one toggle per sidebar item,
+            // so a role (Guardian, or a custom role built from it) can have
+            // individual items like Assessment System hidden without
+            // touching anything else. Checked in resources/views/parent-panel/
+            // partials/sidebar.blade.php and the matching parent-panel route
+            // groups.
+            'parent_subject_list'      => ['view' => 'parent_subject_list_view'],
+            'parent_class_routine'     => ['view' => 'parent_class_routine_view'],
+            'parent_fees'              => ['view' => 'parent_fees_view'],
+            'parent_behaviour_record'  => ['view' => 'parent_behaviour_record_view'],
+            'parent_transport'         => ['view' => 'parent_transport_view'],
+            'parent_exam_routine'      => ['view' => 'parent_exam_routine_view'],
+            'parent_marksheet'         => ['view' => 'parent_marksheet_view'],
+            'parent_assessment_system' => ['view' => 'parent_assessment_system_view'],
+            'parent_attendance'        => ['view' => 'parent_attendance_view'],
+            'parent_notices'           => ['view' => 'parent_notices_view'],
+            'parent_library'           => ['view' => 'parent_library_view'],
+            'parent_leave'             => ['view' => 'parent_leave_view'],
+            'parent_homeworks'         => ['view' => 'parent_homeworks_view'],
+            'parent_class_content'     => ['view' => 'parent_class_content_view'],
+            'parent_study_material'    => ['view' => 'parent_study_material_view'],
+            'parent_live_chat'         => ['view' => 'parent_live_chat_view'],
+            'parent_forums'            => ['view' => 'parent_forums_view'],
+
+            // Student Panel sidebar visibility - same idea as the Parent
+            // Panel block above, for the Student role. Kept as its own
+            // "student_panel_*" prefix so it never collides with the
+            // existing "student" / "student_category" admin-side Student
+            // Info permissions.
+            'student_panel_subject_list'       => ['view' => 'student_panel_subject_list_view'],
+            'student_panel_class_routine'      => ['view' => 'student_panel_class_routine_view'],
+            'student_panel_fees'               => ['view' => 'student_panel_fees_view'],
+            'student_panel_behaviour_record'   => ['view' => 'student_panel_behaviour_record_view'],
+            'student_panel_transport'          => ['view' => 'student_panel_transport_view'],
+            'student_panel_exam_routine'       => ['view' => 'student_panel_exam_routine_view'],
+            'student_panel_online_examination' => ['view' => 'student_panel_online_examination_view'],
+            'student_panel_homeworks'          => ['view' => 'student_panel_homeworks_view'],
+            'student_panel_class_content'      => ['view' => 'student_panel_class_content_view'],
+            'student_panel_study_material'     => ['view' => 'student_panel_study_material_view'],
+            'student_panel_leave'              => ['view' => 'student_panel_leave_view'],
+            'student_panel_gmeet'              => ['view' => 'student_panel_gmeet_view'],
+            'student_panel_marksheet'          => ['view' => 'student_panel_marksheet_view'],
+            'student_panel_assessment_system'  => ['view' => 'student_panel_assessment_system_view'],
+            'student_panel_attendance'         => ['view' => 'student_panel_attendance_view'],
+            'student_panel_notices'            => ['view' => 'student_panel_notices_view'],
+            'student_panel_library'            => ['view' => 'student_panel_library_view'],
+            'student_panel_live_chat'          => ['view' => 'student_panel_live_chat_view'],
+            'student_panel_forums'             => ['view' => 'student_panel_forums_view'],
 
         ];
 

@@ -103,18 +103,19 @@ Route::middleware(saasMiddleware())->group(function () {
                         Route::put('/password/update/store', 'passwordUpdateStore')->name('student-panel.password-update-store')->middleware('DemoCheck');
                     });
 
-                    Route::group(['middleware' => ['FeatureCheck:academic']], function () {
+                    Route::group(['middleware' => ['FeatureCheck:academic', 'PermissionCheck:student_panel_subject_list_view']], function () {
                         Route::controller(SubjectListController::class)->prefix('student-panel-subject-list')->group(function () {
                             Route::get('/', 'index')->name('student-panel-subject-list.index');
                         });
                     });
 
-                    Route::group(['middleware' => ['FeatureCheck:routine']], function () {
+                    Route::group(['middleware' => ['FeatureCheck:routine', 'PermissionCheck:student_panel_class_routine_view']], function () {
                         Route::controller(ClassRoutineController::class)->prefix('student-panel-class-routine')->group(function () {
                             Route::get('/', 'index')->name('student-panel-class-routine.index');
                             Route::get('/pdf-generate', 'generatePDF')->name('student-panel-class-routine.pdf-generate');
                         });
-
+                    });
+                    Route::group(['middleware' => ['FeatureCheck:routine', 'PermissionCheck:student_panel_exam_routine_view']], function () {
                         Route::controller(ExamRoutineController::class)->prefix('student-panel-exam-routine')->group(function () {
                             Route::get('/', 'index')->name('student-panel-exam-routine.index');
                             Route::post('/search', 'search')->name('student-panel-exam-routine.search');
@@ -122,7 +123,7 @@ Route::middleware(saasMiddleware())->group(function () {
                         });
                     });
 
-                    Route::group(['middleware' => ['FeatureCheck:online_examination']], function () {
+                    Route::group(['middleware' => ['FeatureCheck:online_examination', 'PermissionCheck:student_panel_online_examination_view']], function () {
                         Route::controller(OnlineExamController::class)->prefix('student-panel-online-examination')->group(function () {
                             Route::get('/', 'index')->name('student-panel-online-examination.index');
                             Route::get('/view/{id}', 'view')->name('student-panel-online-examination.view');
@@ -131,7 +132,7 @@ Route::middleware(saasMiddleware())->group(function () {
                         });
                     });
 
-                    Route::group(['middleware' => ['FeatureCheck:report']], function () {
+                    Route::group(['middleware' => ['FeatureCheck:report', 'PermissionCheck:student_panel_marksheet_view']], function () {
                         Route::controller(MarksheetController::class)->prefix('student-panel-marksheet')->group(function () {
                             Route::get('/', 'index')->name('student-panel-marksheet.index');
                             Route::post('/search', 'search')->name('student-panel-marksheet.search');
@@ -139,7 +140,7 @@ Route::middleware(saasMiddleware())->group(function () {
                         });
                     });
 
-                    Route::group(['middleware' => ['FeatureCheck:attendance']], function () {
+                    Route::group(['middleware' => ['FeatureCheck:attendance', 'PermissionCheck:student_panel_attendance_view']], function () {
                         Route::controller(AttendanceController::class)->prefix('student-panel-attendance')->group(function () {
                             Route::get('/', 'index')->name('student-panel-attendance.index');
                             Route::any('/search', 'search')->name('student-panel-attendance.search');
@@ -147,7 +148,7 @@ Route::middleware(saasMiddleware())->group(function () {
                         });
                     });
 
-                    Route::group(['middleware' => ['FeatureCheck:fees']], function () {
+                    Route::group(['middleware' => ['FeatureCheck:fees', 'PermissionCheck:student_panel_fees_view']], function () {
                         Route::controller(FeesController::class)->prefix('student-panel-fees')->group(function () {
                             Route::get('/', 'index')->name('student-panel-fees.index');
                             Route::get('pay-modal', 'payModal');
@@ -160,51 +161,62 @@ Route::middleware(saasMiddleware())->group(function () {
                         });
                     });
 
-                    Route::controller(HomeworkController::class)->group(function () {
-                        Route::get('stundet/panel/homeworks', 'index')->name('student-panel-homeworks.index');
-                        Route::post('stundet/panel/homework/submit/', 'submit')->name('student-panel.homework.submit');
+                    Route::group(['middleware' => ['PermissionCheck:student_panel_homeworks_view']], function () {
+                        Route::controller(HomeworkController::class)->group(function () {
+                            Route::get('stundet/panel/homeworks', 'index')->name('student-panel-homeworks.index');
+                            Route::post('stundet/panel/homework/submit/', 'submit')->name('student-panel.homework.submit');
 
-                        Route::get('stundet/panel/homework-answer/{id}', 'homeworkAnswer')->name('student-panel-homeworks.answer');
-                        Route::post('stundet/panel/homework-answer-submit', 'homeworkAnswerSubmit')->name('student-panel-homeworks.answer-submit');
-
+                            Route::get('stundet/panel/homework-answer/{id}', 'homeworkAnswer')->name('student-panel-homeworks.answer');
+                            Route::post('stundet/panel/homework-answer-submit', 'homeworkAnswerSubmit')->name('student-panel-homeworks.answer-submit');
+                        });
                     });
 
-                    Route::controller(BookController::class)->group(function () {
-                        Route::get('stundet/panel/books', 'indexStudent')->name('student-panel-book.index');
+                    Route::group(['middleware' => ['PermissionCheck:student_panel_library_view']], function () {
+                        Route::controller(BookController::class)->group(function () {
+                            Route::get('stundet/panel/books', 'indexStudent')->name('student-panel-book.index');
+                        });
+
+                        Route::controller(IssueBookController::class)->group(function () {
+                            Route::get('stundet/panel/issue-books', 'indexStudent')->name('student-panel-issue-books.index');
+                        });
                     });
 
-                    Route::controller(IssueBookController::class)->group(function () {
-                        Route::get('stundet/panel/issue-books', 'indexStudent')->name('student-panel-issue-books.index');
+                    Route::group(['middleware' => ['PermissionCheck:student_panel_gmeet_view']], function () {
+                        Route::controller(DashboardController::class)->group(function () {
+                            Route::get('student-panel-gmeet/', 'gmeet')->name('student-panel-gmeet.index');
+                        });
                     });
 
-                    Route::controller(DashboardController::class)->group(function () {
-                        Route::get('student-panel-gmeet/', 'gmeet')->name('student-panel-gmeet.index');
+                    Route::group(['middleware' => ['PermissionCheck:student_panel_notices_view']], function () {
+                        Route::controller(DashboardController::class)->group(function () {
+                            Route::get('student-panel-notices/', 'notices')->name('student-panel-notices.index');
+                        });
                     });
 
-                    Route::controller(DashboardController::class)->group(function () {
-                        Route::get('student-panel-notices/', 'notices')->name('student-panel-notices.index');
-                    });
+                    Route::group(['middleware' => ['PermissionCheck:student_panel_leave_view']], function () {
+                        Route::controller(StudentLeaveController::class)->group(function () {
+                            Route::get('student-panel-leave/', 'index')->name('student-panel-leave.index');
+                        });
 
-                    Route::controller(StudentLeaveController::class)->group(function () {
-                        Route::get('student-panel-leave/', 'index')->name('student-panel-leave.index');
-                    });
-
-                    Route::prefix('student')->name('student.')->group(function () {
-                        Route::prefix('leave')->controller(StudentLeaveController::class)->name('leave.')->group(function () {
-                            Route::get('/', 'index')->name('index');
-                            Route::post('/store', 'store')->name('store');
-                            Route::get('/edit/{id}', 'edit')->name('edit');
-                            Route::delete('/delete/{id}', 'destroy')->name('destroy');
+                        Route::prefix('student')->name('student.')->group(function () {
+                            Route::prefix('leave')->controller(StudentLeaveController::class)->name('leave.')->group(function () {
+                                Route::get('/', 'index')->name('index');
+                                Route::post('/store', 'store')->name('store');
+                                Route::get('/edit/{id}', 'edit')->name('edit');
+                                Route::delete('/delete/{id}', 'destroy')->name('destroy');
+                            });
                         });
                     });
 
 
 
-                    Route::controller(StudentPanelTransportController::class)->prefix('student-panel-transport')->group(function () {
-                        Route::get('/schdule', 'schdule')->name('student-panel-transport.schdule');
-                        Route::get('/report', 'report')->name('student-panel-transport.report');
-                        Route::get('/report-details/{id}', 'reportDetails')->name('student-panel-transport.report-details');
-                        Route::get('/livetrack', 'livetrack')->name('student-panel-transport.livetrack');
+                    Route::group(['middleware' => ['PermissionCheck:student_panel_transport_view']], function () {
+                        Route::controller(StudentPanelTransportController::class)->prefix('student-panel-transport')->group(function () {
+                            Route::get('/schdule', 'schdule')->name('student-panel-transport.schdule');
+                            Route::get('/report', 'report')->name('student-panel-transport.report');
+                            Route::get('/report-details/{id}', 'reportDetails')->name('student-panel-transport.report-details');
+                            Route::get('/livetrack', 'livetrack')->name('student-panel-transport.livetrack');
+                        });
                     });
 
                 });

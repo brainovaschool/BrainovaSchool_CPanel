@@ -1721,6 +1721,48 @@ if (!function_exists('permission_category_map')) {
             'blood_groups' => 'Basic Data',
             'sessions' => 'Basic Data',
             'tax_setup' => 'Basic Data',
+
+            // Parent Panel (what a Guardian/Parent role sees in their own
+            // sidebar - see resources/views/parent-panel/partials/sidebar.blade.php)
+            'parent_subject_list' => 'Parent Panel',
+            'parent_class_routine' => 'Parent Panel',
+            'parent_fees' => 'Parent Panel',
+            'parent_behaviour_record' => 'Parent Panel',
+            'parent_transport' => 'Parent Panel',
+            'parent_exam_routine' => 'Parent Panel',
+            'parent_marksheet' => 'Parent Panel',
+            'parent_assessment_system' => 'Parent Panel',
+            'parent_attendance' => 'Parent Panel',
+            'parent_notices' => 'Parent Panel',
+            'parent_library' => 'Parent Panel',
+            'parent_leave' => 'Parent Panel',
+            'parent_homeworks' => 'Parent Panel',
+            'parent_class_content' => 'Parent Panel',
+            'parent_study_material' => 'Parent Panel',
+            'parent_live_chat' => 'Parent Panel',
+            'parent_forums' => 'Parent Panel',
+
+            // Student Panel (what a Student role sees in their own sidebar -
+            // see resources/views/student-panel/partials/sidebar.blade.php)
+            'student_panel_subject_list' => 'Student Panel',
+            'student_panel_class_routine' => 'Student Panel',
+            'student_panel_fees' => 'Student Panel',
+            'student_panel_behaviour_record' => 'Student Panel',
+            'student_panel_transport' => 'Student Panel',
+            'student_panel_exam_routine' => 'Student Panel',
+            'student_panel_online_examination' => 'Student Panel',
+            'student_panel_homeworks' => 'Student Panel',
+            'student_panel_class_content' => 'Student Panel',
+            'student_panel_study_material' => 'Student Panel',
+            'student_panel_leave' => 'Student Panel',
+            'student_panel_gmeet' => 'Student Panel',
+            'student_panel_marksheet' => 'Student Panel',
+            'student_panel_assessment_system' => 'Student Panel',
+            'student_panel_attendance' => 'Student Panel',
+            'student_panel_notices' => 'Student Panel',
+            'student_panel_library' => 'Student Panel',
+            'student_panel_live_chat' => 'Student Panel',
+            'student_panel_forums' => 'Student Panel',
         ];
     }
 }

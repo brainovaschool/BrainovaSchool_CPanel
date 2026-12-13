@@ -309,6 +309,9 @@ Route::middleware(saasMiddleware())->group(function () {
             Route::get('/db/seed-class-content-course-demo/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'seedClassContentCourseDemo']);
             Route::get('/db/link-robotics-program-demo/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'linkRoboticsProgramDemo']);
 
+            // One-off: creates the Parent Panel / Student Panel sidebar-visibility permissions and grants the Student/Gurdian roles every one of them, so the new per-item sidebar gating doesn't hide anything by default (admin-only + key).
+            Route::get('/db/seed-parent-student-permissions/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'seedParentStudentPermissions']);
+
             Route::controller(LanguageController::class)->prefix('languages')->group(function () {
                 Route::get('/change',                   'changeLanguage')->name('languages.change');
             });

@@ -15,7 +15,7 @@
                         <span class="on-half-expanded">{{ ___('common.dashboard') }}</span>
                     </a>
                 </li>
-                @if (hasFeature('academic'))
+                @if (hasFeature('academic') && authHasPermission('parent_subject_list_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-subject-list*']) }}">
                         <a href="{{ route('parent-panel-subject-list.index') }}" class="parent-item-content">
                             {{-- <img src="{{ asset('backend') }}/assets/images/icons/notification-status.svg" alt="subject-list" /> --}}
@@ -24,7 +24,7 @@
                         </a>
                     </li>
                 @endif
-                @if (hasFeature('routine'))
+                @if (hasFeature('routine') && authHasPermission('parent_class_routine_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-class-routine*']) }}">
                         <a href="{{ route('parent-panel-class-routine.index') }}" class="parent-item-content">
                             {{-- <img src="{{ asset('backend') }}/assets/images/icons/notification-status.svg" alt="class-routine" /> --}}
@@ -33,7 +33,7 @@
                         </a>
                     </li>
                 @endif
-                @if (hasFeature('fees'))
+                @if (hasFeature('fees') && authHasPermission('parent_fees_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-fees*']) }}">
                         <a href="{{ route('parent-panel-fees.index') }}" class="parent-item-content">
                             <i class="las la-wallet"></i>
@@ -42,7 +42,7 @@
                     </li>
                 @endif
 
-                @if (hasModule('BehaviourRecord'))
+                @if (hasModule('BehaviourRecord') && authHasPermission('parent_behaviour_record_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel.behaviourrecord.index', 'parent-panel.behaviourrecord.*']) }}">
                         <a href="{{ route('parent-panel.behaviourrecord.index') }}" class="parent-item-content">
                             <i class="las la-book"></i>
@@ -51,7 +51,7 @@
                     </li>
                 @endif
 
-                @if (hasModule('VehicleTracker'))
+                @if (hasModule('VehicleTracker') && authHasPermission('parent_transport_view'))
                 <li class="sidebar-menu-item {{ set_menu(['parent-panel-transport/*']) }}">
                     <a class="parent-item-content has-arrow">
                         <i class="las la-bus"></i>
@@ -72,7 +72,7 @@
                 </li>
                 @endif
 
-                @if (hasFeature('routine'))
+                @if (hasFeature('routine') && authHasPermission('parent_exam_routine_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-exam-routine*']) }}">
                         <a href="{{ route('parent-panel-exam-routine.index') }}" class="parent-item-content">
                             {{-- <img src="{{ asset('backend') }}/assets/images/icons/notification-status.svg" alt="exam-routine" /> --}}
@@ -81,7 +81,7 @@
                         </a>
                     </li>
                 @endif
-                @if (hasFeature('report'))
+                @if (hasFeature('report') && authHasPermission('parent_marksheet_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-marksheet*']) }}">
                         <a href="{{ route('parent-panel-marksheet.index') }}" class="parent-item-content">
                             {{-- <img src="{{ asset('backend') }}/assets/images/icons/notification-status.svg" alt="marksheet" /> --}}
@@ -90,7 +90,7 @@
                         </a>
                     </li>
                 @endif
-                @if (env('ASSESSMENT_SYSTEM_AUTH_SECRET'))
+                @if (env('ASSESSMENT_SYSTEM_AUTH_SECRET') && authHasPermission('parent_assessment_system_view'))
                     <li class="sidebar-menu-item">
                         <a href="{{ route('assessment-system.launch') }}" target="_blank" rel="noopener" class="parent-item-content">
                             <i class="las la-clipboard-check"></i>
@@ -98,7 +98,7 @@
                         </a>
                     </li>
                 @endif
-                @if (hasFeature('attendance'))
+                @if (hasFeature('attendance') && authHasPermission('parent_attendance_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-attendance*']) }}">
                         <a href="{{ route('parent-panel-attendance.index') }}" class="parent-item-content">
                             <i class="las la-calendar-check"></i>
@@ -106,7 +106,7 @@
                         </a>
                     </li>
                 @endif
-                @if (hasFeature('communication'))
+                @if (hasFeature('communication') && authHasPermission('parent_notices_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-notice*']) }}">
                         <a href="{{ route('parent-panel-notices.index') }}" class="parent-item-content">
                             <i class="las la-bell"></i>
@@ -115,7 +115,7 @@
                     </li>
                 @endif
                 <!-- Library start -->
-                @if (hasFeature('library'))
+                @if (hasFeature('library') && authHasPermission('parent_library_view'))
                     <li
                         class="sidebar-menu-item {{ set_menu(['parent-panel-book.index', 'parent-panel-issue-books.index']) }}">
                         <a class="parent-item-content has-arrow">
@@ -134,15 +134,17 @@
                     </li>
                 @endif
 
-                <li class="sidebar-menu-item {{ set_menu(['student.study-material*']) }}">
-                    <a href="{{ route('parent.leave.index') }}" class="parent-item-content">
-                        <i class="las la-power-off"></i>
-                        <span class="on-half-expanded">{{ ___('study-material.Leave') }}</span>
-                    </a>
-                </li>
+                @if (authHasPermission('parent_leave_view'))
+                    <li class="sidebar-menu-item {{ set_menu(['student.study-material*']) }}">
+                        <a href="{{ route('parent.leave.index') }}" class="parent-item-content">
+                            <i class="las la-power-off"></i>
+                            <span class="on-half-expanded">{{ ___('study-material.Leave') }}</span>
+                        </a>
+                    </li>
+                @endif
 
                 <!-- Library end -->
-                @if (hasFeature('homework'))
+                @if (hasFeature('homework') && authHasPermission('parent_homeworks_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-homework*']) }}">
                         <a href="{{ route('parent-panel-homeworks.index') }}" class="parent-item-content">
                             <i class="las la-home"></i>
@@ -150,14 +152,16 @@
                         </a>
                     </li>
                 @endif
-                <li class="sidebar-menu-item {{ set_menu(['parent-panel-class-content*']) }}">
-                    <a href="{{ route('parent-panel-class-content.index') }}" class="parent-item-content">
-                        <i class="las la-book-reader"></i>
-                        <span class="on-half-expanded">Class Content</span>
-                    </a>
-                </li>
+                @if (authHasPermission('parent_class_content_view'))
+                    <li class="sidebar-menu-item {{ set_menu(['parent-panel-class-content*']) }}">
+                        <a href="{{ route('parent-panel-class-content.index') }}" class="parent-item-content">
+                            <i class="las la-book-reader"></i>
+                            <span class="on-half-expanded">Class Content</span>
+                        </a>
+                    </li>
+                @endif
 
-                @if (hasModule('StudyMaterial'))
+                @if (hasModule('StudyMaterial') && authHasPermission('parent_study_material_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent.study-material*']) }}">
                         <a href="{{ route('parent.study-material.index') }}" class="parent-item-content">
                             <i class="las la-book-reader"></i>
@@ -166,7 +170,7 @@
                     </li>
                 @endif
 
-                @if (hasModule('LiveChat'))
+                @if (hasModule('LiveChat') && authHasPermission('parent_live_chat_view'))
                     <li class="sidebar-menu-item {{ set_menu(['guardian/live-chat*']) }}">
                         <a href="{{ route('guardian.live_chat') }}" class="parent-item-content">
                             <i class="lab la-facebook-messenger"></i>
@@ -174,7 +178,7 @@
                         </a>
                     </li>
                 @endif
-                @if (hasModule('Forums'))
+                @if (hasModule('Forums') && authHasPermission('parent_forums_view'))
                     @include('forums::menus.parents_forum_menu')
                 @endif
 
