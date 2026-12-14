@@ -1639,6 +1639,12 @@ body::after {
     max-width: 38px;
     object-fit: contain;
 }
+.find_content_widget_wrapper .find_content_widget .icon i,
+.contact_department_box .icon i {
+    font-size: 30px;
+    line-height: 1;
+    color: var(--bn-primary);
+}
 .find_content_widget_wrapper .find_content_widget h3,
 .contact_department_box h3 {
     font-family: "Libre Baskerville", serif;

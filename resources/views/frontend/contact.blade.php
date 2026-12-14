@@ -42,10 +42,29 @@
                 <div class="find_content_widget_wrapper mb_20">
 
 
+                    @php
+                        // The theme's stock contact-card images (seeded placeholders, never
+                        // replaced) look washed-out and don't match these cards' real labels.
+                        // Known labels get a crisp Font Awesome icon instead; anything else
+                        // (a custom row an admin added) still falls back to its uploaded image.
+                        $contactIconMap = [
+                            'follow us' => 'fa-share-alt',
+                            'email'     => 'fa-envelope',
+                            'address'   => 'fa-map-marker-alt',
+                            'call us'   => 'fa-phone-alt',
+                        ];
+                    @endphp
                     @foreach ($data['contactInfo'] as $item)
+                        @php
+                            $contactIcon = $contactIconMap[strtolower(trim((string) @$item->defaultTranslate->name))] ?? null;
+                        @endphp
                         <div class="find_content_widget d-flex flex-column align-items-center">
                             <div class="icon">
-                                <img src="{{ @globalAsset(@$item->upload->path,'65X90.webp') }}" alt="">
+                                @if ($contactIcon)
+                                    <i class="fas {{ $contactIcon }}"></i>
+                                @else
+                                    <img src="{{ @globalAsset(@$item->upload->path,'65X90.webp') }}" alt="">
+                                @endif
                             </div>
                             <h3>{{ @$item->defaultTranslate->name }}</h3>
                             <p>{{ str_ireplace('G-9, Islamabad', 'Islamabad', @$item->defaultTranslate->address) }}</p>
