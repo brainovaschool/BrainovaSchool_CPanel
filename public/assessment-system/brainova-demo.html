@@ -1700,6 +1700,10 @@ function syncSimpleCompanion(set, contentReplaced) {
   const adaptive = set.model === 'adaptive';
   const over = { id, title: (set.title || '').trim() || `Grade ${set.grade} ${set.subject} (Simple)`, application: 'school', grades: [set.grade], topics: [{ subject: set.subject, topic: 'General' }], model: adaptive ? 'adaptive' : 'fixed', simpleSetId: set.id,
     resultVis: 'instant', feedback: 'instant',
+    // 40, not newAsmt's own 30-minute default - every Simple CSV set
+    // (the only procedure actually in use right now) runs on this
+    // longer limit instead.
+    durationMin: 40,
     assignedTo: (i >= 0 && !contentReplaced) ? S.assessments[i].assignedTo : [], created: i >= 0 ? S.assessments[i].created : Date.now() };
   // Only set when adaptive - newAsmt's Object.assign would otherwise
   // stomp the default adaptive config with an explicit `undefined` for
