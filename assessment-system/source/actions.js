@@ -133,6 +133,44 @@ ACT.simpleDelete = el => {
   S.assessments = S.assessments.filter(a => a.simpleSetId !== el.dataset.id);
   save(); render(); toast('Simple set deleted.');
 };
+ACT.simpleBulkTgl = el => { const sel = U.simpleBulkSel = U.simpleBulkSel || [], i = sel.indexOf(el.dataset.id); if (i >= 0) sel.splice(i, 1); else sel.push(el.dataset.id); render(); };
+ACT.simpleBulkAll = () => { U.simpleBulkSel = filteredSimpleSets().map(s => s.id); render(); };
+ACT.simpleBulkNone = () => { U.simpleBulkSel = []; render(); };
+// Applies whichever of Hard/Strengthen/Extend was actually typed (an
+// empty box leaves that tier alone - see simpleBulkPanel) to every
+// selected set, each capped to what that set's own file has available
+// at that tier, same cap the single-set editor already enforces -
+// never asks a set to use more Hard/Strengthen/Extend questions than
+// it actually has. Re-syncs each changed set's companion assessment
+// (so an adaptive set's displayed question-budget stays correct) and
+// saves once at the end, not per set.
+ACT.simpleBulkApply = () => {
+  // Restricted to whatever the current grade/subject filter is
+  // actually showing right now - so this never touches a set that
+  // was ticked earlier under a different filter and then scrolled
+  // out of view, which the panel's own "N selected" count never
+  // included either.
+  const visible = new Set(filteredSimpleSets().map(s => s.id));
+  const sel = new Set((U.simpleBulkSel || []).filter(id => visible.has(id)));
+  if (!sel.size) { toast('Select at least one set first.'); return; }
+  const bc = U.simpleBulkCounts || {};
+  const want = {};
+  ['H', 'S', 'E'].forEach(k => { if (bc[k] !== '' && bc[k] != null && !isNaN(+bc[k])) want[k] = Math.max(0, Math.round(+bc[k])); });
+  if (!Object.keys(want).length) { toast('Type a number into at least one of Hard, Strengthen or Extend first.'); return; }
+  let n = 0;
+  S.simpleSets.forEach(set => {
+    if (!sel.has(set.id)) return;
+    const avail = { H: 0, S: 0, E: 0 };
+    set.questions.forEach(q => { if (q.included !== false && avail[q.diff] != null) avail[q.diff]++; });
+    set.counts = Object.assign({ H: 0, S: 0, E: 0 }, set.counts);
+    Object.keys(want).forEach(k => { set.counts[k] = Math.min(want[k], avail[k]); });
+    set.updated = Date.now();
+    syncSimpleCompanion(set, false);
+    n++;
+  });
+  save(); U.simpleBulkSel = []; U.simpleBulkCounts = {}; render();
+  toast(`Updated ${n} set${n === 1 ? '' : 's'}.`);
+};
 ACT.simpleTpl = () => saveFile('brainova-simple-set-template.csv', toCSV([
   ['difficulty', 'topic', 'question', 'option_a', 'option_b', 'option_c', 'option_d', 'answer', 'explanation'],
   ['Hard', 'Addition', 'What is 23 + 48?', '71', '70', '81', '61', 'a', '23 + 48 = 71.'],

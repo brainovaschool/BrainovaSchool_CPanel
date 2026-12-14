@@ -135,12 +135,49 @@ VIEWS.assess = function () {
 };
 
 /* ---------- Simple assessment procedure (temporary, parallel system) ---------- */
+// Shared by the list view and the bulk-select actions below, so
+// "Select all" always matches exactly what's currently on screen
+// (the active grade/subject filter), same pattern as filteredBank().
+function filteredSimpleSets() {
+  const sets = S.simpleSets.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const f = U.simpleFilter || (U.simpleFilter = {});
+  return sets.filter(s => (!f.grade || String(s.grade) === String(f.grade)) && (!f.subject || s.subject === f.subject));
+}
+// The "change several sets at once" panel: tick sets (or Select all),
+// type a number into whichever of Hard/Strengthen/Extend should
+// change, and Apply - a blank field leaves that tier alone on every
+// selected set, so e.g. raising Hard everywhere without touching
+// Strengthen/Extend is one pass, not three. ACT.simpleBulkApply does
+// the actual per-set clamping (never above what that set's own file
+// has available at that tier).
+function simpleBulkPanel(filtered) {
+  if (!filtered.length) return '';
+  const sel = U.simpleBulkSel || [];
+  const shown = new Set(filtered.map(s => s.id));
+  const selShown = sel.filter(id => shown.has(id));
+  const bc = U.simpleBulkCounts || {};
+  const countField = k => field(DIFF[k].name, inp('simpleBulkCounts.' + k, bc[k] ?? '', 'number', 'min="0" max="200" placeholder="No change"'));
+  return `<div class="card" style="margin-bottom:14px">
+    <div class="row sp" style="flex-wrap:wrap;gap:10px"><div class="row" style="gap:8px">
+      <button class="btn sm ghost" data-a="simpleBulkAll">Select all (${filtered.length})</button>
+      <button class="btn sm ghost" data-a="simpleBulkNone">Clear selection</button>
+      <span class="muted small">${selShown.length} selected</span>
+    </div></div>
+    ${selShown.length ? `<div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap;align-items:flex-end">
+      ${countField('H')}${countField('S')}${countField('E')}
+      <button class="btn teal sm" data-a="simpleBulkApply">Apply to ${selShown.length} selected set${selShown.length === 1 ? '' : 's'}</button>
+    </div>
+    <p class="muted small" style="margin-top:8px">Leave a box blank to leave that tier unchanged. Each number is capped automatically to however many questions that set's own file actually has at that tier - it never asks a set for more than it has.</p>`
+      : '<p class="muted small" style="margin-top:8px">Tick sets below, or Select all, then type Hard/Strengthen/Extend numbers to change several sets at once.</p>'}
+  </div>`;
+}
 VIEWS.simpleAssess = function () {
   const sets = S.simpleSets.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
   const f = U.simpleFilter || (U.simpleFilter = {});
   const grades = [...new Set(sets.map(s => s.grade))].sort((a, b) => a - b);
   const subjects = [...new Set(sets.map(s => s.subject))].sort();
-  const filtered = sets.filter(s => (!f.grade || String(s.grade) === String(f.grade)) && (!f.subject || s.subject === f.subject));
+  const filtered = filteredSimpleSets();
+  const sel = U.simpleBulkSel || [];
   const filterBar = sets.length ? `<div class="row" style="gap:10px;margin-bottom:14px;flex-wrap:wrap">
     <select data-m="simpleFilter.grade" data-r><option value="">All grades</option>${optList(grades.map(g => ({ v: g, l: 'Grade ' + g })), f.grade)}</select>
     <select data-m="simpleFilter.subject" data-r><option value="">All subjects</option>${optList(subjects, f.subject)}</select>
@@ -150,6 +187,7 @@ VIEWS.simpleAssess = function () {
   return `<div class="page-head"><div><h1>Simple assessments</h1><p>One set of ready-made questions per grade and subject - upload a CSV, pick how many questions to use, and it's live.</p></div><button class="btn" data-a="simpleNew">New simple set</button></div>
     ${U.simpleDraft ? simpleEditor() : ''}
     ${filterBar}
+    ${simpleBulkPanel(filtered)}
     <div class="stack">${filtered.length ? filtered.map(s => {
       const counts = { H: 0, S: 0, E: 0 }; s.questions.forEach(q => { if (counts[q.diff] != null) counts[q.diff]++; });
       const a = S.assessments.find(x => x.simpleSetId === s.id);
@@ -157,7 +195,7 @@ VIEWS.simpleAssess = function () {
       const cf = a ? leadIntakeConflicts(a) : [];
       const used = s.counts ? `Hard ${s.counts.H || 0} · Strengthen ${s.counts.S || 0} · Extend ${s.counts.E || 0}` : `${s.questionCount} (auto split)`;
       const delivery = s.model === 'adaptive' ? `${used} budget, climbing each topic Hard → Strengthen → Extend as answers are correct` : `${used} used per quiz, delivered Hard → Strengthen → Extend`;
-      return `<div class="card"><div class="row sp"><div><div class="row" style="margin-bottom:4px">${s.model === 'adaptive' ? '<span class="pill pur">Adaptive</span>' : '<span class="pill">Fixed</span>'}${s.leadIntake ? '<span class="pill ok">Public booking page</span>' : '<span class="pill warn">Not offered publicly</span>'}${cf.length ? `<span class="pill warn" title="Also covered by: ${esc(cf.map(o => o.title || 'Untitled assessment').join(', '))}">Clashes with ${cf.length} other${cf.length === 1 ? '' : 's'} on public page</span>` : ''}</div><h3>${esc((s.title || '').trim() || `Grade ${s.grade} ${s.subject} (Simple)`)}</h3><p class="muted small">Grade ${s.grade} · ${esc(s.subject)} · ${s.questions.length} question${s.questions.length === 1 ? '' : 's'} in file (Hard ${counts.H} · Strengthen ${counts.S} · Extend ${counts.E}) · ${delivery} · ${a ? a.assignedTo.length : 0} assigned · ${n} attempt${n === 1 ? '' : 's'}</p></div>
+      return `<div class="card"><div class="row sp"><div><div class="row" style="margin-bottom:4px"><label class="chk" style="margin-right:2px"><input type="checkbox" data-a="simpleBulkTgl" data-id="${s.id}" ${sel.includes(s.id) ? 'checked' : ''}></label>${s.model === 'adaptive' ? '<span class="pill pur">Adaptive</span>' : '<span class="pill">Fixed</span>'}${s.leadIntake ? '<span class="pill ok">Public booking page</span>' : '<span class="pill warn">Not offered publicly</span>'}${cf.length ? `<span class="pill warn" title="Also covered by: ${esc(cf.map(o => o.title || 'Untitled assessment').join(', '))}">Clashes with ${cf.length} other${cf.length === 1 ? '' : 's'} on public page</span>` : ''}</div><h3>${esc((s.title || '').trim() || `Grade ${s.grade} ${s.subject} (Simple)`)}</h3><p class="muted small">Grade ${s.grade} · ${esc(s.subject)} · ${s.questions.length} question${s.questions.length === 1 ? '' : 's'} in file (Hard ${counts.H} · Strengthen ${counts.S} · Extend ${counts.E}) · ${delivery} · ${a ? a.assignedTo.length : 0} assigned · ${n} attempt${n === 1 ? '' : 's'}</p></div>
         <div class="row"><button class="btn sm ghost" data-a="previewAsmt" data-id="${a ? a.id : ''}" ${a ? '' : 'disabled'}>Preview</button>${a && a.status !== 'draft' ? `<button class="btn sm ${U.asgOpen === a.id ? '' : 'ghost'}" data-a="asgOpen" data-id="${a.id}">Assign and attempts</button>` : ''}<button class="btn sm ghost" data-a="simpleEdit" data-id="${s.id}">Edit</button><button class="btn sm danger" data-a="simpleDelete" data-id="${s.id}">${U.cfm === 'simpledel-' + s.id ? 'Click again to confirm delete' : 'Delete'}</button></div></div>${U.asgOpen === (a && a.id) ? asgPanel(a) : ''}</div>`;
     }).join('') : (sets.length ? '<div class="empty">No simple sets match this filter.</div>' : '<div class="empty">No simple sets yet. Click "New simple set" to add one.</div>')}</div>`;
 };
