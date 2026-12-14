@@ -580,6 +580,10 @@ class FrontendController extends Controller
     // Book a free trial
     public function bookFreeTrial()
     {
+        if (setting('free_trial_page_mode') === 'off') {
+            return view('frontend.trial-off');
+        }
+
         if (setting('free_trial_page_mode') === 'demo') {
             return view('frontend.demo-class');
         }
@@ -610,6 +614,10 @@ class FrontendController extends Controller
         if (trim((string) $request->input('website')) !== '') {
             return redirect()->route('frontend.book-free-trial')
                 ->with('message', 'Thanks! Your request has been received — our team will contact you shortly.');
+        }
+
+        if (setting('free_trial_page_mode') === 'off') {
+            return redirect()->route('frontend.book-free-trial');
         }
 
         if (setting('free_trial_page_mode') === 'demo') {

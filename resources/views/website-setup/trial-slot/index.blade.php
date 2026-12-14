@@ -22,10 +22,11 @@
                     <form action="{{ route('trial-slot.page-mode') }}" method="post" class="row align-items-end g-2">
                         @csrf
                         <div class="col-auto">
-                            <label class="form-label mb-1">Public "Book a Free Trial" page shows</label>
+                            <label class="form-label mb-1">Public "Demo Class" page shows</label>
                             <select name="free_trial_page_mode" class="form-control" style="min-width:280px">
-                                <option value="trial" {{ Setting('free_trial_page_mode') != 'demo' ? 'selected' : '' }}>Trial Class (date/time slots below)</option>
+                                <option value="trial" {{ Setting('free_trial_page_mode') != 'demo' && Setting('free_trial_page_mode') != 'off' ? 'selected' : '' }}>Trial Class (date/time slots below)</option>
                                 <option value="demo" {{ Setting('free_trial_page_mode') == 'demo' ? 'selected' : '' }}>Demo Class (simple sign-up form)</option>
+                                <option value="off" {{ Setting('free_trial_page_mode') == 'off' ? 'selected' : '' }}>Off (page and site links are hidden)</option>
                             </select>
                         </div>
                         <div class="col-auto">
@@ -33,8 +34,11 @@
                         </div>
                     </form>
                     <p class="text-secondary mb-0 mt-2" style="font-size:13px">This switches what visitors see at
-                        <code>{{ url('/book-a-free-trial') }}</code>. The trial slots you manage below always stay
-                        saved here — switching to Demo Class just hides them from visitors until you switch back.</p>
+                        <code>{{ url('/demo-class') }}</code>. The trial slots you manage below always stay
+                        saved here regardless of which option is picked. "Off" hides the page itself (it shows a
+                        simple "not open right now" notice) and removes the "Demo Class" / "Book a free trial"
+                        links from the menu and site pages — switch back to Trial Class or Demo Class any time
+                        to bring it all back.</p>
                 </div>
             </div>
 
@@ -51,7 +55,7 @@
                         <div class="mb-3">
                             <label class="form-label mb-1">Form heading</label>
                             <input type="text" name="free_trial_form_heading" class="form-control" maxlength="150"
-                                placeholder="Try a week with us — free" value="{{ setting('free_trial_form_heading') }}">
+                                placeholder="Try a demo class with us — free" value="{{ setting('free_trial_form_heading') }}">
                         </div>
                         <div class="mb-3">
                             <label class="form-label mb-1">Form subtext</label>

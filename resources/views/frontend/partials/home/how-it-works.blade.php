@@ -17,7 +17,11 @@
                 <span class="bn-step__num">2</span>
                 <h3>Try a free trial week</h3>
                 <p>Pick a date and time. Your child joins real sessions; you get a written summary of how the week went at the end.</p>
+                @if (setting('free_trial_page_mode') !== 'off')
                 <a href="{{ route('frontend.book-free-trial') }}" class="bn-step__link">Book a free trial &rarr;</a>
+                @else
+                <a href="{{ route('frontend.contact') }}" class="bn-step__link">Contact admissions &rarr;</a>
+                @endif
             </div>
             <div class="bn-step">
                 <span class="bn-step__num">3</span>

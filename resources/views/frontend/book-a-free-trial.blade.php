@@ -32,7 +32,7 @@
                             </div>
                         @else
                             <div class="section__title mb_40 text-center">
-                                <h3 class="mb-2">{{ setting('free_trial_form_heading') ?: 'Try a week with us — free' }}</h3>
+                                <h3 class="mb-2">{{ setting('free_trial_form_heading') ?: 'Try a demo class with us — free' }}</h3>
                                 <p class="mb-0">{{ setting('free_trial_form_subtext') ?: 'Tell us a little about your child and what you’re looking for. Our admissions team will set up a trial and get back to you.' }}</p>
                             </div>
                         @endif

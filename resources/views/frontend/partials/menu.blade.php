@@ -142,7 +142,9 @@
 
                                     @endif {{-- /Resources --}}
                     <li class="d-lg-none"><a href="{{ route('frontend.online-admission') }}">{{ ___('frontend.online_admission') }}</a></li>
-                                    <li class="d-lg-none"><a href="{{ route('frontend.book-free-trial') }}">Demo Class</a></li>
+                                    @if (setting('free_trial_page_mode') !== 'off')
+                    <li class="d-lg-none"><a href="{{ route('frontend.book-free-trial') }}">Demo Class</a></li>
+                    @endif
                     {{-- Free Assessment: shown as a header button on desktop (see
                          contact_btn below); the button itself is hidden on mobile,
                          so it needs its own entry in this same menu list (T2). --}}
@@ -165,7 +167,9 @@
                                         <a href="{{ route('frontend.contact') }}" class="theme_btn small_btn3 min_windth_150 text-center">Contact Us</a>
                                         <ul class="bn-dropdown-menu">
                                             <li><a href="{{ route('frontend.online-admission') }}">{{ ___('frontend.online_admission') }}</a></li>
+                                            @if (setting('free_trial_page_mode') !== 'off')
                                             <li><a href="{{ route('frontend.book-free-trial') }}">Demo Class</a></li>
+                                            @endif
                                         </ul>
                                     </div>
                                     {{-- Free Assessment: secondary/outline button next to Contact Us (T2). Hidden on mobile - see the Free Assessment entry added to #mobile-menu above instead. --}}

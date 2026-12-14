@@ -266,7 +266,9 @@
                     </div>
                     <div class="bn-handbook-actions">
                         <a href="{{ route('frontend.contact') }}" class="bn-btn bn-btn--primary">Talk to admissions</a>
+                        @if (setting('free_trial_page_mode') !== 'off')
                         <a href="{{ route('frontend.book-free-trial') }}" class="bn-btn bn-btn--ghost">Book a free trial</a>
+                        @endif
                     </div>
                 </div>
             </section>
