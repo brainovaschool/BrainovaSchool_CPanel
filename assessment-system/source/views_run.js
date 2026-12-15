@@ -56,6 +56,7 @@ function setAnswer(raw) { const r = U.run, e = r.resp[r.idx]; const was = e.raw;
 function runView() {
   const r = U.run, a = r.a, q = curQ(), n = r.items.length, ad = a.model === 'adaptive', free = !ad && a.allowBack && !r.perQ, total = ad ? a.adaptive.max : n;
   if (r.phase === 'done') return doneView();
+  if (r.phase === 'midbreak') return midbreakView();
   const head = `<div class="run-head"><div><b>${esc(a.title)}</b>${r.preview ? ' <span class="pill warn">Preview, not saved</span>' : ''}<div class="small" style="color:#C9D3E8">${esc(r.st.name)}</div></div><div class="row" style="gap:18px">${r.perQ && r.phase === 'q' ? `<div><div class="small" style="color:#C9D3E8">This question</div><div class="countdown"><i id="qbar" style="width:100%"></i></div></div>` : ''}${r.deadline ? `<div class="right"><div class="small" style="color:#C9D3E8">Time left</div><div class="timer" id="tmr">${clock(r.deadline - Date.now())}</div></div>` : ''}${r.preview ? '<button class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-a="exitRun">Exit preview</button>' : ''}</div></div>`;
   if (r.phase === 'review') {
     const un = r.items.map((it, i) => ({ it, i, e: r.resp[i] })).filter(x => isBlank(x.e.raw));
@@ -83,6 +84,15 @@ function advance(opt = {}) {
     r.doneResp.push(resp); r.ad.record(resp);
     if (!r.preview && window.BrainovaAPI) window.BrainovaAPI.saveResponse(r.attId, resp, { asmtId: a.id, studentId: r.st.id, partial: true });
     if (r.ad.done()) { r.stop = r.ad.done(); r.phase = 'review'; submitRun(false); return; }
+    // Offer the "attempt more, or submit now" checkpoint exactly once,
+    // the moment every topic has had its first question answered (see
+    // SimpleLadder.roundComplete() - undefined, so skipped entirely, on
+    // the old Builder's own Adaptive class). Never again after that,
+    // even though roundComplete() itself stays true for the rest of
+    // the attempt.
+    if (!r.midOffered && r.ad.roundComplete && r.ad.roundComplete()) {
+      r.midOffered = true; r.phase = 'midbreak'; render(); scrollTop(); return;
+    }
     const nq = r.ad.next(); r.items.push(Object.assign(present(nq, r.R, a.shuffleOpts), { _probe: !!nq._probe })); r.resp.push({ raw: null, ms: 0, visits: 1, changed: 0, timedOut: false }); r.idx++;
   } else {
     if (r.idx >= r.items.length - 1) { r.phase = 'review'; if (!a.allowBack || r.perQ) { submitRun(false); return; } }
@@ -119,6 +129,20 @@ function submitRun(forced) {
     } catch (e) { }
   }
   r.att = att; r.phase = 'done'; voiceFinish(); setTimeout(rewardFx, 120); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } render(); scrollTop();
+}
+// Shown once, right after the student has answered a question from
+// every topic (see SimpleLadder.roundComplete()) - a voluntary pause,
+// not a forced stop, so a tired student can leave with a real result
+// already on file instead of an abandoned, unscored attempt, while one
+// who's fine can keep going for the fuller picture.
+function midbreakView() {
+  const r = U.run;
+  return `<div class="runner-wrap ${r.large ? 'large' : ''}"><div class="run-head"><div><b>${esc(r.a.title)}</b><div class="small" style="color:#C9D3E8">${esc(r.st.name)}</div></div></div>
+    <div class="run-body"><div class="qcard" style="text-align:center;padding:36px 22px">
+      <h2 style="margin:0 0 10px">You've covered every topic</h2>
+      <p class="muted">You can attempt more questions for a deeper, more complete result, or submit the test now if you'd like to stop here.</p>
+      <div class="row" style="justify-content:center;gap:12px;margin-top:22px"><button class="btn teal lg" data-a="continueRun">Attempt more questions</button><button class="btn ghost lg" data-a="submitAtMidbreak">Submit the test</button></div>
+    </div></div></div>`;
 }
 function doneView() {
   const r = U.run, att = r.att;

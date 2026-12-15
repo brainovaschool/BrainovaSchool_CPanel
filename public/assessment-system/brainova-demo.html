@@ -837,8 +837,15 @@ class SimpleLadder {
     this.climb = null; // { topic, tier, retried }
     this.resps = [];
     this.trace = [];
+    // Every topic that has had its first (Hard-tier) question asked at
+    // least once - lets the runner offer a "keep going or submit now"
+    // checkpoint the moment every topic has been covered, win or miss,
+    // instead of only after a full climb (which a missed topic never
+    // reaches) - see roundComplete() and views_run.js's advance().
+    this.startedTopics = new Set();
   }
   totalBudget_() { return this.budget.H + this.budget.S + this.budget.E; }
+  roundComplete() { return this.startedTopics.size >= this.topics.length; }
   pick_(tier, topic) {
     const have = this.byTier[tier].filter(q => (q.topic || 'General') === topic && !this.used.has(q.id));
     return have.length ? this.R.pick(have) : null;
@@ -870,7 +877,7 @@ class SimpleLadder {
       const topic = this.topics[this.topicIdx++];
       const q = this.pick_('H', topic);
       if (q) {
-        this.used.add(q.id); this.budget.H--;
+        this.used.add(q.id); this.budget.H--; this.startedTopics.add(topic);
         this.climb = { topic, tier: 'H', retried: false };
         this.trace.push({ n: n + 1, topic, qid: q.id, diff: q.diff, probe: false, why: `Starting ${topic} at ${DIFF.H.name}.` });
         return simpleItemFrom(this.set, q);
@@ -1927,6 +1934,11 @@ function ensureSample() {
   if (!S.stretchBank) { const have = new Set(S.bank.map(q => q.id)); buildBank().forEach(q => { if (STRETCH_KEYS.includes(q.diff) && !have.has(q.id)) S.bank.push(q); }); S.stretchBank = true; }
   if (!S.sampleStretchAdded && S.students.length) addStretchSample(S);
   if (!S.settings.voice) S.settings.voice = Object.assign({}, VOICE_DEFAULT);
+  // A voice settings object saved before per-message wording existed
+  // has no .messages at all - merge in the defaults rather than
+  // overwrite, so a teacher who already customised one message (once
+  // this exists) never loses it just because another was never touched.
+  S.settings.voice.messages = Object.assign({}, VOICE_DEFAULT.messages, S.settings.voice.messages);
   if (!S.settings.rewards) S.settings.rewards = JSON.parse(JSON.stringify(RW_DEFAULT));
   if (!S.sampleCheckAdded && S.students.length) addSampleCheck(S);
   if (!S.samplePathways && S.students.length) addSamplePathways(S);
@@ -2971,6 +2983,7 @@ function setAnswer(raw) { const r = U.run, e = r.resp[r.idx]; const was = e.raw;
 function runView() {
   const r = U.run, a = r.a, q = curQ(), n = r.items.length, ad = a.model === 'adaptive', free = !ad && a.allowBack && !r.perQ, total = ad ? a.adaptive.max : n;
   if (r.phase === 'done') return doneView();
+  if (r.phase === 'midbreak') return midbreakView();
   const head = `<div class="run-head"><div><b>${esc(a.title)}</b>${r.preview ? ' <span class="pill warn">Preview, not saved</span>' : ''}<div class="small" style="color:#C9D3E8">${esc(r.st.name)}</div></div><div class="row" style="gap:18px">${r.perQ && r.phase === 'q' ? `<div><div class="small" style="color:#C9D3E8">This question</div><div class="countdown"><i id="qbar" style="width:100%"></i></div></div>` : ''}${r.deadline ? `<div class="right"><div class="small" style="color:#C9D3E8">Time left</div><div class="timer" id="tmr">${clock(r.deadline - Date.now())}</div></div>` : ''}${r.preview ? '<button class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-a="exitRun">Exit preview</button>' : ''}</div></div>`;
   if (r.phase === 'review') {
     const un = r.items.map((it, i) => ({ it, i, e: r.resp[i] })).filter(x => isBlank(x.e.raw));
@@ -2998,6 +3011,15 @@ function advance(opt = {}) {
     r.doneResp.push(resp); r.ad.record(resp);
     if (!r.preview && window.BrainovaAPI) window.BrainovaAPI.saveResponse(r.attId, resp, { asmtId: a.id, studentId: r.st.id, partial: true });
     if (r.ad.done()) { r.stop = r.ad.done(); r.phase = 'review'; submitRun(false); return; }
+    // Offer the "attempt more, or submit now" checkpoint exactly once,
+    // the moment every topic has had its first question answered (see
+    // SimpleLadder.roundComplete() - undefined, so skipped entirely, on
+    // the old Builder's own Adaptive class). Never again after that,
+    // even though roundComplete() itself stays true for the rest of
+    // the attempt.
+    if (!r.midOffered && r.ad.roundComplete && r.ad.roundComplete()) {
+      r.midOffered = true; r.phase = 'midbreak'; render(); scrollTop(); return;
+    }
     const nq = r.ad.next(); r.items.push(Object.assign(present(nq, r.R, a.shuffleOpts), { _probe: !!nq._probe })); r.resp.push({ raw: null, ms: 0, visits: 1, changed: 0, timedOut: false }); r.idx++;
   } else {
     if (r.idx >= r.items.length - 1) { r.phase = 'review'; if (!a.allowBack || r.perQ) { submitRun(false); return; } }
@@ -3034,6 +3056,20 @@ function submitRun(forced) {
     } catch (e) { }
   }
   r.att = att; r.phase = 'done'; voiceFinish(); setTimeout(rewardFx, 120); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } render(); scrollTop();
+}
+// Shown once, right after the student has answered a question from
+// every topic (see SimpleLadder.roundComplete()) - a voluntary pause,
+// not a forced stop, so a tired student can leave with a real result
+// already on file instead of an abandoned, unscored attempt, while one
+// who's fine can keep going for the fuller picture.
+function midbreakView() {
+  const r = U.run;
+  return `<div class="runner-wrap ${r.large ? 'large' : ''}"><div class="run-head"><div><b>${esc(r.a.title)}</b><div class="small" style="color:#C9D3E8">${esc(r.st.name)}</div></div></div>
+    <div class="run-body"><div class="qcard" style="text-align:center;padding:36px 22px">
+      <h2 style="margin:0 0 10px">You've covered every topic</h2>
+      <p class="muted">You can attempt more questions for a deeper, more complete result, or submit the test now if you'd like to stop here.</p>
+      <div class="row" style="justify-content:center;gap:12px;margin-top:22px"><button class="btn teal lg" data-a="continueRun">Attempt more questions</button><button class="btn ghost lg" data-a="submitAtMidbreak">Submit the test</button></div>
+    </div></div></div>`;
 }
 function doneView() {
   const r = U.run, att = r.att;
@@ -3385,14 +3421,21 @@ async function downloadPathwayPdf(att) {
    SpeechSynthesis. Purely a comfort feature: never reads a question,
    never reacts to whether an answer was right or wrong, and is easy
    to mute. */
-const VOICE_DEFAULT = { enabled: true, voiceURI: '', rate: 1, volume: 1, events: { welcome: true, progress: true, halfway: true, last: true, finish: true } };
-const VOICE_MSG = {
-  welcome: n => `Hi ${n}. Let's get started. Take your time and read each question carefully.`,
-  progress: n => `Good work, ${n}. Keep going.`,
-  halfway: n => `You're halfway through, ${n}. You're doing great.`,
-  last: n => `This is the last question, ${n}. Finish strong.`,
-  finish: n => `Well done, ${n}! Your answers have been saved.`
-};
+// Default wording for each spoken message - {name} is replaced with the
+// student's first name wherever it appears (see voiceSay()). Kept as
+// plain editable strings, not JS template functions, specifically so a
+// teacher/admin can rewrite them from the Settings page (voiceCard())
+// without touching code - VOICE_MSG below is only ever the fallback
+// for a message nobody has customised yet.
+const VOICE_DEFAULT = { enabled: true, voiceURI: '', rate: 1, volume: 1, events: { welcome: true, progress: true, halfway: true, last: true, finish: true },
+  messages: {
+    welcome: "Hi {name}. Let's get started. Take your time and read each question carefully.",
+    progress: 'Good work, {name}. Keep going.',
+    halfway: "You're halfway through, {name}. You're doing great.",
+    last: 'This is the last question, {name}. Finish strong.',
+    finish: 'Well done, {name}! Your answers have been saved.'
+  } };
+const VOICE_MSG = VOICE_DEFAULT.messages;
 function voiceSupported() { return typeof window !== 'undefined' && 'speechSynthesis' in window; }
 function voiceEnabled() { return voiceSupported() && S.settings.voice && S.settings.voice.enabled; }
 function voicePick() {
@@ -3414,7 +3457,9 @@ function voiceSay(key) {
   if (!voiceEnabled()) return;
   const cfg = S.settings.voice; if (cfg.events && cfg.events[key] === false) return;
   const r = U.run; if (!r) return;
-  voiceUtter(VOICE_MSG[key]((r.st.name || '').split(' ')[0]));
+  const name = (r.st.name || '').split(' ')[0];
+  const text = (cfg.messages && cfg.messages[key]) || VOICE_MSG[key];
+  voiceUtter(text.replace(/\{name\}/gi, name));
 }
 function voiceStart() { voiceSay('welcome'); }
 function voiceNext() {
@@ -3432,14 +3477,19 @@ function voiceBtns() {
   const on = voiceEnabled();
   return `<button class="btn sm ghost" data-a="voiceToggle" title="${on ? 'Mute voice-over' : 'Unmute voice-over'}" aria-label="${on ? 'Mute voice-over' : 'Unmute voice-over'}">${on ? 'Mute voice' : 'Unmute voice'}</button>`;
 }
+const VOICE_MSG_LABELS = { welcome: 'Welcome, when the test starts', progress: 'Progress, every few questions', halfway: 'Halfway point', last: 'Last question', finish: 'Finish, once submitted' };
 function voiceCard() {
   if (!voiceSupported()) return `<div class="card"><h2>Voice-over</h2><p class="muted">This browser does not support spoken voice-over.</p></div>`;
   const v = S.settings.voice, voices = window.speechSynthesis.getVoices();
-  return `<div class="card"><h2>Voice-over</h2><p class="muted small" style="margin-bottom:10px">Spoken encouragement during a test (welcome, progress, halfway, last question, finish). Uses the browser's built-in text-to-speech and never reads questions or judges answers.</p>
+  return `<div class="card"><h2>Voice-over</h2><p class="muted small" style="margin-bottom:10px">Spoken encouragement during a test. Uses the browser's built-in text-to-speech and never reads questions or judges answers.</p>
     <div class="grid g2">${chk('settings.voice.enabled', v.enabled, 'Enable voice-over', true)}${field('Voice', `<select data-m="settings.voice.voiceURI">${optList(voices.map(x => ({ v: x.voiceURI, l: x.name + ' (' + x.lang + ')' })), v.voiceURI, 'Browser default')}</select>`)}
     ${field('Speaking rate', inp('settings.voice.rate', v.rate, 'number', 'step="0.1" min="0.5" max="2"'))}${field('Volume', inp('settings.voice.volume', v.volume, 'number', 'step="0.1" min="0" max="1"'))}</div>
-    <div class="row" style="margin-top:10px;flex-wrap:wrap">${['welcome', 'progress', 'halfway', 'last', 'finish'].map(k => chk('settings.voice.events.' + k, v.events[k], k[0].toUpperCase() + k.slice(1))).join('')}</div>
-    <div class="row" style="margin-top:10px"><button class="btn ghost" data-a="voiceTest">Play a sample</button></div></div>`;
+    <p class="muted small" style="margin:14px 0 0">What's said at each moment - untick one to turn it off, or edit its wording below. <code>{name}</code> is replaced with the student's first name.</p>
+    <div class="stack" style="margin-top:6px">${['welcome', 'progress', 'halfway', 'last', 'finish'].map(k => `<div class="sub" style="margin-top:4px">
+      ${chk('settings.voice.events.' + k, v.events[k], VOICE_MSG_LABELS[k], true)}
+      <textarea data-m="settings.voice.messages.${k}" style="margin-top:6px;width:100%;min-height:50px">${esc(v.messages[k])}</textarea>
+    </div>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" data-a="voiceTest">Play a sample</button><button class="btn sm ghost" data-a="voiceResetText">Reset wording to default</button></div></div>`;
 }
 if (voiceSupported() && 'onvoiceschanged' in window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => { if (U.view === 'settings') render(); };
 
@@ -3510,6 +3560,13 @@ function setModel(el) {
   if (root === 'lvl') { if (!U.lvDraft) U.lvDraft = JSON.parse(JSON.stringify(levels())); U.lvDraft[+parts[1]][parts[2]] = parts[2] === 'min' ? Number(v) : v; return; }
   if (root === 'stuAcc') { const s = studentById(U.stuSel); if (!s) return; s.accom = s.accom || { extraPct: 0, largeText: false }; if (parts[1] === 'extra') s.accom.extraPct = Number(v); else s.accom.largeText = !!v; save(); return; }
   if (root === 'stuGrade') { const s = studentById(U.stuSel); if (!s) return; s.grade = v === '' ? null : Number(v); save(); return; }
+  // Any settings.* field (voice-over, rewards, …) belongs on the
+  // persisted S.settings, not the scratch U - falling through to the
+  // generic setPath(U, …) below silently wrote it onto U.settings
+  // instead, which nothing reads and nothing saves, so the field
+  // visibly reset on the next render/reload. This is the one place
+  // that was missing, not a problem with each individual field.
+  if (root === 'settings') { setPath(S, m, v); save(); return; }
   // pwWeek.<attemptId>.<tier>.<stepIndex> - hand-edits one step's own
   // weeks and locks it (see rebalanceWeeks in pathways.js); pwTotal.
   // <attemptId>.<tier> - edits that option's overall target, which
@@ -3934,6 +3991,15 @@ ACT.prevQ = () => { const r = U.run; flushTime(); r.idx = Math.max(0, r.idx - 1)
 ACT.skipQ = () => advance();
 ACT.nextQ = () => advance();
 ACT.backToQ = () => { const r = U.run; r.phase = 'q'; r.idx = r.items.length - 1; r.qStart = Date.now(); r.resp[r.idx].visits++; render(); };
+// The two choices on the "you've covered every topic" checkpoint - see
+// midbreakView()/advance() in views_run.js.
+ACT.continueRun = () => {
+  const r = U.run, a = r.a; const nq = r.ad.next();
+  r.items.push(Object.assign(present(nq, r.R, a.shuffleOpts), { _probe: !!nq._probe }));
+  r.resp.push({ raw: null, ms: 0, visits: 1, changed: 0, timedOut: false }); r.idx++;
+  r.phase = 'q'; r.qStart = Date.now(); voiceNext(); render(); scrollTop();
+};
+ACT.submitAtMidbreak = () => { U.run.phase = 'review'; submitRun(false); };
 ACT.submitRun = () => submitRun(false);
 ACT.exitRun = () => { U.run = null; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } go(U.previewFrom === 'builder' ? 'builder' : U.previewFrom === 'assess' ? 'assess' : 'my'); };
 ACT.finishRun = el => { const r = U.run, att = r.att, prev = r.preview; U.run = null; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { }
@@ -4077,6 +4143,7 @@ ACT.pwPdf = el => { const att = attById(el.dataset.id); if (att) downloadPathway
 /* voice-over and rewards */
 ACT.voiceToggle = () => { S.settings.voice.enabled = !S.settings.voice.enabled; save(); render(); };
 ACT.voiceTest = () => voiceSample();
+ACT.voiceResetText = () => { S.settings.voice.messages = Object.assign({}, VOICE_DEFAULT.messages); save(); render(); toast('Voice-over wording reset to default.'); };
 ACT.rwUpload = el => {
   const f = el.files[0]; if (!f) return;
   if (f.size > 400 * 1024) { toast('Image is larger than 400 KB. Use a smaller file.'); el.value = ''; return; }

@@ -8,6 +8,13 @@ function setModel(el) {
   if (root === 'lvl') { if (!U.lvDraft) U.lvDraft = JSON.parse(JSON.stringify(levels())); U.lvDraft[+parts[1]][parts[2]] = parts[2] === 'min' ? Number(v) : v; return; }
   if (root === 'stuAcc') { const s = studentById(U.stuSel); if (!s) return; s.accom = s.accom || { extraPct: 0, largeText: false }; if (parts[1] === 'extra') s.accom.extraPct = Number(v); else s.accom.largeText = !!v; save(); return; }
   if (root === 'stuGrade') { const s = studentById(U.stuSel); if (!s) return; s.grade = v === '' ? null : Number(v); save(); return; }
+  // Any settings.* field (voice-over, rewards, …) belongs on the
+  // persisted S.settings, not the scratch U - falling through to the
+  // generic setPath(U, …) below silently wrote it onto U.settings
+  // instead, which nothing reads and nothing saves, so the field
+  // visibly reset on the next render/reload. This is the one place
+  // that was missing, not a problem with each individual field.
+  if (root === 'settings') { setPath(S, m, v); save(); return; }
   // pwWeek.<attemptId>.<tier>.<stepIndex> - hand-edits one step's own
   // weeks and locks it (see rebalanceWeeks in pathways.js); pwTotal.
   // <attemptId>.<tier> - edits that option's overall target, which
@@ -432,6 +439,15 @@ ACT.prevQ = () => { const r = U.run; flushTime(); r.idx = Math.max(0, r.idx - 1)
 ACT.skipQ = () => advance();
 ACT.nextQ = () => advance();
 ACT.backToQ = () => { const r = U.run; r.phase = 'q'; r.idx = r.items.length - 1; r.qStart = Date.now(); r.resp[r.idx].visits++; render(); };
+// The two choices on the "you've covered every topic" checkpoint - see
+// midbreakView()/advance() in views_run.js.
+ACT.continueRun = () => {
+  const r = U.run, a = r.a; const nq = r.ad.next();
+  r.items.push(Object.assign(present(nq, r.R, a.shuffleOpts), { _probe: !!nq._probe }));
+  r.resp.push({ raw: null, ms: 0, visits: 1, changed: 0, timedOut: false }); r.idx++;
+  r.phase = 'q'; r.qStart = Date.now(); voiceNext(); render(); scrollTop();
+};
+ACT.submitAtMidbreak = () => { U.run.phase = 'review'; submitRun(false); };
 ACT.submitRun = () => submitRun(false);
 ACT.exitRun = () => { U.run = null; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } go(U.previewFrom === 'builder' ? 'builder' : U.previewFrom === 'assess' ? 'assess' : 'my'); };
 ACT.finishRun = el => { const r = U.run, att = r.att, prev = r.preview; U.run = null; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { }
@@ -575,6 +591,7 @@ ACT.pwPdf = el => { const att = attById(el.dataset.id); if (att) downloadPathway
 /* voice-over and rewards */
 ACT.voiceToggle = () => { S.settings.voice.enabled = !S.settings.voice.enabled; save(); render(); };
 ACT.voiceTest = () => voiceSample();
+ACT.voiceResetText = () => { S.settings.voice.messages = Object.assign({}, VOICE_DEFAULT.messages); save(); render(); toast('Voice-over wording reset to default.'); };
 ACT.rwUpload = el => {
   const f = el.files[0]; if (!f) return;
   if (f.size > 400 * 1024) { toast('Image is larger than 400 KB. Use a smaller file.'); el.value = ''; return; }

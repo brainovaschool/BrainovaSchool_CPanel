@@ -373,6 +373,11 @@ function ensureSample() {
   if (!S.stretchBank) { const have = new Set(S.bank.map(q => q.id)); buildBank().forEach(q => { if (STRETCH_KEYS.includes(q.diff) && !have.has(q.id)) S.bank.push(q); }); S.stretchBank = true; }
   if (!S.sampleStretchAdded && S.students.length) addStretchSample(S);
   if (!S.settings.voice) S.settings.voice = Object.assign({}, VOICE_DEFAULT);
+  // A voice settings object saved before per-message wording existed
+  // has no .messages at all - merge in the defaults rather than
+  // overwrite, so a teacher who already customised one message (once
+  // this exists) never loses it just because another was never touched.
+  S.settings.voice.messages = Object.assign({}, VOICE_DEFAULT.messages, S.settings.voice.messages);
   if (!S.settings.rewards) S.settings.rewards = JSON.parse(JSON.stringify(RW_DEFAULT));
   if (!S.sampleCheckAdded && S.students.length) addSampleCheck(S);
   if (!S.samplePathways && S.students.length) addSamplePathways(S);

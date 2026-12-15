@@ -663,8 +663,15 @@ class SimpleLadder {
     this.climb = null; // { topic, tier, retried }
     this.resps = [];
     this.trace = [];
+    // Every topic that has had its first (Hard-tier) question asked at
+    // least once - lets the runner offer a "keep going or submit now"
+    // checkpoint the moment every topic has been covered, win or miss,
+    // instead of only after a full climb (which a missed topic never
+    // reaches) - see roundComplete() and views_run.js's advance().
+    this.startedTopics = new Set();
   }
   totalBudget_() { return this.budget.H + this.budget.S + this.budget.E; }
+  roundComplete() { return this.startedTopics.size >= this.topics.length; }
   pick_(tier, topic) {
     const have = this.byTier[tier].filter(q => (q.topic || 'General') === topic && !this.used.has(q.id));
     return have.length ? this.R.pick(have) : null;
@@ -696,7 +703,7 @@ class SimpleLadder {
       const topic = this.topics[this.topicIdx++];
       const q = this.pick_('H', topic);
       if (q) {
-        this.used.add(q.id); this.budget.H--;
+        this.used.add(q.id); this.budget.H--; this.startedTopics.add(topic);
         this.climb = { topic, tier: 'H', retried: false };
         this.trace.push({ n: n + 1, topic, qid: q.id, diff: q.diff, probe: false, why: `Starting ${topic} at ${DIFF.H.name}.` });
         return simpleItemFrom(this.set, q);
