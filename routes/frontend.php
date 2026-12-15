@@ -52,8 +52,17 @@ Route::middleware(saasMiddleware())->group(function () {
                 // taken whenever the parent opens the emailed link. The
                 // slot-booking page above is reserved for a later step
                 // (booking a meeting with the teacher once a result exists).
-                Route::get('/register-assessment',  [AssessmentBookingController::class, 'registerShow'])->name('frontend.register-assessment');
-                Route::post('/register-assessment', [AssessmentBookingController::class, 'registerStore'])->name('frontend.register-assessment.store');
+                // Short URL (/reg-asses) so it fits cleanly into an Instagram/
+                // social bio link - every link to this page already goes
+                // through the route NAME (frontend.register-assessment), so
+                // changing just the path here is all that's needed; nothing
+                // else had the old URL hardcoded.
+                Route::get('/reg-asses',  [AssessmentBookingController::class, 'registerShow'])->name('frontend.register-assessment');
+                Route::post('/reg-asses', [AssessmentBookingController::class, 'registerStore'])->name('frontend.register-assessment.store');
+                // Keeps the old, longer URL working too (redirects straight
+                // to the new one) in case it was shared or bookmarked
+                // anywhere before this change.
+                Route::redirect('/register-assessment', '/reg-asses', 301);
 
                 // Same-origin ping from the Assessment System's own JS
                 // right after a test is submitted - see
