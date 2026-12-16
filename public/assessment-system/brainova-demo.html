@@ -1566,6 +1566,31 @@ const U = { role: 'teacher', view: 'dash', params: {}, filters: { range: 'all', 
 let anCache = new WeakMap();
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Plain "|" characters can't show the diagonal stroke a real tally
+// mark uses to mark a group of 5 - typed as text, "|||| |||| |||| |"
+// just reads as 13 strokes, not 16, which is exactly why a student
+// can read a tally question correctly and still be marked wrong.
+// Typing {{tally:16}} into a question's text instead renders real
+// grouped tally marks (groups of 5 with the crossing stroke, plus any
+// leftover singles) so the count is never ambiguous. Runs after esc()
+// so it's safe against anything else in the question text - the token
+// itself survives HTML-escaping untouched ({ } : digits aren't
+// special characters to escape).
+function tallyGroupSVG(n) {
+  const bars = Array.from({ length: n }, (_, i) => `<line x1="${4 + i * 6}" y1="2" x2="${4 + i * 6}" y2="22" stroke="currentColor" stroke-width="2"/>`).join('');
+  const diag = n === 5 ? '<line x1="1" y1="23" x2="27" y2="1" stroke="currentColor" stroke-width="2"/>' : '';
+  const w = 4 + n * 6 + 4;
+  return `<svg width="${w}" height="24" viewBox="0 0 ${w} 24" style="vertical-align:middle">${bars}${diag}</svg>`;
+}
+function renderTally(n) {
+  n = Math.max(0, Math.min(200, Math.round(+n) || 0));
+  const groups = Math.floor(n / 5), rem = n % 5;
+  let html = '<span class="tally-render" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">';
+  for (let i = 0; i < groups; i++) html += tallyGroupSVG(5);
+  if (rem) html += tallyGroupSVG(rem);
+  return html + '</span>';
+}
+function renderQText(text) { return esc(text).replace(/\{\{tally:(\d{1,3})\}\}/g, (m, d) => renderTally(d)); }
 const uid = p => p + '_' + Math.random().toString(36).slice(2, 9);
 const pct = x => x == null ? '—' : Math.round(x * 100) + '%';
 const fmtDate = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -1980,7 +2005,11 @@ function ensureSample() {
 const NAV = {
   admin: [['dash', 'Dashboard', 'dash'], ['assess', 'Assessments', 'list'], ['bank', 'Question bank', 'bank'], ['students', 'Students', 'stu'], ['results', 'Results', 'res'], ['pathways', 'Pathways', 'list'], ['export', 'Exports', 'exp'], ['integration', 'LMS integration', 'link'], ['settings', 'Settings', 'cog']],
   teacher: [['dash', 'Dashboard', 'dash'], ['assess', 'Assessments', 'list'], ['live', 'Live class', 'live'], ['bank', 'Question bank', 'bank'], ['results', 'Results', 'res'], ['pathways', 'Pathways', 'list'], ['students', 'Students', 'stu'], ['export', 'Exports', 'exp']],
-  student: [['my', 'My assessments', 'home'], ['hist', 'History', 'hist']],
+  // No History tab here on purpose - a student's own detailed, per-question
+  // results view (VIEWS.hist/openAtt) is deliberately not something students
+  // self-serve. The only report they or their parent gets is the limited
+  // summary sent by email once the teacher releases it.
+  student: [['my', 'My assessments', 'home']],
   parent: [['parent', 'My child', 'home']]
 };
 const HOME = { admin: 'dash', teacher: 'dash', student: 'my', parent: 'parent' };
@@ -2229,7 +2258,7 @@ function simpleEditor() {
       <div class="tw" style="max-height:220px;overflow:auto;margin-top:8px"><table><thead><tr><th>Shows now</th><th>Could be</th></tr></thead><tbody>${dateIssues.map(f => `<tr><td class="small" style="color:#b42318">${esc(f.before)}</td><td class="row" style="gap:6px">${f.suggestions.map(v => `<button class="btn sm ghost" data-a="applyDateFixDraft" data-id="${esc(f.qid)}" data-opt="${esc(f.optId)}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
     ${d.questions.length ? `<div class="row sp" style="margin-top:14px"><h3 style="margin:0">Questions in this set</h3><div class="row"><button class="btn sm ghost" data-a="simpleSelAll">Select all</button><button class="btn sm ghost" data-a="simpleSelNone">Clear all</button></div></div>
     <p class="muted small" style="margin:4px 0 8px">Uncheck a question to leave it out of every quiz drawn from this set. The rest are still reshuffled and drawn fresh for each student - this only controls which ones are in the running.</p>
-    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th></th><th>#</th><th>Level</th><th>Topic</th><th>Question</th><th>Answer</th></tr></thead><tbody>${d.questions.map((q, i) => `<tr ${dateFlagged.has(q.id) ? 'style="background:#fef3f2"' : ''}><td><input type="checkbox" data-a="simpleTglQ" data-id="${q.id}" ${q.included !== false ? 'checked' : ''}></td><td>${i + 1}</td><td>${esc(DIFF[q.diff].name)}</td><td>${esc(q.topic || 'General')}</td><td style="min-width:260px">${esc(q.text)}${dateFlagged.has(q.id) ? ' <span class="pill warn">Check answer - may be a date</span>' : ''}</td><td class="small nowrap">${esc((q.options.find(o => o.id === q.answer) || {}).t || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th></th><th>#</th><th>Level</th><th>Topic</th><th>Question</th><th>Answer</th></tr></thead><tbody>${d.questions.map((q, i) => `<tr ${dateFlagged.has(q.id) ? 'style="background:#fef3f2"' : ''}><td><input type="checkbox" data-a="simpleTglQ" data-id="${q.id}" ${q.included !== false ? 'checked' : ''}></td><td>${i + 1}</td><td>${esc(DIFF[q.diff].name)}</td><td>${esc(q.topic || 'General')}</td><td style="min-width:260px">${renderQText(q.text)}${dateFlagged.has(q.id) ? ' <span class="pill warn">Check answer - may be a date</span>' : ''}</td><td class="small nowrap">${esc((q.options.find(o => o.id === q.answer) || {}).t || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn teal" data-a="simpleSave">Save</button></div></div>`;
 }
 
@@ -2548,7 +2577,7 @@ function resReview(pend) {
 function manualPanel(a) {
   const items = a.responses.map((r, i) => ({ r, i, q: a.items[i] })).filter(x => x.r.status === 'pending');
   if (!items.length) return '';
-  return `<div class="stack">${items.map(x => `<div class="sub"><div class="small muted">${esc(x.q.topic)} · ${DIFF[x.q.diff].name}</div><p style="margin:4px 0"><b>${esc(x.q.text)}</b></p><p class="small" style="margin-bottom:6px"><b>Student response:</b> ${esc(x.r.answer || '(blank)')}</p>
+  return `<div class="stack">${items.map(x => `<div class="sub"><div class="small muted">${esc(x.q.topic)} · ${DIFF[x.q.diff].name}</div><p style="margin:4px 0"><b>${renderQText(x.q.text)}</b></p><p class="small" style="margin-bottom:6px"><b>Student response:</b> ${esc(x.r.answer || '(blank)')}</p>
     <ul class="ul small">${(x.q.rubric || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul><div class="row" style="margin-top:8px"><label class="f" style="width:140px">Marks (0–${x.q.max || x.q.marks})<input type="number" id="mm_${a.id}_${x.i}" min="0" max="${x.q.max || x.q.marks}" value="0"></label><button class="btn sm" data-a="scoreManual" data-id="${a.id}" data-i="${x.i}">Save score</button></div></div>`).join('')}</div>`;
 }
 function resClass() {
@@ -2649,7 +2678,7 @@ function reportBody(att, aud, opts = {}) {
   ${`<!--sec:integrity--><div class="card"><h2>Session record</h2><ul class="ul small"><li>Started ${new Date(att.started).toLocaleString('en-GB')}, finished ${new Date(att.finished).toLocaleString('en-GB')} (${fmtDur(att.durationMs)}).</li><li>Parent supervision: ${att.supervision ? 'confirmed by ' + esc(att.supervision.by || 'guardian') : (a.parentSupervision ? 'required but not recorded' : 'not required')}.</li>
     <li>Accommodations on file: ${accom.extraPct ? '+' + accom.extraPct + '% time' : 'no extra time'}${accom.largeText ? ', larger text' : ''}.</li><li>Answers changed: ${sumBy(att.responses, r => r.changed || 0)}.</li></ul>
     ${att.events.length ? `<h4 style="margin-top:10px">Interruptions and technical events</h4><ul class="ul small">${att.events.map(e => `<li>${new Date(e.t).toLocaleTimeString('en-GB')} · ${esc(e.note || e.type)}</li>`).join('')}</ul><p class="muted small">These events are recorded for context. They are not treated as evidence of cheating.</p>` : '<p class="muted small" style="margin-top:8px">No interruptions were recorded.</p>'}</div><!--/sec-->`}
-  ${showQ ? `<div class="card"><h2>Question review</h2><div class="tw"><table><thead><tr><th>#</th><th>Question</th><th>Topic</th><th>Level</th><th>Result</th><th>Student answer</th><th>Correct answer</th><th class="num">Time</th></tr></thead><tbody>${att.responses.map((r, i) => `<tr><td>${r.seq}</td><td style="min-width:220px">${r.text ? esc(r.text) : '<span class="muted">—</span>'}</td><td>${esc(r.topic)}${r.probe ? ' <span class="pill warn">check</span>' : ''}</td><td>${DIFF[r.diff].name}</td><td><span class="dot-${r.status === 'correct' ? 'ok' : r.status === 'incorrect' ? 'bad' : 'skip'}"></span> ${r.status === 'correct' ? 'Correct' : r.status === 'incorrect' ? 'Incorrect' : r.status === 'skipped' ? 'Skipped' : r.status === 'pending' ? 'Awaiting score' : 'Not reached'}${teacher && r.why ? `<div class="muted small">${esc(r.why)}</div>` : ''}</td><td>${esc(r.answer || '—')}</td><td>${esc(r.correctAnswer)}</td><td class="num">${fmtDur(r.timeMs)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+  ${showQ ? `<div class="card"><h2>Question review</h2><div class="tw"><table><thead><tr><th>#</th><th>Question</th><th>Topic</th><th>Level</th><th>Result</th><th>Student answer</th><th>Correct answer</th><th class="num">Time</th></tr></thead><tbody>${att.responses.map((r, i) => `<tr><td>${r.seq}</td><td style="min-width:220px">${r.text ? renderQText(r.text) : '<span class="muted">—</span>'}</td><td>${esc(r.topic)}${r.probe ? ' <span class="pill warn">check</span>' : ''}</td><td>${DIFF[r.diff].name}</td><td><span class="dot-${r.status === 'correct' ? 'ok' : r.status === 'incorrect' ? 'bad' : 'skip'}"></span> ${r.status === 'correct' ? 'Correct' : r.status === 'incorrect' ? 'Incorrect' : r.status === 'skipped' ? 'Skipped' : r.status === 'pending' ? 'Awaiting score' : 'Not reached'}${teacher && r.why ? `<div class="muted small">${esc(r.why)}</div>` : ''}</td><td>${esc(r.answer || '—')}</td><td>${esc(r.correctAnswer)}</td><td class="num">${fmtDur(r.timeMs)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
   <!--sec:notes-->${att.review.notes && !(opts.inApp && teacher) ? `<div class="card"><h2>Teacher’s note</h2><p style="white-space:pre-wrap">${esc(att.review.notes)}</p></div>` : ''}<!--/sec-->
   </div>`, sh);
   // 'bk' is a lead-specific signed Laravel link tacked onto this portal
@@ -2666,7 +2695,7 @@ VIEWS.report = function () {
   const att = attById(U.params.id); if (!att) return '<div class="empty">That report could not be found.</div>';
   const staff = U.role === 'teacher' || U.role === 'admin', aud = staff ? (U.repAud || U.role) : U.role;
   const isLeadForParent = !staff && U.role === 'parent' && String(att.studentId || '').startsWith('LEAD-');
-  const back = U.role === 'student' ? 'hist' : U.role === 'parent' ? 'parent' : 'results';
+  const back = U.role === 'student' ? 'my' : U.role === 'parent' ? 'parent' : 'results';
   if (!staff && !(att.released || (U.role === 'parent' && pwShared(att)))) return `<div class="page-head"><h1>Results</h1><button class="btn ghost" data-a="go" data-v="${back}">Back</button></div><div class="empty">Your teacher has not released these results yet. You will see them here when they do.</div>`;
   const an = AN(att), auds = U.role === 'admin' ? ['admin', 'teacher', 'parent', 'student'] : ['teacher', 'parent', 'student'];
   const sh = k => aud === 'admin' || !!sharingFor(aud)[k], shared = SHARE_SECTIONS.filter(x => sh(x[0])).map(x => x[1]), hidden = SHARE_SECTIONS.filter(x => !sh(x[0])).map(x => x[1]);
@@ -2766,11 +2795,6 @@ VIEWS.my = function () {
     return `<div class="card"><div class="row sp"><div><div class="row" style="margin-bottom:6px"><span class="pill pur">${esc(a.purpose)}</span>${a.mode === 'live' ? '<span class="pill">Live in class</span>' : `<span class="pill">${a.durationMin} minutes</span>`}${a.parentSupervision ? `<span class="pill ${sup ? 'ok' : 'warn'}">${sup ? 'Parent confirmed' : 'Parent confirmation needed'}</span>` : ''}</div><h3>${esc(a.title)}</h3>
       <p class="muted small">${esc(subjectsOf(a).join(', '))} · ${a.model === 'adaptive' ? 'Questions adjust to you' : sumBy(DIFF_KEYS, k => a.dist[k] || 0) + ' questions'}</p></div>
       <div class="row">${done ? '<span class="pill ok">Submitted</span>' : ''}${a.mode === 'live' ? '<span class="muted small">Your teacher will run this one in class.</span>' : s.left ? `<button class="btn teal" data-a="intro" data-id="${a.id}">${done ? 'Try again' : 'Open'}</button>` : '<span class="muted small">No attempts left</span>'}</div></div></div>`; }).join('')}</div>` : empty}`;
-};
-VIEWS.hist = function () {
-  const at = S.attempts.filter(a => a.studentId === U.studentId && !a.preview).sort((a, b) => b.finished - a.finished);
-  return `<div class="page-head"><div><h1>History</h1><p>Your submitted assessments. Results appear after your teacher releases them.</p></div></div>
-  ${at.length ? `<div class="stack">${at.map(a => `<div class="card row sp"><div><h3>${esc(a.title)}</h3><p class="muted small">${fmtDate(a.finished)} · ${fmtDur(a.durationMs)}</p></div><div class="row">${a.released ? `<span class="pill ok">Results ready</span><button class="btn sm" data-a="openAtt" data-id="${a.id}">View results</button>` : '<span class="pill">Your teacher will assess your test and give you insights on how you can cover your weak areas.</span>'}</div></div>`).join('')}</div>` : '<div class="empty">You have not submitted any assessments yet.</div>'}`;
 };
 VIEWS.intro = function () {
   const a = asmtById(U.params.id), sid = U.studentId, ac = accomFor(sid); if (!a) return '<div class="empty">Assessment not found.</div>';
@@ -2997,7 +3021,7 @@ function qBody(q, raw, opts = {}) {
   const pad = (opts.cls || '');
   let h = '';
   if (q.passage) h += `<div class="passage">${esc(q.passage)}</div>`;
-  h += `<div class="qtext ${pad}">${esc(q.text)}</div>`;
+  h += `<div class="qtext ${pad}">${renderQText(q.text)}</div>`;
   if (q.code) h += `<pre class="code">${esc(q.code)}</pre>`;
   if (q.image) h += `<img class="qimg" src="${esc(q.image)}" alt="Diagram for the question">`;
   return h;
@@ -3145,12 +3169,18 @@ function doneView() {
   // email they trigger (see submitRun()'s completion ping): the full
   // diagnostic only ever reaches their parent, through the portal link
   // the teacher later shares, not the student directly.
+  // Same policy for an ordinary enrolled student: even though Simple
+  // CSV sets release results instantly (so the completion email can go
+  // out right away - see syncSimpleCompanion()), that's for the email
+  // report only. The "View results" button below is gated to r.preview
+  // on purpose, so only a teacher/admin testing their own assessment
+  // ever sees it here - a real student attempt never does.
   const isLead = String(r.st.id).startsWith('LEAD-');
   const an = isLead ? AN(att) : null;
   return `<div class="runner-wrap"><div class="run-head"><b>${esc(r.a.title)}</b></div><div class="run-body"><div class="qcard" style="text-align:center;padding:36px 22px">${rewardBlock(att)}<h1 style="margin:8px 0">Submitted</h1><p class="muted">${esc(r.st.name.split(' ')[0])}, your answers were saved. You answered ${att.responses.filter(x => x.status !== 'unanswered' && x.status !== 'skipped').length} of ${att.responses.length} questions in ${fmtDur(att.durationMs)}.</p>
     ${isLead ? `<p style="margin-top:10px;font-size:22px;font-weight:700">Score: ${pct(an.accuracy)}</p><p class="muted small">Your parent will receive the full results.</p>`
       : (att.released ? '<p style="margin-top:10px">Your results are ready.</p>' : '<p style="margin-top:10px">Your teacher will assess your test and give you insights on how you can cover your weak areas.</p>')}
-    <div class="row" style="justify-content:center;margin-top:18px">${(!isLead && att.released) ? `<button class="btn teal" data-a="finishRun" data-view="report">View results</button>` : ''}<button class="btn ghost" data-a="finishRun" data-view="home">${r.preview ? 'Back to the builder' : 'Done'}</button></div></div></div></div>`;
+    <div class="row" style="justify-content:center;margin-top:18px">${(r.preview && !isLead && att.released) ? `<button class="btn teal" data-a="finishRun" data-view="report">View results</button>` : ''}<button class="btn ghost" data-a="finishRun" data-view="home">${r.preview ? 'Back to the builder' : 'Done'}</button></div></div></div></div>`;
 }
 
 /* ===================== TEACHER-LED LIVE CLASS ===================== */
@@ -3215,7 +3245,7 @@ function liveView() {
       ${L.phase === 'q' ? '<button class="btn ghost" data-a="livePause">Pause</button>' : L.phase === 'paused' ? '<button class="btn teal" data-a="livePause">Resume</button>' : ''}${L.phase === 'q' || L.phase === 'paused' ? '<button class="btn ghost" data-a="liveReveal">Show answer</button>' : ''}
       <button class="btn teal" data-a="liveNext">${L.idx >= n - 1 && reveal ? 'End and see results' : reveal ? 'Next question' : 'Skip to next'}</button><button class="btn ghost" data-a="liveEndNow">End session</button></div></div>
     <div class="stage-main"><div class="stage-q"><div class="row sp"><span class="eyebrow" style="color:#9FB0CF">${esc(q.topic)} · ${DIFF[q.diff].name}</span><div class="big-timer ${left < 6000 ? 'low' : ''}" id="ltmr">${reveal ? '' : (L.phase === 'paused' ? 'Paused' : clock(left))}</div></div>
-      ${q.passage ? `<div class="passage" style="background:#17233B;color:#E8ECF6">${esc(q.passage)}</div>` : ''}<div class="big">${esc(q.text)}</div>${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ''}${q.image ? `<img class="qimg" style="max-height:300px" src="${esc(q.image)}" alt="Diagram">` : ''}${optTiles}
+      ${q.passage ? `<div class="passage" style="background:#17233B;color:#E8ECF6">${esc(q.passage)}</div>` : ''}<div class="big">${renderQText(q.text)}</div>${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ''}${q.image ? `<img class="qimg" style="max-height:300px" src="${esc(q.image)}" alt="Diagram">` : ''}${optTiles}
       ${reveal && q.explanation ? `<div class="banner" style="background:#17233B;color:#E8ECF6;border-color:#2B3A58;font-size:18px">${esc(q.explanation)}</div>` : ''}</div>
       <aside><div><h3 style="color:#fff">${answered} of ${L.students.length} answered</h3><div class="progress" style="background:#2B3A58"><i style="width:${answered / L.students.length * 100}%"></i></div></div>
         <div class="roster" id="roster">${L.students.map(s => { const x = (L.answers[L.idx] || {})[s.id]; return `<div class="${x ? 'done' : ''}"><span>${esc(s.name)}</span><span>${x ? (reveal && (q.type === 'mcq' || q.type === 'tf') ? (x.raw === q.answer ? '✓' : '✗') : (reveal ? (gradeAnswer(q, x.raw).status === 'correct' ? '✓' : '✗') : 'answered')) : (reveal ? 'no answer' : '…')}</span></div>`; }).join('')}</div>

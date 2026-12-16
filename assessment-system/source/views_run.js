@@ -3,7 +3,7 @@ function qBody(q, raw, opts = {}) {
   const pad = (opts.cls || '');
   let h = '';
   if (q.passage) h += `<div class="passage">${esc(q.passage)}</div>`;
-  h += `<div class="qtext ${pad}">${esc(q.text)}</div>`;
+  h += `<div class="qtext ${pad}">${renderQText(q.text)}</div>`;
   if (q.code) h += `<pre class="code">${esc(q.code)}</pre>`;
   if (q.image) h += `<img class="qimg" src="${esc(q.image)}" alt="Diagram for the question">`;
   return h;
@@ -151,12 +151,18 @@ function doneView() {
   // email they trigger (see submitRun()'s completion ping): the full
   // diagnostic only ever reaches their parent, through the portal link
   // the teacher later shares, not the student directly.
+  // Same policy for an ordinary enrolled student: even though Simple
+  // CSV sets release results instantly (so the completion email can go
+  // out right away - see syncSimpleCompanion()), that's for the email
+  // report only. The "View results" button below is gated to r.preview
+  // on purpose, so only a teacher/admin testing their own assessment
+  // ever sees it here - a real student attempt never does.
   const isLead = String(r.st.id).startsWith('LEAD-');
   const an = isLead ? AN(att) : null;
   return `<div class="runner-wrap"><div class="run-head"><b>${esc(r.a.title)}</b></div><div class="run-body"><div class="qcard" style="text-align:center;padding:36px 22px">${rewardBlock(att)}<h1 style="margin:8px 0">Submitted</h1><p class="muted">${esc(r.st.name.split(' ')[0])}, your answers were saved. You answered ${att.responses.filter(x => x.status !== 'unanswered' && x.status !== 'skipped').length} of ${att.responses.length} questions in ${fmtDur(att.durationMs)}.</p>
     ${isLead ? `<p style="margin-top:10px;font-size:22px;font-weight:700">Score: ${pct(an.accuracy)}</p><p class="muted small">Your parent will receive the full results.</p>`
       : (att.released ? '<p style="margin-top:10px">Your results are ready.</p>' : '<p style="margin-top:10px">Your teacher will assess your test and give you insights on how you can cover your weak areas.</p>')}
-    <div class="row" style="justify-content:center;margin-top:18px">${(!isLead && att.released) ? `<button class="btn teal" data-a="finishRun" data-view="report">View results</button>` : ''}<button class="btn ghost" data-a="finishRun" data-view="home">${r.preview ? 'Back to the builder' : 'Done'}</button></div></div></div></div>`;
+    <div class="row" style="justify-content:center;margin-top:18px">${(r.preview && !isLead && att.released) ? `<button class="btn teal" data-a="finishRun" data-view="report">View results</button>` : ''}<button class="btn ghost" data-a="finishRun" data-view="home">${r.preview ? 'Back to the builder' : 'Done'}</button></div></div></div></div>`;
 }
 
 /* ===================== TEACHER-LED LIVE CLASS ===================== */
@@ -221,7 +227,7 @@ function liveView() {
       ${L.phase === 'q' ? '<button class="btn ghost" data-a="livePause">Pause</button>' : L.phase === 'paused' ? '<button class="btn teal" data-a="livePause">Resume</button>' : ''}${L.phase === 'q' || L.phase === 'paused' ? '<button class="btn ghost" data-a="liveReveal">Show answer</button>' : ''}
       <button class="btn teal" data-a="liveNext">${L.idx >= n - 1 && reveal ? 'End and see results' : reveal ? 'Next question' : 'Skip to next'}</button><button class="btn ghost" data-a="liveEndNow">End session</button></div></div>
     <div class="stage-main"><div class="stage-q"><div class="row sp"><span class="eyebrow" style="color:#9FB0CF">${esc(q.topic)} · ${DIFF[q.diff].name}</span><div class="big-timer ${left < 6000 ? 'low' : ''}" id="ltmr">${reveal ? '' : (L.phase === 'paused' ? 'Paused' : clock(left))}</div></div>
-      ${q.passage ? `<div class="passage" style="background:#17233B;color:#E8ECF6">${esc(q.passage)}</div>` : ''}<div class="big">${esc(q.text)}</div>${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ''}${q.image ? `<img class="qimg" style="max-height:300px" src="${esc(q.image)}" alt="Diagram">` : ''}${optTiles}
+      ${q.passage ? `<div class="passage" style="background:#17233B;color:#E8ECF6">${esc(q.passage)}</div>` : ''}<div class="big">${renderQText(q.text)}</div>${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ''}${q.image ? `<img class="qimg" style="max-height:300px" src="${esc(q.image)}" alt="Diagram">` : ''}${optTiles}
       ${reveal && q.explanation ? `<div class="banner" style="background:#17233B;color:#E8ECF6;border-color:#2B3A58;font-size:18px">${esc(q.explanation)}</div>` : ''}</div>
       <aside><div><h3 style="color:#fff">${answered} of ${L.students.length} answered</h3><div class="progress" style="background:#2B3A58"><i style="width:${answered / L.students.length * 100}%"></i></div></div>
         <div class="roster" id="roster">${L.students.map(s => { const x = (L.answers[L.idx] || {})[s.id]; return `<div class="${x ? 'done' : ''}"><span>${esc(s.name)}</span><span>${x ? (reveal && (q.type === 'mcq' || q.type === 'tf') ? (x.raw === q.answer ? '✓' : '✗') : (reveal ? (gradeAnswer(q, x.raw).status === 'correct' ? '✓' : '✗') : 'answered')) : (reveal ? 'no answer' : '…')}</span></div>`; }).join('')}</div>

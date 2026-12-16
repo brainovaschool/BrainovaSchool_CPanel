@@ -2,7 +2,11 @@
 const NAV = {
   admin: [['dash', 'Dashboard', 'dash'], ['assess', 'Assessments', 'list'], ['bank', 'Question bank', 'bank'], ['students', 'Students', 'stu'], ['results', 'Results', 'res'], ['pathways', 'Pathways', 'list'], ['export', 'Exports', 'exp'], ['integration', 'LMS integration', 'link'], ['settings', 'Settings', 'cog']],
   teacher: [['dash', 'Dashboard', 'dash'], ['assess', 'Assessments', 'list'], ['live', 'Live class', 'live'], ['bank', 'Question bank', 'bank'], ['results', 'Results', 'res'], ['pathways', 'Pathways', 'list'], ['students', 'Students', 'stu'], ['export', 'Exports', 'exp']],
-  student: [['my', 'My assessments', 'home'], ['hist', 'History', 'hist']],
+  // No History tab here on purpose - a student's own detailed, per-question
+  // results view (VIEWS.hist/openAtt) is deliberately not something students
+  // self-serve. The only report they or their parent gets is the limited
+  // summary sent by email once the teacher releases it.
+  student: [['my', 'My assessments', 'home']],
   parent: [['parent', 'My child', 'home']]
 };
 const HOME = { admin: 'dash', teacher: 'dash', student: 'my', parent: 'parent' };
@@ -251,7 +255,7 @@ function simpleEditor() {
       <div class="tw" style="max-height:220px;overflow:auto;margin-top:8px"><table><thead><tr><th>Shows now</th><th>Could be</th></tr></thead><tbody>${dateIssues.map(f => `<tr><td class="small" style="color:#b42318">${esc(f.before)}</td><td class="row" style="gap:6px">${f.suggestions.map(v => `<button class="btn sm ghost" data-a="applyDateFixDraft" data-id="${esc(f.qid)}" data-opt="${esc(f.optId)}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
     ${d.questions.length ? `<div class="row sp" style="margin-top:14px"><h3 style="margin:0">Questions in this set</h3><div class="row"><button class="btn sm ghost" data-a="simpleSelAll">Select all</button><button class="btn sm ghost" data-a="simpleSelNone">Clear all</button></div></div>
     <p class="muted small" style="margin:4px 0 8px">Uncheck a question to leave it out of every quiz drawn from this set. The rest are still reshuffled and drawn fresh for each student - this only controls which ones are in the running.</p>
-    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th></th><th>#</th><th>Level</th><th>Topic</th><th>Question</th><th>Answer</th></tr></thead><tbody>${d.questions.map((q, i) => `<tr ${dateFlagged.has(q.id) ? 'style="background:#fef3f2"' : ''}><td><input type="checkbox" data-a="simpleTglQ" data-id="${q.id}" ${q.included !== false ? 'checked' : ''}></td><td>${i + 1}</td><td>${esc(DIFF[q.diff].name)}</td><td>${esc(q.topic || 'General')}</td><td style="min-width:260px">${esc(q.text)}${dateFlagged.has(q.id) ? ' <span class="pill warn">Check answer - may be a date</span>' : ''}</td><td class="small nowrap">${esc((q.options.find(o => o.id === q.answer) || {}).t || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th></th><th>#</th><th>Level</th><th>Topic</th><th>Question</th><th>Answer</th></tr></thead><tbody>${d.questions.map((q, i) => `<tr ${dateFlagged.has(q.id) ? 'style="background:#fef3f2"' : ''}><td><input type="checkbox" data-a="simpleTglQ" data-id="${q.id}" ${q.included !== false ? 'checked' : ''}></td><td>${i + 1}</td><td>${esc(DIFF[q.diff].name)}</td><td>${esc(q.topic || 'General')}</td><td style="min-width:260px">${renderQText(q.text)}${dateFlagged.has(q.id) ? ' <span class="pill warn">Check answer - may be a date</span>' : ''}</td><td class="small nowrap">${esc((q.options.find(o => o.id === q.answer) || {}).t || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn teal" data-a="simpleSave">Save</button></div></div>`;
 }
 

@@ -33,11 +33,6 @@ VIEWS.my = function () {
       <p class="muted small">${esc(subjectsOf(a).join(', '))} · ${a.model === 'adaptive' ? 'Questions adjust to you' : sumBy(DIFF_KEYS, k => a.dist[k] || 0) + ' questions'}</p></div>
       <div class="row">${done ? '<span class="pill ok">Submitted</span>' : ''}${a.mode === 'live' ? '<span class="muted small">Your teacher will run this one in class.</span>' : s.left ? `<button class="btn teal" data-a="intro" data-id="${a.id}">${done ? 'Try again' : 'Open'}</button>` : '<span class="muted small">No attempts left</span>'}</div></div></div>`; }).join('')}</div>` : empty}`;
 };
-VIEWS.hist = function () {
-  const at = S.attempts.filter(a => a.studentId === U.studentId && !a.preview).sort((a, b) => b.finished - a.finished);
-  return `<div class="page-head"><div><h1>History</h1><p>Your submitted assessments. Results appear after your teacher releases them.</p></div></div>
-  ${at.length ? `<div class="stack">${at.map(a => `<div class="card row sp"><div><h3>${esc(a.title)}</h3><p class="muted small">${fmtDate(a.finished)} · ${fmtDur(a.durationMs)}</p></div><div class="row">${a.released ? `<span class="pill ok">Results ready</span><button class="btn sm" data-a="openAtt" data-id="${a.id}">View results</button>` : '<span class="pill">Your teacher will assess your test and give you insights on how you can cover your weak areas.</span>'}</div></div>`).join('')}</div>` : '<div class="empty">You have not submitted any assessments yet.</div>'}`;
-};
 VIEWS.intro = function () {
   const a = asmtById(U.params.id), sid = U.studentId, ac = accomFor(sid); if (!a) return '<div class="empty">Assessment not found.</div>';
   const sup = supOf(a.id, sid), ex = 1 + ac.extraPct / 100, ad = a.model === 'adaptive', perQ = a.perQuestionSec;

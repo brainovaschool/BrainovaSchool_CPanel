@@ -5,6 +5,31 @@ const U = { role: 'teacher', view: 'dash', params: {}, filters: { range: 'all', 
 let anCache = new WeakMap();
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Plain "|" characters can't show the diagonal stroke a real tally
+// mark uses to mark a group of 5 - typed as text, "|||| |||| |||| |"
+// just reads as 13 strokes, not 16, which is exactly why a student
+// can read a tally question correctly and still be marked wrong.
+// Typing {{tally:16}} into a question's text instead renders real
+// grouped tally marks (groups of 5 with the crossing stroke, plus any
+// leftover singles) so the count is never ambiguous. Runs after esc()
+// so it's safe against anything else in the question text - the token
+// itself survives HTML-escaping untouched ({ } : digits aren't
+// special characters to escape).
+function tallyGroupSVG(n) {
+  const bars = Array.from({ length: n }, (_, i) => `<line x1="${4 + i * 6}" y1="2" x2="${4 + i * 6}" y2="22" stroke="currentColor" stroke-width="2"/>`).join('');
+  const diag = n === 5 ? '<line x1="1" y1="23" x2="27" y2="1" stroke="currentColor" stroke-width="2"/>' : '';
+  const w = 4 + n * 6 + 4;
+  return `<svg width="${w}" height="24" viewBox="0 0 ${w} 24" style="vertical-align:middle">${bars}${diag}</svg>`;
+}
+function renderTally(n) {
+  n = Math.max(0, Math.min(200, Math.round(+n) || 0));
+  const groups = Math.floor(n / 5), rem = n % 5;
+  let html = '<span class="tally-render" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">';
+  for (let i = 0; i < groups; i++) html += tallyGroupSVG(5);
+  if (rem) html += tallyGroupSVG(rem);
+  return html + '</span>';
+}
+function renderQText(text) { return esc(text).replace(/\{\{tally:(\d{1,3})\}\}/g, (m, d) => renderTally(d)); }
 const uid = p => p + '_' + Math.random().toString(36).slice(2, 9);
 const pct = x => x == null ? '—' : Math.round(x * 100) + '%';
 const fmtDate = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
