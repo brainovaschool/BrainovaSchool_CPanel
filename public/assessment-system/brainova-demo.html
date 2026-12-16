@@ -1682,6 +1682,37 @@ function applyMojibakeFixes(fixes) {
   const byId = new Map(); fixes.forEach(fx => { if (!byId.has(fx.id)) byId.set(fx.id, []); byId.get(fx.id).push(fx); });
   S.bank.forEach(q => { const fs = byId.get(q.id); if (!fs) return; fs.forEach(fx => { if (fx.field.startsWith('opt')) q.options[+fx.field.slice(3)].t = fx.after; else q[fx.field] = fx.after; }); });
 }
+// A different kind of CSV damage than mojibake, and not reversible the
+// same way: if a fraction such as "6/12" is typed into a cell Excel
+// hasn't formatted as Text, Excel silently reinterprets it as a date
+// (12 June) and, the next time the file is saved as CSV, writes that
+// date back out as short text such as "12-Jun" or "Jun-12". By the
+// time this app reads the file the original fraction is simply gone -
+// nothing here reconstructs it with certainty, so this can only flag
+// the damage and offer the two plausible day/month readings for a
+// person to pick from (or retype by hand), never auto-apply a fix the
+// way applyMojibakeFixes() can.
+const MONTH3 = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function dateMangled(str) {
+  if (!str) return null;
+  const s = str.trim();
+  let m = s.match(/^(\d{1,2})-([A-Za-z]{3})$/);
+  if (m && MONTH3[m[2].toLowerCase()] && +m[1] >= 1 && +m[1] <= 31) return { day: +m[1], month: MONTH3[m[2].toLowerCase()] };
+  m = s.match(/^([A-Za-z]{3})-(\d{1,2})$/);
+  if (m && MONTH3[m[1].toLowerCase()] && +m[2] >= 1 && +m[2] <= 31) return { day: +m[2], month: MONTH3[m[1].toLowerCase()] };
+  return null;
+}
+function dateFixSuggestions(hit) {
+  const a = `${hit.day}/${hit.month}`, b = `${hit.month}/${hit.day}`;
+  return hit.day === hit.month ? [a] : [a, b];
+}
+function scanDateIssues() {
+  const bank = [];
+  S.bank.forEach(q => (q.options || []).forEach(o => { const hit = dateMangled(o.t); if (hit) bank.push({ qid: q.id, optId: o.id, before: o.t, suggestions: dateFixSuggestions(hit) }); }));
+  const simple = [];
+  (S.simpleSets || []).forEach(set => set.questions.forEach(q => (q.options || []).forEach(o => { const hit = dateMangled(o.t); if (hit) simple.push({ setId: set.id, setLabel: `Grade ${set.grade} ${set.subject}`, qid: q.id, optId: o.id, before: o.t, suggestions: dateFixSuggestions(hit) }); })));
+  return { bank, simple };
+}
 // ---- Simple assessment procedure (temporary, parallel to the Builder) ----
 // One CSV of ready-made questions per grade+subject, three difficulty
 // tiers, no topic/grade-range tagging to get wrong. Deterministic id
@@ -2131,8 +2162,10 @@ VIEWS.simpleAssess = function () {
     ${(f.grade || f.subject) ? '<button class="btn sm ghost" data-a="simpleFilterClear">Clear</button>' : ''}
     <span class="muted small" style="align-self:center">${filtered.length} of ${sets.length} set${sets.length === 1 ? '' : 's'}</span>
   </div>` : '';
+  const dateIssues = scanDateIssues().simple;
   return `<div class="page-head"><div><h1>Simple assessments</h1><p>One set of ready-made questions per grade and subject - upload a CSV, pick how many questions to use, and it's live.</p></div><button class="btn" data-a="simpleNew">New simple set</button></div>
     ${U.simpleDraft ? simpleEditor() : ''}
+    ${simpleDateFixCard(dateIssues)}
     ${filterBar}
     ${simpleBulkPanel(filtered)}
     <div class="stack">${filtered.length ? filtered.map(s => {
@@ -2140,14 +2173,33 @@ VIEWS.simpleAssess = function () {
       const a = S.assessments.find(x => x.simpleSetId === s.id);
       const n = a ? S.attempts.filter(x => x.asmtId === a.id && !x.preview).length : 0;
       const cf = a ? leadIntakeConflicts(a) : [];
+      const dateN = dateIssues.filter(x => x.setId === s.id).length;
       const used = s.counts ? `Hard ${s.counts.H || 0} · Strengthen ${s.counts.S || 0} · Extend ${s.counts.E || 0}` : `${s.questionCount} (auto split)`;
       const delivery = s.model === 'adaptive' ? `${used} budget, climbing each topic Hard → Strengthen → Extend as answers are correct` : `${used} used per quiz, delivered Hard → Strengthen → Extend`;
-      return `<div class="card"><div class="row sp"><div><div class="row" style="margin-bottom:4px"><label class="chk" style="margin-right:2px"><input type="checkbox" data-a="simpleBulkTgl" data-id="${s.id}" ${sel.includes(s.id) ? 'checked' : ''}></label>${s.model === 'adaptive' ? '<span class="pill pur">Adaptive</span>' : '<span class="pill">Fixed</span>'}${s.leadIntake ? '<span class="pill ok">Public booking page</span>' : '<span class="pill warn">Not offered publicly</span>'}${cf.length ? `<span class="pill warn" title="Also covered by: ${esc(cf.map(o => o.title || 'Untitled assessment').join(', '))}">Clashes with ${cf.length} other${cf.length === 1 ? '' : 's'} on public page</span>` : ''}</div><h3>${esc((s.title || '').trim() || `Grade ${s.grade} ${s.subject} (Simple)`)}</h3><p class="muted small">Grade ${s.grade} · ${esc(s.subject)} · ${s.questions.length} question${s.questions.length === 1 ? '' : 's'} in file (Hard ${counts.H} · Strengthen ${counts.S} · Extend ${counts.E}) · ${delivery} · ${a ? a.assignedTo.length : 0} assigned · ${n} attempt${n === 1 ? '' : 's'}</p></div>
+      return `<div class="card"><div class="row sp"><div><div class="row" style="margin-bottom:4px"><label class="chk" style="margin-right:2px"><input type="checkbox" data-a="simpleBulkTgl" data-id="${s.id}" ${sel.includes(s.id) ? 'checked' : ''}></label>${s.model === 'adaptive' ? '<span class="pill pur">Adaptive</span>' : '<span class="pill">Fixed</span>'}${s.leadIntake ? '<span class="pill ok">Public booking page</span>' : '<span class="pill warn">Not offered publicly</span>'}${cf.length ? `<span class="pill warn" title="Also covered by: ${esc(cf.map(o => o.title || 'Untitled assessment').join(', '))}">Clashes with ${cf.length} other${cf.length === 1 ? '' : 's'} on public page</span>` : ''}${dateN ? `<span class="pill warn" title="See the list above this card">${dateN} answer${dateN === 1 ? '' : 's'} may be an Excel date</span>` : ''}</div><h3>${esc((s.title || '').trim() || `Grade ${s.grade} ${s.subject} (Simple)`)}</h3><p class="muted small">Grade ${s.grade} · ${esc(s.subject)} · ${s.questions.length} question${s.questions.length === 1 ? '' : 's'} in file (Hard ${counts.H} · Strengthen ${counts.S} · Extend ${counts.E}) · ${delivery} · ${a ? a.assignedTo.length : 0} assigned · ${n} attempt${n === 1 ? '' : 's'}</p></div>
         <div class="row"><button class="btn sm ghost" data-a="previewAsmt" data-id="${a ? a.id : ''}" ${a ? '' : 'disabled'}>Preview</button>${a && a.status !== 'draft' ? `<button class="btn sm ${U.asgOpen === a.id ? '' : 'ghost'}" data-a="asgOpen" data-id="${a.id}">Assign and attempts</button>` : ''}<button class="btn sm ghost" data-a="simpleEdit" data-id="${s.id}">Edit</button><button class="btn sm danger" data-a="simpleDelete" data-id="${s.id}">${U.cfm === 'simpledel-' + s.id ? 'Click again to confirm delete' : 'Delete'}</button></div></div>${U.asgOpen === (a && a.id) ? asgPanel(a) : ''}</div>`;
     }).join('') : (sets.length ? '<div class="empty">No simple sets match this filter.</div>' : '<div class="empty">No simple sets yet. Click "New simple set" to add one.</div>')}</div>`;
 };
+// Scanned fresh from the draft's own in-memory questions, not
+// scanDateIssues() (which only looks at sets already saved to
+// S.simpleSets) - this is what catches the damage right after a CSV
+// upload, before Save ever runs.
+function draftDateIssues(d) {
+  const out = [];
+  d.questions.forEach(q => (q.options || []).forEach(o => { const hit = dateMangled(o.t); if (hit) out.push({ qid: q.id, optId: o.id, before: o.t, suggestions: dateFixSuggestions(hit) }); }));
+  return out;
+}
+function simpleDateFixCard(issues) {
+  if (!issues.length) return '';
+  const n = new Set(issues.map(f => f.setId)).size;
+  return `<div class="card lift"><div class="row sp"><h2>${issues.length} answer${issues.length === 1 ? '' : 's'} across ${n} saved set${n === 1 ? '' : 's'} may be an Excel date</h2></div>
+    <p class="muted small">Typing a fraction like 6/12 into a spreadsheet cell that isn't formatted as Text makes Excel read it as a date and save it back out as text such as "12-Jun" - the original number is gone by the time it reaches here, so pick whichever reading below is correct, or open the set and type it yourself.</p>
+    <div class="tw" style="max-height:300px;overflow:auto;margin-top:10px"><table><thead><tr><th>Set</th><th>Shows now</th><th>Could be</th><th></th></tr></thead><tbody>${issues.slice(0, 30).map(f => `<tr><td class="small">${esc(f.setLabel)}</td><td class="small" style="color:#b42318">${esc(f.before)}</td><td class="row" style="gap:6px">${f.suggestions.map(v => `<button class="btn sm ghost" data-a="applyDateFix" data-scope="simple" data-set="${esc(f.setId)}" data-id="${esc(f.qid)}" data-opt="${esc(f.optId)}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</td><td><button class="btn sm ghost" data-a="simpleEdit" data-id="${esc(f.setId)}">Open</button></td></tr>`).join('')}</tbody></table></div>
+    ${issues.length > 30 ? `<p class="muted small" style="margin-top:8px">Showing the first 30 of ${issues.length}.</p>` : ''}</div>`;
+}
 function simpleEditor() {
   const d = U.simpleDraft, included = d.questions.filter(q => q.included !== false);
+  const dateIssues = draftDateIssues(d), dateFlagged = new Set(dateIssues.map(f => f.qid));
   const avail = { H: 0, S: 0, E: 0 }; included.forEach(q => { if (avail[q.diff] != null) avail[q.diff]++; });
   const missing = ['H', 'S', 'E'].filter(k => !avail[k]);
   const dc = d.counts || {};
@@ -2173,9 +2225,11 @@ function simpleEditor() {
     ${d.questions.length ? `<span class="small muted">${d.questions.length} loaded, ${included.length} included - Hard ${avail.H} · Strengthen ${avail.S} · Extend ${avail.E}</span>` : ''}</div>
     ${missing.length ? `<div class="banner warn">No ${missing.map(k => DIFF[k].name).join(' or ')} questions included - the quiz will draw extra from the other tiers to reach the number requested.</div>` : ''}
     ${U.simpleErr ? `<div class="banner bad">${esc(U.simpleErr)}</div>` : ''}
+    ${dateIssues.length ? `<div class="banner warn"><b>${dateIssues.length} answer${dateIssues.length === 1 ? '' : 's'} may have been turned into a date by Excel</b> (rows marked below) - pick the right reading or retype it before saving.
+      <div class="tw" style="max-height:220px;overflow:auto;margin-top:8px"><table><thead><tr><th>Shows now</th><th>Could be</th></tr></thead><tbody>${dateIssues.map(f => `<tr><td class="small" style="color:#b42318">${esc(f.before)}</td><td class="row" style="gap:6px">${f.suggestions.map(v => `<button class="btn sm ghost" data-a="applyDateFixDraft" data-id="${esc(f.qid)}" data-opt="${esc(f.optId)}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
     ${d.questions.length ? `<div class="row sp" style="margin-top:14px"><h3 style="margin:0">Questions in this set</h3><div class="row"><button class="btn sm ghost" data-a="simpleSelAll">Select all</button><button class="btn sm ghost" data-a="simpleSelNone">Clear all</button></div></div>
     <p class="muted small" style="margin:4px 0 8px">Uncheck a question to leave it out of every quiz drawn from this set. The rest are still reshuffled and drawn fresh for each student - this only controls which ones are in the running.</p>
-    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th></th><th>#</th><th>Level</th><th>Topic</th><th>Question</th><th>Answer</th></tr></thead><tbody>${d.questions.map((q, i) => `<tr><td><input type="checkbox" data-a="simpleTglQ" data-id="${q.id}" ${q.included !== false ? 'checked' : ''}></td><td>${i + 1}</td><td>${esc(DIFF[q.diff].name)}</td><td>${esc(q.topic || 'General')}</td><td style="min-width:260px">${esc(q.text)}</td><td class="small nowrap">${esc((q.options.find(o => o.id === q.answer) || {}).t || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th></th><th>#</th><th>Level</th><th>Topic</th><th>Question</th><th>Answer</th></tr></thead><tbody>${d.questions.map((q, i) => `<tr ${dateFlagged.has(q.id) ? 'style="background:#fef3f2"' : ''}><td><input type="checkbox" data-a="simpleTglQ" data-id="${q.id}" ${q.included !== false ? 'checked' : ''}></td><td>${i + 1}</td><td>${esc(DIFF[q.diff].name)}</td><td>${esc(q.topic || 'General')}</td><td style="min-width:260px">${esc(q.text)}${dateFlagged.has(q.id) ? ' <span class="pill warn">Check answer - may be a date</span>' : ''}</td><td class="small nowrap">${esc((q.options.find(o => o.id === q.answer) || {}).t || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn teal" data-a="simpleSave">Save</button></div></div>`;
 }
 
@@ -2382,6 +2436,7 @@ VIEWS.bank = function () {
     <div class="row"><button class="btn" data-a="qNew">Add question</button><button class="btn ghost" data-a="qGenOpen">Generate questions</button><label class="btn ghost" for="csvq" style="cursor:pointer">Import CSV</label><input id="csvq" type="file" accept=".csv,text/csv" hidden data-a="importQ"><button class="btn ghost" data-a="exportBank">Export CSV</button><button class="btn ghost" data-a="tplBank">CSV template</button><button class="btn ghost" data-a="qGuideOpen">Writing guide</button><button class="btn ghost" data-a="scanMojibake">Check for broken text (×, ÷, apostrophes…)</button></div></div>
     ${U.qGuide ? guideCard() : ''}
     ${U.mojibakeFixes ? mojibakeCard() : ''}
+    ${dateFixCard(scanDateIssues().bank)}
     ${U.qGen ? genPanel() : ''}${U.qDraft ? qEditor() : ''}
     <details class="card"><summary>Coverage by topic and difficulty</summary><div class="tw" style="margin-top:10px"><table><thead><tr><th>Subject</th><th>Topic</th><th class="num">Strengthen</th><th class="num">Hard</th><th class="num">Extend</th><th class="num">Challenging</th><th class="num">Mastery</th><th class="num">Exceptional</th><th class="num">Drafts</th></tr></thead><tbody>${cov.map(c => `<tr><td>${esc(c.s)}</td><td>${esc(c.t)}</td>${DIFF_KEYS.map(k => `<td class="num">${c.m[k] ? c.m[k] : '<span class="pill warn">0</span>'}</td>`).join('')}<td class="num">${c.d || ''}</td></tr>`).join('')}</tbody></table></div></details>
     <div class="card"><div class="filters">${field('Search', `<input type="search" id="bsearch" data-m="bankFilter.q" data-live value="${esc(f.q)}" placeholder="Text, ID or objective">`)}
@@ -2402,6 +2457,18 @@ function mojibakeCard() {
     <div class="tw" style="max-height:300px;overflow:auto;margin-top:10px"><table><thead><tr><th>ID</th><th>Before</th><th>After</th></tr></thead><tbody>${fixes.slice(0, 30).map(f => `<tr><td class="mono small nowrap">${esc(f.id)}</td><td class="small" style="color:#b42318">${esc(f.before)}</td><td class="small" style="color:#15803d">${esc(f.after)}</td></tr>`).join('')}</tbody></table></div>
     ${fixes.length > 30 ? `<p class="muted small" style="margin-top:8px">Showing the first 30 of ${fixes.length} changes.</p>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn teal" data-a="applyMojibake">Fix ${n} question${n === 1 ? '' : 's'}</button></div></div>`;
+}
+// Always shown, not click-to-scan like mojibakeCard - this kind of
+// damage (see scanDateIssues() in core.js) keeps coming back whenever
+// someone re-opens a CSV in Excel, so it needs to surface on its own
+// every time this page loads rather than wait to be asked for.
+function dateFixCard(issues) {
+  if (!issues.length) return '';
+  const n = new Set(issues.map(f => f.qid)).size;
+  return `<div class="card lift"><div class="row sp"><h2>${n} question${n === 1 ? '' : 's'} may have an answer Excel turned into a date</h2></div>
+    <p class="muted small">Typing a fraction like 6/12 into a spreadsheet cell that isn't formatted as Text makes Excel read it as a date and save it back out as text such as "12-Jun" - the original number is gone by the time it reaches here, so pick whichever reading below is actually correct, or open the question and type it yourself.</p>
+    <div class="tw" style="max-height:300px;overflow:auto;margin-top:10px"><table><thead><tr><th>Question</th><th>Shows now</th><th>Could be</th><th></th></tr></thead><tbody>${issues.slice(0, 30).map(f => { const q = S.bank.find(x => x.id === f.qid); return `<tr><td class="small">${esc(q ? q.text.slice(0, 80) : f.qid)}</td><td class="small" style="color:#b42318">${esc(f.before)}</td><td class="row" style="gap:6px">${f.suggestions.map(v => `<button class="btn sm ghost" data-a="applyDateFix" data-scope="bank" data-id="${f.qid}" data-opt="${f.optId}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</td><td><button class="btn sm ghost" data-a="qEdit" data-id="${f.qid}">Open</button></td></tr>`; }).join('')}</tbody></table></div>
+    ${issues.length > 30 ? `<p class="muted small" style="margin-top:8px">Showing the first 30 of ${issues.length}.</p>` : ''}</div>`;
 }
 function genPanel() {
   const g = U.qGen, aiNote = 'AI drafts can contain mistakes. Check every answer key and the age level before approving.';
@@ -3832,6 +3899,17 @@ ACT.exportBank = () => saveFile('brainova-question-bank.csv', EXPORTS.bank());
 ACT.scanMojibake = () => { const fixes = scanMojibake(); U.mojibakeFixes = fixes; render(); if (!fixes.length) toast('No broken text found.'); };
 ACT.applyMojibake = () => { const fixes = U.mojibakeFixes || []; applyMojibakeFixes(fixes); U.mojibakeFixes = null; save(); render(); toast(`Fixed broken text in ${new Set(fixes.map(f => f.id)).size} question${new Set(fixes.map(f => f.id)).size === 1 ? '' : 's'}.`); };
 ACT.cancelMojibake = () => { U.mojibakeFixes = null; render(); };
+ACT.applyDateFix = el => {
+  const { scope, id, opt, set } = el.dataset, v = el.dataset.v;
+  const q = scope === 'simple' ? (S.simpleSets.find(x => x.id === set) || {}).questions?.find(x => x.id === id) : S.bank.find(x => x.id === id);
+  const o = q && (q.options || []).find(x => x.id === opt); if (!o) return;
+  o.t = v; save(); render(); toast('Answer updated.');
+};
+ACT.applyDateFixDraft = el => {
+  const q = (U.simpleDraft.questions || []).find(x => x.id === el.dataset.id);
+  const o = q && (q.options || []).find(x => x.id === el.dataset.opt); if (!o) return;
+  o.t = el.dataset.v; render(); toast('Updated - Save keeps it.');
+};
 ACT.tplBank = () => saveFile('brainova-question-import-template.csv', toCSV([['subject', 'topic', 'grade_min', 'grade_max', 'difficulty', 'type', 'text', 'option_a', 'option_b', 'option_c', 'option_d', 'answer', 'explanation', 'objective', 'time_sec', 'marks', 'prerequisite', 'source'], ['Mathematics', 'Addition', 2, 4, 'S', 'mcq', 'What is 24 + 13?', '35', '37', '36', '38', 'b', '24 + 13 = 37', 'Add two-digit numbers', 30, 1, '', 'Teacher'], ['English', 'Tenses', 4, 6, 'S', 'fill', 'Yesterday I ____ (go) to school.', '', '', '', '', 'went', '', 'Use simple past', 30, 1, '', 'Teacher']]));
 ACT.importQ = async el => {
   const f = el.files[0]; if (!f) return;

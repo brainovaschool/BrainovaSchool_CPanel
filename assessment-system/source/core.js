@@ -121,6 +121,37 @@ function applyMojibakeFixes(fixes) {
   const byId = new Map(); fixes.forEach(fx => { if (!byId.has(fx.id)) byId.set(fx.id, []); byId.get(fx.id).push(fx); });
   S.bank.forEach(q => { const fs = byId.get(q.id); if (!fs) return; fs.forEach(fx => { if (fx.field.startsWith('opt')) q.options[+fx.field.slice(3)].t = fx.after; else q[fx.field] = fx.after; }); });
 }
+// A different kind of CSV damage than mojibake, and not reversible the
+// same way: if a fraction such as "6/12" is typed into a cell Excel
+// hasn't formatted as Text, Excel silently reinterprets it as a date
+// (12 June) and, the next time the file is saved as CSV, writes that
+// date back out as short text such as "12-Jun" or "Jun-12". By the
+// time this app reads the file the original fraction is simply gone -
+// nothing here reconstructs it with certainty, so this can only flag
+// the damage and offer the two plausible day/month readings for a
+// person to pick from (or retype by hand), never auto-apply a fix the
+// way applyMojibakeFixes() can.
+const MONTH3 = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function dateMangled(str) {
+  if (!str) return null;
+  const s = str.trim();
+  let m = s.match(/^(\d{1,2})-([A-Za-z]{3})$/);
+  if (m && MONTH3[m[2].toLowerCase()] && +m[1] >= 1 && +m[1] <= 31) return { day: +m[1], month: MONTH3[m[2].toLowerCase()] };
+  m = s.match(/^([A-Za-z]{3})-(\d{1,2})$/);
+  if (m && MONTH3[m[1].toLowerCase()] && +m[2] >= 1 && +m[2] <= 31) return { day: +m[2], month: MONTH3[m[1].toLowerCase()] };
+  return null;
+}
+function dateFixSuggestions(hit) {
+  const a = `${hit.day}/${hit.month}`, b = `${hit.month}/${hit.day}`;
+  return hit.day === hit.month ? [a] : [a, b];
+}
+function scanDateIssues() {
+  const bank = [];
+  S.bank.forEach(q => (q.options || []).forEach(o => { const hit = dateMangled(o.t); if (hit) bank.push({ qid: q.id, optId: o.id, before: o.t, suggestions: dateFixSuggestions(hit) }); }));
+  const simple = [];
+  (S.simpleSets || []).forEach(set => set.questions.forEach(q => (q.options || []).forEach(o => { const hit = dateMangled(o.t); if (hit) simple.push({ setId: set.id, setLabel: `Grade ${set.grade} ${set.subject}`, qid: q.id, optId: o.id, before: o.t, suggestions: dateFixSuggestions(hit) }); })));
+  return { bank, simple };
+}
 // ---- Simple assessment procedure (temporary, parallel to the Builder) ----
 // One CSV of ready-made questions per grade+subject, three difficulty
 // tiers, no topic/grade-range tagging to get wrong. Deterministic id

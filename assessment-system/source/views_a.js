@@ -184,8 +184,10 @@ VIEWS.simpleAssess = function () {
     ${(f.grade || f.subject) ? '<button class="btn sm ghost" data-a="simpleFilterClear">Clear</button>' : ''}
     <span class="muted small" style="align-self:center">${filtered.length} of ${sets.length} set${sets.length === 1 ? '' : 's'}</span>
   </div>` : '';
+  const dateIssues = scanDateIssues().simple;
   return `<div class="page-head"><div><h1>Simple assessments</h1><p>One set of ready-made questions per grade and subject - upload a CSV, pick how many questions to use, and it's live.</p></div><button class="btn" data-a="simpleNew">New simple set</button></div>
     ${U.simpleDraft ? simpleEditor() : ''}
+    ${simpleDateFixCard(dateIssues)}
     ${filterBar}
     ${simpleBulkPanel(filtered)}
     <div class="stack">${filtered.length ? filtered.map(s => {
@@ -193,14 +195,33 @@ VIEWS.simpleAssess = function () {
       const a = S.assessments.find(x => x.simpleSetId === s.id);
       const n = a ? S.attempts.filter(x => x.asmtId === a.id && !x.preview).length : 0;
       const cf = a ? leadIntakeConflicts(a) : [];
+      const dateN = dateIssues.filter(x => x.setId === s.id).length;
       const used = s.counts ? `Hard ${s.counts.H || 0} · Strengthen ${s.counts.S || 0} · Extend ${s.counts.E || 0}` : `${s.questionCount} (auto split)`;
       const delivery = s.model === 'adaptive' ? `${used} budget, climbing each topic Hard → Strengthen → Extend as answers are correct` : `${used} used per quiz, delivered Hard → Strengthen → Extend`;
-      return `<div class="card"><div class="row sp"><div><div class="row" style="margin-bottom:4px"><label class="chk" style="margin-right:2px"><input type="checkbox" data-a="simpleBulkTgl" data-id="${s.id}" ${sel.includes(s.id) ? 'checked' : ''}></label>${s.model === 'adaptive' ? '<span class="pill pur">Adaptive</span>' : '<span class="pill">Fixed</span>'}${s.leadIntake ? '<span class="pill ok">Public booking page</span>' : '<span class="pill warn">Not offered publicly</span>'}${cf.length ? `<span class="pill warn" title="Also covered by: ${esc(cf.map(o => o.title || 'Untitled assessment').join(', '))}">Clashes with ${cf.length} other${cf.length === 1 ? '' : 's'} on public page</span>` : ''}</div><h3>${esc((s.title || '').trim() || `Grade ${s.grade} ${s.subject} (Simple)`)}</h3><p class="muted small">Grade ${s.grade} · ${esc(s.subject)} · ${s.questions.length} question${s.questions.length === 1 ? '' : 's'} in file (Hard ${counts.H} · Strengthen ${counts.S} · Extend ${counts.E}) · ${delivery} · ${a ? a.assignedTo.length : 0} assigned · ${n} attempt${n === 1 ? '' : 's'}</p></div>
+      return `<div class="card"><div class="row sp"><div><div class="row" style="margin-bottom:4px"><label class="chk" style="margin-right:2px"><input type="checkbox" data-a="simpleBulkTgl" data-id="${s.id}" ${sel.includes(s.id) ? 'checked' : ''}></label>${s.model === 'adaptive' ? '<span class="pill pur">Adaptive</span>' : '<span class="pill">Fixed</span>'}${s.leadIntake ? '<span class="pill ok">Public booking page</span>' : '<span class="pill warn">Not offered publicly</span>'}${cf.length ? `<span class="pill warn" title="Also covered by: ${esc(cf.map(o => o.title || 'Untitled assessment').join(', '))}">Clashes with ${cf.length} other${cf.length === 1 ? '' : 's'} on public page</span>` : ''}${dateN ? `<span class="pill warn" title="See the list above this card">${dateN} answer${dateN === 1 ? '' : 's'} may be an Excel date</span>` : ''}</div><h3>${esc((s.title || '').trim() || `Grade ${s.grade} ${s.subject} (Simple)`)}</h3><p class="muted small">Grade ${s.grade} · ${esc(s.subject)} · ${s.questions.length} question${s.questions.length === 1 ? '' : 's'} in file (Hard ${counts.H} · Strengthen ${counts.S} · Extend ${counts.E}) · ${delivery} · ${a ? a.assignedTo.length : 0} assigned · ${n} attempt${n === 1 ? '' : 's'}</p></div>
         <div class="row"><button class="btn sm ghost" data-a="previewAsmt" data-id="${a ? a.id : ''}" ${a ? '' : 'disabled'}>Preview</button>${a && a.status !== 'draft' ? `<button class="btn sm ${U.asgOpen === a.id ? '' : 'ghost'}" data-a="asgOpen" data-id="${a.id}">Assign and attempts</button>` : ''}<button class="btn sm ghost" data-a="simpleEdit" data-id="${s.id}">Edit</button><button class="btn sm danger" data-a="simpleDelete" data-id="${s.id}">${U.cfm === 'simpledel-' + s.id ? 'Click again to confirm delete' : 'Delete'}</button></div></div>${U.asgOpen === (a && a.id) ? asgPanel(a) : ''}</div>`;
     }).join('') : (sets.length ? '<div class="empty">No simple sets match this filter.</div>' : '<div class="empty">No simple sets yet. Click "New simple set" to add one.</div>')}</div>`;
 };
+// Scanned fresh from the draft's own in-memory questions, not
+// scanDateIssues() (which only looks at sets already saved to
+// S.simpleSets) - this is what catches the damage right after a CSV
+// upload, before Save ever runs.
+function draftDateIssues(d) {
+  const out = [];
+  d.questions.forEach(q => (q.options || []).forEach(o => { const hit = dateMangled(o.t); if (hit) out.push({ qid: q.id, optId: o.id, before: o.t, suggestions: dateFixSuggestions(hit) }); }));
+  return out;
+}
+function simpleDateFixCard(issues) {
+  if (!issues.length) return '';
+  const n = new Set(issues.map(f => f.setId)).size;
+  return `<div class="card lift"><div class="row sp"><h2>${issues.length} answer${issues.length === 1 ? '' : 's'} across ${n} saved set${n === 1 ? '' : 's'} may be an Excel date</h2></div>
+    <p class="muted small">Typing a fraction like 6/12 into a spreadsheet cell that isn't formatted as Text makes Excel read it as a date and save it back out as text such as "12-Jun" - the original number is gone by the time it reaches here, so pick whichever reading below is correct, or open the set and type it yourself.</p>
+    <div class="tw" style="max-height:300px;overflow:auto;margin-top:10px"><table><thead><tr><th>Set</th><th>Shows now</th><th>Could be</th><th></th></tr></thead><tbody>${issues.slice(0, 30).map(f => `<tr><td class="small">${esc(f.setLabel)}</td><td class="small" style="color:#b42318">${esc(f.before)}</td><td class="row" style="gap:6px">${f.suggestions.map(v => `<button class="btn sm ghost" data-a="applyDateFix" data-scope="simple" data-set="${esc(f.setId)}" data-id="${esc(f.qid)}" data-opt="${esc(f.optId)}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</td><td><button class="btn sm ghost" data-a="simpleEdit" data-id="${esc(f.setId)}">Open</button></td></tr>`).join('')}</tbody></table></div>
+    ${issues.length > 30 ? `<p class="muted small" style="margin-top:8px">Showing the first 30 of ${issues.length}.</p>` : ''}</div>`;
+}
 function simpleEditor() {
   const d = U.simpleDraft, included = d.questions.filter(q => q.included !== false);
+  const dateIssues = draftDateIssues(d), dateFlagged = new Set(dateIssues.map(f => f.qid));
   const avail = { H: 0, S: 0, E: 0 }; included.forEach(q => { if (avail[q.diff] != null) avail[q.diff]++; });
   const missing = ['H', 'S', 'E'].filter(k => !avail[k]);
   const dc = d.counts || {};
@@ -226,9 +247,11 @@ function simpleEditor() {
     ${d.questions.length ? `<span class="small muted">${d.questions.length} loaded, ${included.length} included - Hard ${avail.H} · Strengthen ${avail.S} · Extend ${avail.E}</span>` : ''}</div>
     ${missing.length ? `<div class="banner warn">No ${missing.map(k => DIFF[k].name).join(' or ')} questions included - the quiz will draw extra from the other tiers to reach the number requested.</div>` : ''}
     ${U.simpleErr ? `<div class="banner bad">${esc(U.simpleErr)}</div>` : ''}
+    ${dateIssues.length ? `<div class="banner warn"><b>${dateIssues.length} answer${dateIssues.length === 1 ? '' : 's'} may have been turned into a date by Excel</b> (rows marked below) - pick the right reading or retype it before saving.
+      <div class="tw" style="max-height:220px;overflow:auto;margin-top:8px"><table><thead><tr><th>Shows now</th><th>Could be</th></tr></thead><tbody>${dateIssues.map(f => `<tr><td class="small" style="color:#b42318">${esc(f.before)}</td><td class="row" style="gap:6px">${f.suggestions.map(v => `<button class="btn sm ghost" data-a="applyDateFixDraft" data-id="${esc(f.qid)}" data-opt="${esc(f.optId)}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
     ${d.questions.length ? `<div class="row sp" style="margin-top:14px"><h3 style="margin:0">Questions in this set</h3><div class="row"><button class="btn sm ghost" data-a="simpleSelAll">Select all</button><button class="btn sm ghost" data-a="simpleSelNone">Clear all</button></div></div>
     <p class="muted small" style="margin:4px 0 8px">Uncheck a question to leave it out of every quiz drawn from this set. The rest are still reshuffled and drawn fresh for each student - this only controls which ones are in the running.</p>
-    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th></th><th>#</th><th>Level</th><th>Topic</th><th>Question</th><th>Answer</th></tr></thead><tbody>${d.questions.map((q, i) => `<tr><td><input type="checkbox" data-a="simpleTglQ" data-id="${q.id}" ${q.included !== false ? 'checked' : ''}></td><td>${i + 1}</td><td>${esc(DIFF[q.diff].name)}</td><td>${esc(q.topic || 'General')}</td><td style="min-width:260px">${esc(q.text)}</td><td class="small nowrap">${esc((q.options.find(o => o.id === q.answer) || {}).t || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th></th><th>#</th><th>Level</th><th>Topic</th><th>Question</th><th>Answer</th></tr></thead><tbody>${d.questions.map((q, i) => `<tr ${dateFlagged.has(q.id) ? 'style="background:#fef3f2"' : ''}><td><input type="checkbox" data-a="simpleTglQ" data-id="${q.id}" ${q.included !== false ? 'checked' : ''}></td><td>${i + 1}</td><td>${esc(DIFF[q.diff].name)}</td><td>${esc(q.topic || 'General')}</td><td style="min-width:260px">${esc(q.text)}${dateFlagged.has(q.id) ? ' <span class="pill warn">Check answer - may be a date</span>' : ''}</td><td class="small nowrap">${esc((q.options.find(o => o.id === q.answer) || {}).t || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn teal" data-a="simpleSave">Save</button></div></div>`;
 }
 

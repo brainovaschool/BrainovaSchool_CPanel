@@ -30,6 +30,7 @@ VIEWS.bank = function () {
     <div class="row"><button class="btn" data-a="qNew">Add question</button><button class="btn ghost" data-a="qGenOpen">Generate questions</button><label class="btn ghost" for="csvq" style="cursor:pointer">Import CSV</label><input id="csvq" type="file" accept=".csv,text/csv" hidden data-a="importQ"><button class="btn ghost" data-a="exportBank">Export CSV</button><button class="btn ghost" data-a="tplBank">CSV template</button><button class="btn ghost" data-a="qGuideOpen">Writing guide</button><button class="btn ghost" data-a="scanMojibake">Check for broken text (×, ÷, apostrophes…)</button></div></div>
     ${U.qGuide ? guideCard() : ''}
     ${U.mojibakeFixes ? mojibakeCard() : ''}
+    ${dateFixCard(scanDateIssues().bank)}
     ${U.qGen ? genPanel() : ''}${U.qDraft ? qEditor() : ''}
     <details class="card"><summary>Coverage by topic and difficulty</summary><div class="tw" style="margin-top:10px"><table><thead><tr><th>Subject</th><th>Topic</th><th class="num">Strengthen</th><th class="num">Hard</th><th class="num">Extend</th><th class="num">Challenging</th><th class="num">Mastery</th><th class="num">Exceptional</th><th class="num">Drafts</th></tr></thead><tbody>${cov.map(c => `<tr><td>${esc(c.s)}</td><td>${esc(c.t)}</td>${DIFF_KEYS.map(k => `<td class="num">${c.m[k] ? c.m[k] : '<span class="pill warn">0</span>'}</td>`).join('')}<td class="num">${c.d || ''}</td></tr>`).join('')}</tbody></table></div></details>
     <div class="card"><div class="filters">${field('Search', `<input type="search" id="bsearch" data-m="bankFilter.q" data-live value="${esc(f.q)}" placeholder="Text, ID or objective">`)}
@@ -50,6 +51,18 @@ function mojibakeCard() {
     <div class="tw" style="max-height:300px;overflow:auto;margin-top:10px"><table><thead><tr><th>ID</th><th>Before</th><th>After</th></tr></thead><tbody>${fixes.slice(0, 30).map(f => `<tr><td class="mono small nowrap">${esc(f.id)}</td><td class="small" style="color:#b42318">${esc(f.before)}</td><td class="small" style="color:#15803d">${esc(f.after)}</td></tr>`).join('')}</tbody></table></div>
     ${fixes.length > 30 ? `<p class="muted small" style="margin-top:8px">Showing the first 30 of ${fixes.length} changes.</p>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn teal" data-a="applyMojibake">Fix ${n} question${n === 1 ? '' : 's'}</button></div></div>`;
+}
+// Always shown, not click-to-scan like mojibakeCard - this kind of
+// damage (see scanDateIssues() in core.js) keeps coming back whenever
+// someone re-opens a CSV in Excel, so it needs to surface on its own
+// every time this page loads rather than wait to be asked for.
+function dateFixCard(issues) {
+  if (!issues.length) return '';
+  const n = new Set(issues.map(f => f.qid)).size;
+  return `<div class="card lift"><div class="row sp"><h2>${n} question${n === 1 ? '' : 's'} may have an answer Excel turned into a date</h2></div>
+    <p class="muted small">Typing a fraction like 6/12 into a spreadsheet cell that isn't formatted as Text makes Excel read it as a date and save it back out as text such as "12-Jun" - the original number is gone by the time it reaches here, so pick whichever reading below is actually correct, or open the question and type it yourself.</p>
+    <div class="tw" style="max-height:300px;overflow:auto;margin-top:10px"><table><thead><tr><th>Question</th><th>Shows now</th><th>Could be</th><th></th></tr></thead><tbody>${issues.slice(0, 30).map(f => { const q = S.bank.find(x => x.id === f.qid); return `<tr><td class="small">${esc(q ? q.text.slice(0, 80) : f.qid)}</td><td class="small" style="color:#b42318">${esc(f.before)}</td><td class="row" style="gap:6px">${f.suggestions.map(v => `<button class="btn sm ghost" data-a="applyDateFix" data-scope="bank" data-id="${f.qid}" data-opt="${f.optId}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</td><td><button class="btn sm ghost" data-a="qEdit" data-id="${f.qid}">Open</button></td></tr>`; }).join('')}</tbody></table></div>
+    ${issues.length > 30 ? `<p class="muted small" style="margin-top:8px">Showing the first 30 of ${issues.length}.</p>` : ''}</div>`;
 }
 function genPanel() {
   const g = U.qGen, aiNote = 'AI drafts can contain mistakes. Check every answer key and the age level before approving.';
