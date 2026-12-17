@@ -82,6 +82,11 @@ class ProgramClassMaterialController extends Controller
             'storage_key'       => $storageKey,
             'original_filename' => $originalFilename,
             'sort_order'        => $owner->materials()->count(),
+            // Hidden from students until the teacher deliberately ticks it on
+            // (after the class, once they've decided what to share) - the
+            // "Students" checkbox on Units & Modules, or the bulk "Show all
+            // to students" button there.
+            'is_visible'        => false,
         ]));
 
         return redirect()->back()->with('success', 'Resource added.');
@@ -327,5 +332,230 @@ class ProgramClassMaterialController extends Controller
         $row->save();
 
         return response()->json(['message' => 'Order updated.']);
+    }
+
+    /** Teacher (or admin) uploads a replacement file/link for a Resource -
+     *  this never touches the live storage_key/url/description, so the
+     *  original stays exactly what students (and everyone else) see until
+     *  the replacement is approved; see ProgramClassMaterial::
+     *  hasPendingRevision(). Re-submitting while already pending just
+     *  replaces the pending file and restarts review from "submitted". */
+    public function uploadRevision(Request $request, $material, B2Storage $storage)
+    {
+        $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
+        if (!$row) {
+            return redirect()->back()->with('danger', 'That resource was already removed.');
+        }
+        $this->authorizeMaterial($row);
+
+        $request->validate([
+            'pending_url'         => 'nullable|string|max:500',
+            'pending_description' => 'nullable|string|max:2000',
+            'pending_file'        => 'nullable|file|max:51200',
+        ]);
+
+        $url = trim((string) $request->pending_url);
+        if (!$request->hasFile('pending_file') && $url === '') {
+            return redirect()->back()->with('danger', 'Add a replacement file or link before submitting it for review.');
+        }
+
+        $storageKey = null;
+        $originalFilename = null;
+        if ($request->hasFile('pending_file')) {
+            $uploaded = $storage->upload($request->file('pending_file'), 'program-class-materials');
+            if (!$uploaded['ok']) {
+                return redirect()->back()->with('danger', $uploaded['message']);
+            }
+            $storageKey = $uploaded['storage_key'];
+            $originalFilename = $uploaded['original_filename'];
+        }
+
+        $staffId = Auth::user()->staff?->id;
+        $row->pending_storage_key            = $storageKey;
+        $row->pending_original_filename      = $originalFilename;
+        $row->pending_url                    = $storageKey ? null : ($url ?: null);
+        $row->pending_description            = trim((string) $request->pending_description) ?: null;
+        $row->pending_status                 = ProgramClassMaterial::PENDING_SUBMITTED;
+        $row->pending_submitted_by           = $staffId;
+        $row->pending_submitted_at           = now();
+        $row->pending_coordinator_id         = null;
+        $row->pending_coordinator_reviewed_at = null;
+        $row->save();
+
+        $program = $row->resolveProgram();
+        $courseUrl = app(\App\Repositories\WebsiteSetup\ProgramClassRepository::class)->courseDetailsUrl($program);
+
+        // Same "notify the coordinator(s) AND admins right away" rule
+        // Program Class lessons already use - whoever acts first decides;
+        // nobody gets stuck waiting on a coordinator that isn't assigned.
+        if ($staffId) {
+            \App\Models\Staff\Staff::find($staffId)?->coordinators->each(function ($coordinator) use ($row, $courseUrl) {
+                if ($coordinator->user_id) {
+                    \App\Services\Portal\PortalNotifier::send($coordinator->user_id, 'Resource update ready for review', $row->label, $courseUrl);
+                }
+            });
+        }
+        \App\Models\User::where('role_id', 1)->get()->each(function ($admin) use ($row, $courseUrl) {
+            \App\Services\Portal\PortalNotifier::send($admin->id, 'Resource update ready for review', $row->label, $courseUrl);
+        });
+
+        return redirect()->back()->with('success', 'Submitted for review - the current resource stays live until this is approved.');
+    }
+
+    /** Coordinator's own decision on a pending revision - same two-tier
+     *  rule as ProgramClass lessons: a Coordinator never gives the final
+     *  approval, only passes it on to Admin or sends it back. */
+    public function coordinatorDecideRevision(Request $request, $material)
+    {
+        $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
+        if (!$row || !$row->hasPendingRevision()) {
+            return redirect()->back()->with('danger', 'There is no pending revision to review.');
+        }
+
+        $user = Auth::user();
+        $coordinatorStaffId = (int) $user->role_id !== 1 ? ($user->staff->id ?? null) : null;
+        if (!$coordinatorStaffId || !hasPermission('class_content_coordinator_review')) {
+            abort(403, ___('alert.You are not authorized to access this page'));
+        }
+        $coordinatorStaff = \App\Models\Staff\Staff::find($coordinatorStaffId);
+        if (!$coordinatorStaff || !$coordinatorStaff->coordinatees->contains('id', $row->pending_submitted_by)) {
+            abort(403, "This isn't one of your assigned teachers' submissions.");
+        }
+
+        $request->validate(['decision' => 'required|in:send_to_admin,request_changes', 'feedback' => 'nullable|string|max:2000']);
+
+        $program = $row->resolveProgram();
+        $courseUrl = app(\App\Repositories\WebsiteSetup\ProgramClassRepository::class)->courseDetailsUrl($program);
+
+        if ($request->decision === 'request_changes') {
+            $this->clearPendingRevision($row, 'Changes requested on your resource update', $request->input('feedback'), $courseUrl);
+            return redirect()->back()->with('success', 'Sent back to the teacher with your feedback.');
+        }
+
+        $row->pending_status                 = ProgramClassMaterial::PENDING_COORDINATOR_REVIEWED;
+        $row->pending_coordinator_id         = $coordinatorStaffId;
+        $row->pending_coordinator_reviewed_at = now();
+        $row->save();
+
+        \App\Models\User::where('role_id', 1)->get()->each(function ($admin) use ($row, $courseUrl) {
+            \App\Services\Portal\PortalNotifier::send($admin->id, 'Resource update ready for your approval', $row->label, $courseUrl);
+        });
+
+        return redirect()->back()->with('success', 'Passed on to Admin for final approval.');
+    }
+
+    /** Admin's (or anyone with class_content_approve's) final decision -
+     *  can act on a pending revision at any stage, same as
+     *  ProgramClassAdminController::decide(). Approving overwrites the
+     *  live file/link/description with the pending one and clears
+     *  pending_* - there's no lasting "revised" flag; the Mod label only
+     *  ever shows while hasPendingRevision() is true. */
+    public function adminDecideRevision(Request $request, $material)
+    {
+        if (!hasPermission('class_content_approve')) {
+            abort(403, ___('alert.You are not authorized to access this page'));
+        }
+
+        $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
+        if (!$row || !$row->hasPendingRevision()) {
+            return redirect()->back()->with('danger', 'There is no pending revision to decide on.');
+        }
+
+        $request->validate(['decision' => 'required|in:approve,request_changes', 'feedback' => 'nullable|string|max:2000']);
+
+        $program = $row->resolveProgram();
+        $courseUrl = app(\App\Repositories\WebsiteSetup\ProgramClassRepository::class)->courseDetailsUrl($program);
+
+        if ($request->decision === 'request_changes') {
+            $this->clearPendingRevision($row, 'Changes requested on your resource update', $request->input('feedback'), $courseUrl);
+            return redirect()->back()->with('success', 'Sent back to the teacher with your feedback.');
+        }
+
+        $uploaderUserId = $row->pendingSubmitter?->user_id;
+
+        $row->storage_key       = $row->pending_storage_key;
+        $row->original_filename = $row->pending_original_filename;
+        $row->url               = $row->pending_url;
+        $row->description       = $row->pending_description ?: $row->description;
+        $row->pending_storage_key = null;
+        $row->pending_original_filename = null;
+        $row->pending_url = null;
+        $row->pending_description = null;
+        $row->pending_status = null;
+        $row->pending_submitted_by = null;
+        $row->pending_submitted_at = null;
+        $row->pending_coordinator_id = null;
+        $row->pending_coordinator_reviewed_at = null;
+        $row->save();
+
+        if ($uploaderUserId) {
+            \App\Services\Portal\PortalNotifier::send($uploaderUserId, 'Resource update approved', $row->label, $courseUrl);
+        }
+
+        return redirect()->back()->with('success', 'Approved - the new version is now live.');
+    }
+
+    /** Shared by coordinatorDecideRevision()/adminDecideRevision()'s
+     *  "request_changes" branch - the pending upload is dropped entirely
+     *  (the teacher re-uploads from scratch if they try again), the live
+     *  resource is never touched either way. */
+    private function clearPendingRevision(ProgramClassMaterial $row, string $title, ?string $feedback, string $courseUrl): void
+    {
+        $uploaderUserId = $row->pendingSubmitter?->user_id;
+
+        $row->pending_storage_key = null;
+        $row->pending_original_filename = null;
+        $row->pending_url = null;
+        $row->pending_description = null;
+        $row->pending_status = null;
+        $row->pending_submitted_by = null;
+        $row->pending_submitted_at = null;
+        $row->pending_coordinator_id = null;
+        $row->pending_coordinator_reviewed_at = null;
+        $row->save();
+
+        if ($uploaderUserId) {
+            \App\Services\Portal\PortalNotifier::send($uploaderUserId, $title, $feedback ?: $row->label, $courseUrl);
+        }
+    }
+
+    /** Opens the pending (not-yet-approved) file/link directly - like
+     *  download(), but for the proposed replacement rather than the live
+     *  one, so whoever is reviewing it can open and compare it against the
+     *  original. Only Admin, the Coordinator reviewing it, or the teacher
+     *  who uploaded it may reach it; a student never does. */
+    public function pendingPreview($material, B2Storage $storage)
+    {
+        $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
+        if (!$row || !$row->hasPendingRevision()) {
+            abort(404);
+        }
+
+        $user = Auth::user();
+        $isAdmin = (int) ($user->role_id ?? 0) === 1;
+        $staffId = $user->staff->id ?? null;
+        $resolvedProgram = $row->resolveProgram();
+        $isManager = $isAdmin || ($staffId && $resolvedProgram && $resolvedProgram->teachers->contains('id', $staffId));
+        $isUploader = $staffId && $staffId === $row->pending_submitted_by;
+        $isCoordinator = $staffId && hasPermission('class_content_coordinator_review')
+            && \App\Models\Staff\Staff::find($staffId)?->coordinatees->contains('id', $row->pending_submitted_by);
+
+        if (!$isManager && !$isUploader && !$isCoordinator) {
+            abort(403, "You're not authorized to view this pending update.");
+        }
+
+        if ($row->pending_storage_key) {
+            $url = $storage->temporaryDownloadUrl($row->pending_storage_key);
+            if (!$url) {
+                abort(503, 'File storage is temporarily unavailable.');
+            }
+            return redirect()->away($url);
+        }
+
+        if ($row->pending_url) {
+            return redirect()->away($row->pending_url);
+        }
+
+        abort(404);
     }
 }

@@ -269,6 +269,10 @@ class ProgramClassRepository
                             'storage_key'       => $storageKey,
                             'original_filename' => $originalFilename,
                             'sort_order'        => $mi,
+                            // Hidden from students until the teacher deliberately
+                            // ticks it on (after the class, once they've decided
+                            // what to share) - see program-class-material.toggle-visibility.
+                            'is_visible'        => false,
                         ]);
                         $createdMaterials++;
                     }
@@ -773,6 +777,8 @@ class ProgramClassRepository
                 'storage_key'       => $storageKey,
                 'original_filename' => $originalFilename,
                 'sort_order'        => $i,
+                // Same hidden-by-default rule as quickAdd()/bulk import - see there.
+                'is_visible'        => false,
             ]);
         }
 

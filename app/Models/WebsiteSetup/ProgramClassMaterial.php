@@ -11,10 +11,15 @@ class ProgramClassMaterial extends BaseModel
     protected $guarded = ['id'];
 
     protected $casts = [
-        'is_visible'       => 'boolean',
-        'visible_to_staff' => 'boolean',
-        'allow_download'   => 'boolean',
+        'is_visible'              => 'boolean',
+        'visible_to_staff'        => 'boolean',
+        'allow_download'          => 'boolean',
+        'pending_submitted_at'    => 'datetime',
+        'pending_coordinator_reviewed_at' => 'datetime',
     ];
+
+    public const PENDING_SUBMITTED            = 'submitted';
+    public const PENDING_COORDINATOR_REVIEWED = 'coordinator_reviewed';
 
     /** A Resource belongs to exactly one of these three - whichever owner
      *  column (program_class_id/program_module_id/program_unit_id) is set
@@ -76,5 +81,31 @@ class ProgramClassMaterial extends BaseModel
     public function downloadUrl(): string
     {
         return URL::temporarySignedRoute('program-class-material.download', now()->addMinutes(15), ['material' => $this->id]);
+    }
+
+    public function pendingSubmitter(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Staff\Staff::class, 'pending_submitted_by');
+    }
+
+    public function pendingCoordinator(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Staff\Staff::class, 'pending_coordinator_id');
+    }
+
+    /** Whether a teacher's uploaded replacement is sitting here awaiting
+     *  review - the live storage_key/url/description stay exactly as they
+     *  are (still what students see) the whole time this is true. */
+    public function hasPendingRevision(): bool
+    {
+        return (bool) $this->pending_status;
+    }
+
+    /** A Coordinator has already looked at this and passed it on - only
+     *  Admin's decision is left. Used to label the review queue, not to
+     *  gate anything (Admin can always decide regardless of this). */
+    public function pendingAwaitingAdminOnly(): bool
+    {
+        return $this->pending_status === self::PENDING_COORDINATOR_REVIEWED;
     }
 }

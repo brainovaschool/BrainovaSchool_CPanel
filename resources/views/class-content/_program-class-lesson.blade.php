@@ -82,19 +82,73 @@
                         <div class="cc-cd-res-split">
                             <div class="cc-cd-res-list-col">
                                 <ul class="cc-cd-res-list">
-                                    {{-- Course Details is read-only for Resources now - add/delete/
-                                         visibility all moved to Units & Modules, so a staff viewer
-                                         here only sees whatever that screen has made visible to
-                                         them (admin always sees everything). --}}
+                                    {{-- Course Details is read-only for Resources now except for
+                                         this one thing - add/delete/visibility still only happen
+                                         on Units & Modules, but whoever manages this lesson can
+                                         upload a replacement file/link for a Resource right here.
+                                         That upload sits in pending_* (see ProgramClassMaterial::
+                                         hasPendingRevision()) and never touches what's live, so
+                                         everyone else keeps seeing the original until a Coordinator
+                                         (if one's assigned) and then Admin approve it. --}}
                                     @foreach ($pc->materials->sortBy('sort_order') as $m)
                                         @if ($cd_is_admin || $m->visible_to_staff)
-                                            <li class="cc-cd-res-item">
-                                                <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
-                                                    <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
-                                                    <span class="cc-cd-res-name">{{ $m->label }}</span>
-                                                </button>
-                                                @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download))
-                                                    <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                            @php
+                                                $cd_canReviewRevision = $m->hasPendingRevision() && ($cd_can_approve || ($cd_is_coordinator && in_array($m->pending_submitted_by, $cd_coordinatee_ids)));
+                                            @endphp
+                                            <li class="cc-cd-res-item-wrap">
+                                                <div class="cc-cd-res-item">
+                                                    <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
+                                                        <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
+                                                        <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                                    </button>
+                                                    @if ($m->hasPendingRevision())
+                                                        <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
+                                                    @endif
+                                                    @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download))
+                                                        <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                                    @endif
+                                                </div>
+
+                                                @if ($cd_can_manage && !$m->hasPendingRevision())
+                                                    <details class="cc-cd-upload-details">
+                                                        <summary class="cc-cd-upload-summary">Upload a replacement</summary>
+                                                        <form action="{{ route('program-class-material.upload-revision', $m->id) }}" method="post" enctype="multipart/form-data" class="cc-cd-res-add-form">
+                                                            @csrf
+                                                            <div class="ot_fileUploader left-side">
+                                                                <input class="form-control ot-input" type="text" value="" placeholder="No file chosen" readonly>
+                                                                <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>
+                                                                <input type="file" class="d-none" name="pending_file">
+                                                            </div>
+                                                            <input type="text" name="pending_url" class="form-control ot-input" placeholder="or paste a link">
+                                                            <input type="text" name="pending_description" class="form-control ot-input" placeholder="What changed? (optional)">
+                                                            <button type="submit" class="btn btn-sm ot-btn-primary">Submit for review</button>
+                                                        </form>
+                                                        <p class="cc-cd-empty-sub">The current file stays live for students until this is approved.</p>
+                                                    </details>
+                                                @endif
+
+                                                @if ($m->hasPendingRevision())
+                                                    <div class="cc-cd-mod-review">
+                                                        <p class="cc-cd-desc cc-cd-desc--sm">
+                                                            Pending update{{ $m->pending_original_filename ? ': ' . $m->pending_original_filename : '' }}
+                                                            @if ($m->pending_description)
+                                                                &mdash; {{ $m->pending_description }}
+                                                            @endif
+                                                            <a href="{{ route('program-class-material.pending-preview', $m->id) }}" target="_blank" rel="noopener">Preview update &rarr;</a>
+                                                        </p>
+                                                        @if ($cd_canReviewRevision)
+                                                            <form action="{{ $cd_can_approve ? route('program-class-material.admin-decide-revision', $m->id) : route('program-class-material.coordinator-decide-revision', $m->id) }}" method="post" class="cc-cd-res-add-form">
+                                                                @csrf
+                                                                <input type="text" name="feedback" class="form-control ot-input" placeholder="Feedback (optional)">
+                                                                <button type="submit" name="decision" value="{{ $cd_can_approve ? 'approve' : 'send_to_admin' }}" class="btn btn-sm ot-btn-primary">{{ $cd_can_approve ? 'Approve' : 'Send to Admin' }}</button>
+                                                                <button type="submit" name="decision" value="request_changes" class="btn btn-sm btn-outline-danger">Request changes</button>
+                                                            </form>
+                                                        @elseif ($m->pendingAwaitingAdminOnly())
+                                                            <p class="cc-cd-empty-sub">Reviewed by a coordinator &mdash; awaiting Admin's approval.</p>
+                                                        @else
+                                                            <p class="cc-cd-empty-sub">Waiting for review.</p>
+                                                        @endif
+                                                    </div>
                                                 @endif
                                             </li>
                                         @endif

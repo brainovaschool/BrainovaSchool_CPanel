@@ -117,6 +117,22 @@ Route::middleware(saasMiddleware())->group(function () {
                 Route::post('/program-class/materials/{material}/order', [ProgramClassMaterialController::class, 'updateOrder'])
                     ->name('program-class-material.update-order')->middleware('DemoCheck');
 
+                // Teacher uploads a replacement file/link for a Resource (stays
+                // pending - the live one keeps serving students) - Coordinator
+                // review (optional, if one is assigned) then Admin approval.
+                // See ProgramClassMaterialController::uploadRevision() and the
+                // two decide* methods below.
+                Route::post('/program-class/materials/{material}/revision', [ProgramClassMaterialController::class, 'uploadRevision'])
+                    ->name('program-class-material.upload-revision')->middleware('DemoCheck');
+                Route::post('/program-class/materials/{material}/revision/coordinator-decide', [ProgramClassMaterialController::class, 'coordinatorDecideRevision'])
+                    ->name('program-class-material.coordinator-decide-revision')->middleware('DemoCheck');
+                Route::post('/program-class/materials/{material}/revision/admin-decide', [ProgramClassMaterialController::class, 'adminDecideRevision'])
+                    ->name('program-class-material.admin-decide-revision')->middleware('DemoCheck');
+                // Course Details' "Preview update" link opens this for a pending
+                // (not-yet-approved) resource - see ProgramClassMaterialController::pendingPreview().
+                Route::get('/program-class/materials/{material}/pending-preview', [ProgramClassMaterialController::class, 'pendingPreview'])
+                    ->name('program-class-material.pending-preview');
+
                 Route::controller(ProgramClassCoordinatorController::class)->prefix('program-class-coordinator')->name('program-class-coordinator.')->group(function () {
                     Route::get('/',             'index')->name('index')->middleware('PermissionCheck:class_content_coordinator_review');
                     Route::get('/show/{id}',    'show')->name('show')->middleware('PermissionCheck:class_content_coordinator_review');

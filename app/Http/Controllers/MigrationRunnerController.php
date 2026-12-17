@@ -5508,4 +5508,33 @@ class MigrationRunnerController extends Controller
             . '</pre>'
         );
     }
+
+    /** One-off: flips every existing ProgramClassMaterial to hidden from
+     *  students (is_visible = false), to match the new "hidden until a
+     *  teacher deliberately ticks it on" default new resources are now
+     *  created with (see ProgramClassMaterialController::storeQuickAdd()).
+     *  Confirmed with the user - this intentionally hides resources that
+     *  are live today; a teacher re-enables each one (or a whole lesson at
+     *  once, via "Show all to students") from Course Details' "Manage
+     *  lessons (Units & Modules)" screen. Safe to re-run - matches nothing
+     *  the second time. Class Content materials have no such visibility
+     *  flag at all (always shown once their lesson is approved), so this
+     *  only touches Program Class resources. */
+    public function hideAllProgramMaterials(string $key)
+    {
+        if (!hash_equals(self::KEY, $key)) {
+            abort(404);
+        }
+        if (!Auth::check() || (int) Auth::user()->role_id !== 1) {
+            abort(403, 'Log in as the main administrator first, then reload this page.');
+        }
+
+        $count = \App\Models\WebsiteSetup\ProgramClassMaterial::where('is_visible', true)->update(['is_visible' => false]);
+
+        return response(
+            '<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">'
+            . "Hid {$count} resource(s) from students. Re-enable from Course Details -> \"Manage lessons (Units & Modules)\" -> tick \"Students\" on each one, or use \"Show all to students\" per lesson."
+            . '</pre>'
+        );
+    }
 }

@@ -794,6 +794,22 @@
         }
         .cc-cd-res-add-form input[type="text"].form-control { max-width: 180px; }
         .cc-cd-res-add-form .ot_fileUploader { max-width: 220px; }
+        {{-- A Resource row that also carries an "Upload a replacement" control
+             and/or a pending-revision review box (see
+             _program-class-lesson.blade.php) needs to stack those below its
+             own row, instead of the plain single-row <li> every other
+             Resource still is - block instead of flex, same as .cc-cd-sub. --}}
+        .cc-cd-res-item-wrap { display: block; }
+        .cc-cd-mod-badge {
+            flex-shrink: 0; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;
+            border-radius: 999px; font-size: 0.72rem; font-weight: 700; padding: 1px 8px;
+        }
+        .cc-cd-upload-details { margin-top: 0.3rem; }
+        .cc-cd-upload-summary { cursor: pointer; font-size: 0.82rem; font-weight: 700; color: #0097b2; }
+        .cc-cd-mod-review {
+            margin-top: 0.4rem; padding: 0.5rem 0.6rem; border-radius: 8px;
+            background: #fffbeb; border: 1px solid #fde68a;
+        }
         .cc-cd-preview-panel {
             width: 100%; min-height: 320px; border-radius: 8px; overflow: hidden;
             background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;

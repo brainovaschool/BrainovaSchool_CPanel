@@ -329,6 +329,11 @@ Route::middleware(saasMiddleware())->group(function () {
             // to confirm why Course Details looks different between courses. Admin-only + key.
             Route::get('/db/inspect-course-content/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectCourseContent']);
 
+            // One-off: hides every existing Program Class resource from students
+            // (is_visible = false), confirmed with the user, to match the new
+            // hidden-by-default rule new resources are now created with. Admin-only + key.
+            Route::get('/db/hide-all-program-materials/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'hideAllProgramMaterials']);
+
             Route::controller(LanguageController::class)->prefix('languages')->group(function () {
                 Route::get('/change',                   'changeLanguage')->name('languages.change');
             });
