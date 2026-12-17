@@ -7,6 +7,7 @@ use App\Http\Controllers\WebsiteSetup\ProgramClassCoordinatorController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassGradeController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassGradingController;
 use App\Http\Controllers\WebsiteSetup\ProgramProgressController;
+use App\Http\Controllers\WebsiteSetup\ProgramCourseHubController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassMarkSubmissionController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassMaterialController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassActivityController;
@@ -88,6 +89,12 @@ Route::middleware(saasMiddleware())->group(function () {
                     Route::get('/{programId}/grade',  'edit')->name('grade.edit');
                     Route::post('/{programId}/grade', 'update')->name('grade.update')->middleware('DemoCheck');
                 });
+
+                // "Courses" - the Teacher Zone front door for Program-based
+                // courses (lists whichever ones this viewer can manage, each
+                // linking into Units & Modules/Grading/Progress Reports/
+                // Course Details) - see ProgramCourseHubController.
+                Route::get('/program-courses', [ProgramCourseHubController::class, 'index'])->name('program-course-hub.index');
 
                 Route::get('/program-class-grading', [ProgramClassGradingController::class, 'index'])->name('program-class-grading.index');
 
