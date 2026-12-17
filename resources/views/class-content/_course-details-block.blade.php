@@ -442,11 +442,18 @@
                                     <p class="cc-cd-desc cc-cd-desc--sm">{{ $lesson->description }}</p>
                                 @endif
 
-                                @if ($lesson->materials->isNotEmpty())
+                                {{-- Materials and Project share one "Resources" list+preview card
+                                     (instead of Project getting its own disconnected box below) so a
+                                     lesson's resources read as one consistent list no matter which
+                                     field a teacher happened to use - Quiz stays a plain link next to
+                                     that list (or alone, if there's nothing else) exactly as the
+                                     Program Class version of this lesson already does; see
+                                     _program-class-lesson.blade.php. --}}
+                                @if ($lesson->materials->isNotEmpty() || $lesson->hasProject())
                                     <details class="cc-cd-sub" open>
                                         <summary>
                                             <span class="cc-cd-section-pill cc-cd-section-pill--resources">Resources</span>
-                                            <span class="cc-cd-sub-count">{{ $lesson->materials->count() }}</span>
+                                            <span class="cc-cd-sub-count">{{ $lesson->materials->count() + ($lesson->hasProject() ? 1 : 0) }}</span>
                                             <span class="cc-cd-sub-chev">&#9662;</span>
                                         </summary>
                                         <div class="cc-cd-sub-body">
@@ -462,7 +469,28 @@
                                                                 <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
                                                             </li>
                                                         @endforeach
+                                                        @if ($lesson->hasProject())
+                                                            <li class="cc-cd-res-item">
+                                                                <span class="cc-cd-res-btn">
+                                                                    <span class="cc-cd-ico">🏆</span>
+                                                                    <span class="cc-cd-res-name">
+                                                                        Project: {{ $lesson->project_title }}
+                                                                        @if ($lesson->project_description)
+                                                                            <br><small class="cc-cd-res-desc">{{ $lesson->project_description }}</small>
+                                                                        @endif
+                                                                    </span>
+                                                                </span>
+                                                                @if ($lesson->project_link_url)
+                                                                    <a class="cc-cd-download-btn" href="{{ $lesson->project_link_url }}" target="_blank" rel="noopener">Open</a>
+                                                                @endif
+                                                            </li>
+                                                        @endif
                                                     </ul>
+                                                    @if ($lesson->hasQuiz())
+                                                        <div class="cc-cd-res-quiz-link">
+                                                            <a href="{{ $lesson->quiz_link_url }}" target="_blank" rel="noopener">❓ Open quiz &rarr;</a>
+                                                        </div>
+                                                    @endif
                                                 </div>
                                                 <div class="cc-cd-res-preview-col">
                                                     <div class="cc-cd-preview-panel cc-cd-preview-panel--empty">
@@ -472,44 +500,10 @@
                                             </div>
                                         </div>
                                     </details>
-                                @endif
-
-                                @if ($lesson->hasQuiz())
-                                    <details class="cc-cd-sub" open>
-                                        <summary>
-                                            <span class="cc-cd-section-pill cc-cd-section-pill--quiz">Quiz</span>
-                                            <span class="cc-cd-sub-count">1</span>
-                                            <span class="cc-cd-sub-chev">&#9662;</span>
-                                        </summary>
-                                        <div class="cc-cd-sub-body">
-                                            <p class="cc-cd-desc cc-cd-desc--sm cc-cd-sub-title">{{ $lesson->quiz_title }}</p>
-                                            @if ($lesson->quiz_description)
-                                                <p class="cc-cd-desc cc-cd-desc--sm">{{ $lesson->quiz_description }}</p>
-                                            @endif
-                                            @if ($lesson->quiz_link_url)
-                                                <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $lesson->quiz_link_url }}" target="_blank" rel="noopener">Open quiz &rarr;</a></p>
-                                            @endif
-                                        </div>
-                                    </details>
-                                @endif
-
-                                @if ($lesson->hasProject())
-                                    <details class="cc-cd-sub" open>
-                                        <summary>
-                                            <span class="cc-cd-section-pill cc-cd-section-pill--project">Project</span>
-                                            <span class="cc-cd-sub-count">1</span>
-                                            <span class="cc-cd-sub-chev">&#9662;</span>
-                                        </summary>
-                                        <div class="cc-cd-sub-body">
-                                            <p class="cc-cd-desc cc-cd-desc--sm cc-cd-sub-title">{{ $lesson->project_title }}</p>
-                                            @if ($lesson->project_description)
-                                                <p class="cc-cd-desc cc-cd-desc--sm">{{ $lesson->project_description }}</p>
-                                            @endif
-                                            @if ($lesson->project_link_url)
-                                                <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $lesson->project_link_url }}" target="_blank" rel="noopener">Open project &rarr;</a></p>
-                                            @endif
-                                        </div>
-                                    </details>
+                                @elseif ($lesson->hasQuiz())
+                                    <div class="cc-cd-res-quiz-link cc-cd-res-quiz-link--alone">
+                                        <a href="{{ $lesson->quiz_link_url }}" target="_blank" rel="noopener">❓ Open quiz &rarr;</a>
+                                    </div>
                                 @endif
 
                                 @if ($lesson->activities->isNotEmpty())
@@ -785,6 +779,7 @@
             transition: background .15s ease, border-color .15s ease;
         }
         .cc-cd-res-btn .cc-cd-res-name { overflow-wrap: anywhere; }
+        .cc-cd-res-desc { display: block; font-weight: 400; color: #64748b; font-size: 0.82rem; margin-top: 2px; }
         .cc-cd-res-btn:hover { background: var(--bn-primary-tint-1, #eff6ff); }
         .cc-cd-res-btn[aria-pressed="true"] {
             background: var(--bn-primary-tint-2, #dbeafe);

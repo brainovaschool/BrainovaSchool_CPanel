@@ -50,7 +50,7 @@
             <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->description }}</p>
         @endif
 
-        @if ($pc->materials->isNotEmpty() || $cd_can_manage || $pc->hasQuiz())
+        @if ($pc->materials->isNotEmpty() || $cd_can_manage || $pc->hasQuiz() || $pc->hasProject() || $pc->hasWorksheet() || $pc->hasAssignment())
             @php
                 // A teacher/admin previews a quiz (its questions + correct
                 // answers + accuracy stats), rather than attempting and
@@ -61,15 +61,24 @@
                 // opens that same link.
                 $cd_quizIsCsv = $pc->hasQuiz() && $pc->hasQuizQuestions();
                 $cd_quizUrl   = $cd_quizIsCsv ? route('program-class.quiz-analytics', $pc->id) : $pc->quiz_link_url;
+
+                // Project/Worksheet/Assignment join the same Resources list as plain
+                // open/download rows (instead of each getting its own disconnected box
+                // below, which is what made some courses look so different from others -
+                // same file-wins-over-a-typed-link rule Materials already uses.
+                $cd_extraItems = [];
+                if ($pc->hasProject())    { $cd_extraItems[] = ['🏆', 'Project',    $pc->project_title,    $pc->project_description,    $pc->hasFile('project')    ? $pc->fileDownloadUrl('project')    : $pc->project_link_url]; }
+                if ($pc->hasWorksheet())  { $cd_extraItems[] = ['📝', 'Worksheet',  $pc->worksheet_title,  $pc->worksheet_description,  $pc->hasFile('worksheet')  ? $pc->fileDownloadUrl('worksheet')  : $pc->worksheet_link_url]; }
+                if ($pc->hasAssignment()) { $cd_extraItems[] = ['📋', 'Assignment', $pc->assignment_title, $pc->assignment_description, $pc->hasFile('assignment') ? $pc->fileDownloadUrl('assignment') : $pc->assignment_link_url]; }
             @endphp
             <details class="cc-cd-sub" data-section="materials" open>
                 <summary>
                     <span class="cc-cd-section-pill cc-cd-section-pill--resources">Resources</span>
-                    <span class="cc-cd-sub-count">{{ $pc->materials->count() }}</span>
+                    <span class="cc-cd-sub-count">{{ $pc->materials->count() + count($cd_extraItems) }}</span>
                     <span class="cc-cd-sub-chev">&#9662;</span>
                 </summary>
                 <div class="cc-cd-sub-body">
-                    @if ($pc->materials->isNotEmpty())
+                    @if ($pc->materials->isNotEmpty() || $cd_extraItems)
                         <div class="cc-cd-res-split">
                             <div class="cc-cd-res-list-col">
                                 <ul class="cc-cd-res-list">
@@ -89,6 +98,22 @@
                                                 @endif
                                             </li>
                                         @endif
+                                    @endforeach
+                                    @foreach ($cd_extraItems as [$cd_icon, $cd_kind, $cd_title, $cd_desc, $cd_url])
+                                        <li class="cc-cd-res-item">
+                                            <span class="cc-cd-res-btn">
+                                                <span class="cc-cd-ico">{{ $cd_icon }}</span>
+                                                <span class="cc-cd-res-name">
+                                                    {{ $cd_kind }}: {{ $cd_title }}
+                                                    @if ($cd_desc)
+                                                        <br><small class="cc-cd-res-desc">{{ $cd_desc }}</small>
+                                                    @endif
+                                                </span>
+                                            </span>
+                                            @if ($cd_url)
+                                                <a class="cc-cd-download-btn" href="{{ $cd_url }}" target="_blank" rel="noopener">Open</a>
+                                            @endif
+                                        </li>
                                     @endforeach
                                 </ul>
                             @if ($pc->hasQuiz())
@@ -124,66 +149,6 @@
                             </div>
                             <button type="submit" class="btn btn-sm ot-btn-primary">Add resource</button>
                         </form>
-                    @endif
-                </div>
-            </details>
-        @endif
-
-        @if ($pc->hasProject())
-            @php $cd_projectUrl = $pc->hasFile('project') ? $pc->fileDownloadUrl('project') : $pc->project_link_url; @endphp
-            <details class="cc-cd-sub" data-section="project" open>
-                <summary>
-                    <span class="cc-cd-section-pill cc-cd-section-pill--project">Project</span>
-                    <span class="cc-cd-sub-count">1</span>
-                    <span class="cc-cd-sub-chev">&#9662;</span>
-                </summary>
-                <div class="cc-cd-sub-body">
-                    <p class="cc-cd-desc cc-cd-desc--sm cc-cd-sub-title">{{ $pc->project_title }}</p>
-                    @if ($pc->project_description)
-                        <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->project_description }}</p>
-                    @endif
-                    @if ($cd_projectUrl)
-                        <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $cd_projectUrl }}" target="_blank" rel="noopener">Open project &rarr;</a></p>
-                    @endif
-                </div>
-            </details>
-        @endif
-
-        @if ($pc->hasWorksheet())
-            @php $cd_worksheetUrl = $pc->hasFile('worksheet') ? $pc->fileDownloadUrl('worksheet') : $pc->worksheet_link_url; @endphp
-            <details class="cc-cd-sub" data-section="worksheet" open>
-                <summary>
-                    <span class="cc-cd-section-pill cc-cd-section-pill--worksheet">Worksheet</span>
-                    <span class="cc-cd-sub-count">1</span>
-                    <span class="cc-cd-sub-chev">&#9662;</span>
-                </summary>
-                <div class="cc-cd-sub-body">
-                    <p class="cc-cd-desc cc-cd-desc--sm cc-cd-sub-title">{{ $pc->worksheet_title }}</p>
-                    @if ($pc->worksheet_description)
-                        <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->worksheet_description }}</p>
-                    @endif
-                    @if ($cd_worksheetUrl)
-                        <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $cd_worksheetUrl }}" target="_blank" rel="noopener">Open worksheet &rarr;</a></p>
-                    @endif
-                </div>
-            </details>
-        @endif
-
-        @if ($pc->hasAssignment())
-            @php $cd_assignmentUrl = $pc->hasFile('assignment') ? $pc->fileDownloadUrl('assignment') : $pc->assignment_link_url; @endphp
-            <details class="cc-cd-sub" data-section="assignment" open>
-                <summary>
-                    <span class="cc-cd-section-pill cc-cd-section-pill--assignment">Assignment</span>
-                    <span class="cc-cd-sub-count">1</span>
-                    <span class="cc-cd-sub-chev">&#9662;</span>
-                </summary>
-                <div class="cc-cd-sub-body">
-                    <p class="cc-cd-desc cc-cd-desc--sm cc-cd-sub-title">{{ $pc->assignment_title }}</p>
-                    @if ($pc->assignment_description)
-                        <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->assignment_description }}</p>
-                    @endif
-                    @if ($cd_assignmentUrl)
-                        <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $cd_assignmentUrl }}" target="_blank" rel="noopener">Open assignment &rarr;</a></p>
                     @endif
                 </div>
             </details>
