@@ -323,6 +323,12 @@ Route::middleware(saasMiddleware())->group(function () {
             // leave in place after use - re-running it is a no-op (every id is already gone).
             Route::get('/db/delete-orphaned-students/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'deleteOrphanedStudents']);
 
+            // Read-only diagnostic: for every Program, reports how its lessons are built -
+            // generic Materials (get the nice list+preview UI) vs. the separate Project/
+            // Worksheet/Assignment/Quiz fields (each renders as its own standalone block) -
+            // to confirm why Course Details looks different between courses. Admin-only + key.
+            Route::get('/db/inspect-course-content/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectCourseContent']);
+
             Route::controller(LanguageController::class)->prefix('languages')->group(function () {
                 Route::get('/change',                   'changeLanguage')->name('languages.change');
             });

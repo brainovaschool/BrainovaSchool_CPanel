@@ -5455,4 +5455,57 @@ class MigrationRunnerController extends Controller
             . '</pre>'
         );
     }
+
+    /** Read-only: for every Program, reports how its lessons are actually
+     *  built, so the "some courses look different on Course Details" report
+     *  can be confirmed against real data instead of guessed at. For each
+     *  ProgramClass lesson, counts resources added as generic Materials
+     *  (the ones that get the nice list+preview UI) vs. resources added via
+     *  the separate Project/Worksheet/Assignment/Quiz fields (each of which
+     *  renders as its own standalone block today - see
+     *  resources/views/class-content/_program-class-lesson.blade.php). */
+    public function inspectCourseContent(string $key)
+    {
+        if (!hash_equals(self::KEY, $key)) {
+            abort(404);
+        }
+        if (!Auth::check() || (int) Auth::user()->role_id !== 1) {
+            abort(403, 'Log in as the main administrator first, then reload this page.');
+        }
+
+        $report = [];
+
+        $programs = Program::with(['programClasses.materials', 'programClasses.quizQuestions'])->orderBy('title')->get();
+        foreach ($programs as $p) {
+            $linked = $p->isLinkedToClassContent();
+            $report[] = "Program #{$p->id} \"{$p->title}\" - linked to Class Content: " . ($linked ? 'yes' : 'no');
+
+            if ($linked) {
+                $lessons = $p->contentModules()->flatMap(fn ($m) => $m->lessons);
+                foreach ($lessons as $l) {
+                    $report[] = "  [ClassContent] lesson #{$l->id} \"{$l->title}\" - materials: {$l->materials->count()}, quiz_title: " . ($l->quiz_title ?: '(none)');
+                }
+            }
+
+            foreach ($p->programClasses as $pc) {
+                $fieldBlocks = [];
+                if ($pc->hasProject())    { $fieldBlocks[] = 'Project'; }
+                if ($pc->hasWorksheet())  { $fieldBlocks[] = 'Worksheet'; }
+                if ($pc->hasAssignment()) { $fieldBlocks[] = 'Assignment'; }
+                if ($pc->hasQuiz())       { $fieldBlocks[] = 'Quiz(' . $pc->quiz_title . ', ' . $pc->quizQuestions->count() . ' questions)'; }
+                $report[] = "  [ProgramClass] lesson #{$pc->id} \"{$pc->title}\" - materials: {$pc->materials->count()}, separate-field blocks: " . ($fieldBlocks ? implode(', ', $fieldBlocks) : '(none)');
+            }
+
+            if ($p->programClasses->isEmpty() && !$linked) {
+                $report[] = '  (no lessons at all yet)';
+            }
+            $report[] = '';
+        }
+
+        return response(
+            '<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">'
+            . implode("\n", $report)
+            . '</pre>'
+        );
+    }
 }
