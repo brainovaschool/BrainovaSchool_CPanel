@@ -213,13 +213,12 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach ($pr_progress['studentRows'] as $i => $row)
+                                {{-- Alphabetical, not ranked by score - a student is judged
+                                     against their own earlier work, never a classmate's. --}}
+                                @foreach ($pr_progress['studentRows'] as $row)
                                     <tr>
                                         <td>
                                             <a href="{{ route('program-class.grade.edit', $pr_selected->id) }}?student={{ $row['student']->id }}">
-                                                @if ($i === 0 && $row['pct'] !== null)
-                                                    <i class="fa-solid fa-trophy" style="color:#c98500;" title="Top performer"></i>
-                                                @endif
                                                 {{ $row['student']->full_name }}
                                             </a>
                                         </td>

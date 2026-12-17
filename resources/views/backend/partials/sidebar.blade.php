@@ -516,6 +516,9 @@
                                 <li class="sidebar-menu-item {{ set_menu(['program-class-grading*']) }}">
                                     <a href="{{ route('program-class-grading.index') }}">Grading</a>
                                 </li>
+                                <li class="sidebar-menu-item {{ set_menu(['program-class-progress*']) }}">
+                                    <a href="{{ route('program-class-progress.index') }}">Progress Reports</a>
+                                </li>
                             @endif
                             @if (hasPermission('homework_read') && hasFeature('homework'))
                                 <li class="sidebar-menu-item {{ set_menu(['homework*']) }}">

@@ -183,6 +183,11 @@ class ProgramClassMarkRepository
             ];
         }
 
+        // Alphabetical (the order $students was already queried in), never
+        // by score - a student is judged against their own earlier work,
+        // not ranked against classmates. See _progress-report-block's
+        // "Student scores" table, which used to sort this descending and
+        // badge the top row - removed for the same reason.
         $studentRows = $students->map(function ($student) use ($studentTotals) {
             $t = $studentTotals[$student->id];
             return [
@@ -190,7 +195,7 @@ class ProgramClassMarkRepository
                 'graded'  => $t['graded'],
                 'pct'     => $t['possible'] > 0 ? round($t['obtained'] / $t['possible'] * 100, 1) : null,
             ];
-        })->sortByDesc(fn ($row) => $row['pct'] ?? -1)->values();
+        })->values();
 
         $lessonPcts  = collect($lessonRows)->pluck('avgPct')->filter(fn ($v) => $v !== null);
         $classAvgPct = $lessonPcts->isNotEmpty() ? round($lessonPcts->avg(), 1) : null;
@@ -438,6 +443,149 @@ class ProgramClassMarkRepository
         return [
             'rows'  => $rows,
             'stats' => ['graded' => $graded, 'needMarks' => $needMarks, 'noHandIns' => $noHandIns],
+        ];
+    }
+
+    /** How far above/below a student's own early scores still counts as
+     *  "on track" - auto-derived per student from their own first few
+     *  scores, never from a classmate, so this needs no setup and works
+     *  for every program on day one. Tune these two margins if real data
+     *  shows them too strict/loose; nothing else depends on the numbers. */
+    private const BAND_BELOW_MARGIN = 10;
+    private const BAND_ABOVE_MARGIN = 25;
+
+    /** Turns one student's own ordered score series into an "expected
+     *  range" (from their own earliest scores) plus a status describing
+     *  only their most recent score against that range - never a
+     *  classmate's. Fewer than 3 scores isn't enough to say anything
+     *  meaningful yet, so that's its own "baseline" status rather than a
+     *  guess. */
+    private function classifySeries(array $scores): array
+    {
+        $n = count($scores);
+        if ($n < 3) {
+            return ['band' => null, 'status' => 'baseline'];
+        }
+
+        $baseline = array_slice($scores, 0, 3);
+        $avg      = array_sum($baseline) / count($baseline);
+        $low      = max(0, round($avg - self::BAND_BELOW_MARGIN));
+        $high     = min(100, round($avg + self::BAND_ABOVE_MARGIN));
+        $latest   = end($scores);
+
+        $status = 'on_track';
+        if ($latest > $high) {
+            $status = 'ahead';
+        } elseif ($latest < $low) {
+            $status = 'needs_support';
+        }
+
+        return ['band' => [$low, $high], 'status' => $status];
+    }
+
+    /** The "Progress Reports" page's data for one program - the whole
+     *  class (when $onlyStudent is null) or one student's own growth
+     *  series (when given), optionally narrowed to a single gradable
+     *  type (quiz/project/worksheet/assignment - Materials carry no
+     *  marks, so they're not an option here). Builds every student's
+     *  per-lesson percentage in one pass over classes/items, the same
+     *  loop shape progressForProgram() already uses, rather than
+     *  re-querying per student. Deliberately never ranks or sorts
+     *  students by score - only counts how many sit in each of their
+     *  own-pace statuses. */
+    public function progressReport(Program $program, ?Student $onlyStudent, ?string $taskType): array
+    {
+        $students = $program->students()->orderBy('first_name')->get();
+        $classes  = $program->programClasses()->with('marks')->orderBy('sort_order')->get();
+
+        $series     = $students->mapWithKeys(fn ($s) => [$s->id => []])->all();
+        $lessonRows = [];
+
+        foreach ($classes as $class) {
+            $items = $class->gradableItems();
+            if ($taskType) {
+                $items = isset($items[$taskType]) ? [$taskType => $items[$taskType]] : [];
+            }
+            if (empty($items)) {
+                continue;
+            }
+
+            $label          = 'L' . (count($lessonRows) + 1);
+            $lessonObtained = 0.0;
+            $lessonPossible = 0.0;
+            $lessonGraded   = 0;
+
+            foreach ($students as $student) {
+                $obtained = 0.0;
+                $possible = 0.0;
+                $hasGraded = false;
+
+                foreach ($items as $type => $item) {
+                    $mark = $class->marks->first(fn ($m) => (int) $m->student_id === $student->id && $m->assessment_type === $type);
+                    if (!$mark || $mark->marks === null || !$item['max_marks']) {
+                        continue;
+                    }
+                    $obtained += $mark->marks;
+                    $possible += $item['max_marks'];
+                    $hasGraded = true;
+                }
+
+                if ($hasGraded && $possible > 0) {
+                    $lessonObtained += $obtained;
+                    $lessonPossible += $possible;
+                    $lessonGraded++;
+                    $series[$student->id][] = ['label' => $label, 'pct' => round($obtained / $possible * 100, 1)];
+                }
+            }
+
+            $lessonRows[] = [
+                'class'  => $class,
+                'items'  => $items,
+                'label'  => $label,
+                'avgPct' => $lessonPossible > 0 ? round($lessonObtained / $lessonPossible * 100, 1) : null,
+                'graded' => $lessonGraded,
+                'total'  => $students->count(),
+            ];
+        }
+
+        if ($onlyStudent) {
+            $own       = $series[$onlyStudent->id] ?? [];
+            $scores    = array_column($own, 'pct');
+            $labels    = array_column($own, 'label');
+            $classified = $this->classifySeries($scores);
+
+            return [
+                'mode'    => 'individual',
+                'student' => $onlyStudent,
+                'labels'  => $labels,
+                'scores'  => $scores,
+                'band'    => $classified['band'],
+                'status'  => $classified['status'],
+                'delta'   => count($scores) >= 2 ? round(end($scores) - $scores[0], 1) : null,
+            ];
+        }
+
+        $counts        = ['ahead' => 0, 'on_track' => 0, 'needs_support' => 0, 'baseline' => 0];
+        $studentStatus = [];
+        $deltas        = [];
+
+        foreach ($students as $student) {
+            $scores     = array_column($series[$student->id] ?? [], 'pct');
+            $classified = $this->classifySeries($scores);
+            $counts[$classified['status']]++;
+            $studentStatus[$student->id] = $classified['status'];
+            if (count($scores) >= 2) {
+                $deltas[] = end($scores) - $scores[0];
+            }
+        }
+
+        return [
+            'mode'           => 'class',
+            'students'       => $students,
+            'studentStatus'  => $studentStatus,
+            'counts'         => $counts,
+            'lessonRows'     => $lessonRows,
+            'avgImprovement' => $deltas ? round(array_sum($deltas) / count($deltas), 1) : null,
         ];
     }
 }

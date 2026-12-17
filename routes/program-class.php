@@ -6,6 +6,7 @@ use App\Http\Controllers\WebsiteSetup\ProgramClassController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassCoordinatorController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassGradeController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassGradingController;
+use App\Http\Controllers\WebsiteSetup\ProgramProgressController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassMarkSubmissionController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassMaterialController;
 use App\Http\Controllers\WebsiteSetup\ProgramClassActivityController;
@@ -89,6 +90,8 @@ Route::middleware(saasMiddleware())->group(function () {
                 });
 
                 Route::get('/program-class-grading', [ProgramClassGradingController::class, 'index'])->name('program-class-grading.index');
+
+                Route::get('/program-class-progress', [ProgramProgressController::class, 'index'])->name('program-class-progress.index');
 
                 // Course Details' "Preview" button calls this via fetch() -
                 // see ProgramClassMaterialController::previewUrl().
