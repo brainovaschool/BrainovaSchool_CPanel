@@ -137,6 +137,26 @@ class ProgramClass extends BaseModel
         return (bool) $this->quiz_title;
     }
 
+    public const PENDING_SUBMITTED            = 'submitted';
+    public const PENDING_COORDINATOR_REVIEWED = 'coordinator_reviewed';
+
+    /** Whether a teacher's uploaded replacement for this Project/Quiz/
+     *  Worksheet/Assignment is sitting in pending_{$type}_* awaiting review
+     *  - the live {$type}_storage_key/{$type}_link_url/{$type}_description
+     *  stay exactly as they are (still what everyone sees) the whole time
+     *  this is true. Mirrors ProgramClassMaterial::hasPendingRevision(). */
+    public function hasPendingRevision(string $type): bool
+    {
+        return (bool) $this->{"pending_{$type}_status"};
+    }
+
+    /** A Coordinator has already looked at this and passed it on - only
+     *  Admin's decision is left. */
+    public function pendingAwaitingAdminOnly(string $type): bool
+    {
+        return $this->{"pending_{$type}_status"} === self::PENDING_COORDINATOR_REVIEWED;
+    }
+
     public function hasWorksheet(): bool
     {
         return (bool) $this->worksheet_title;

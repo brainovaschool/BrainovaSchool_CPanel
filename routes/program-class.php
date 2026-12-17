@@ -133,6 +133,18 @@ Route::middleware(saasMiddleware())->group(function () {
                 Route::get('/program-class/materials/{material}/pending-preview', [ProgramClassMaterialController::class, 'pendingPreview'])
                     ->name('program-class-material.pending-preview');
 
+                // Same upload -> Coordinator (optional) -> Admin review chain as
+                // the materials.* routes above, for a lesson's Project/Quiz/
+                // Worksheet/Assignment instead - see ProgramClassFileController.
+                Route::post('/program-class/{id}/file/{type}/revision', [ProgramClassFileController::class, 'uploadRevision'])
+                    ->name('program-class-file.upload-revision')->middleware('DemoCheck');
+                Route::post('/program-class/{id}/file/{type}/revision/coordinator-decide', [ProgramClassFileController::class, 'coordinatorDecideRevision'])
+                    ->name('program-class-file.coordinator-decide-revision')->middleware('DemoCheck');
+                Route::post('/program-class/{id}/file/{type}/revision/admin-decide', [ProgramClassFileController::class, 'adminDecideRevision'])
+                    ->name('program-class-file.admin-decide-revision')->middleware('DemoCheck');
+                Route::get('/program-class/{id}/file/{type}/pending-preview', [ProgramClassFileController::class, 'pendingPreview'])
+                    ->name('program-class-file.pending-preview');
+
                 Route::controller(ProgramClassCoordinatorController::class)->prefix('program-class-coordinator')->name('program-class-coordinator.')->group(function () {
                     Route::get('/',             'index')->name('index')->middleware('PermissionCheck:class_content_coordinator_review');
                     Route::get('/show/{id}',    'show')->name('show')->middleware('PermissionCheck:class_content_coordinator_review');

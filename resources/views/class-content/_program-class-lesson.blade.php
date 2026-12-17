@@ -61,15 +61,18 @@
                 // opens that same link.
                 $cd_quizIsCsv = $pc->hasQuiz() && $pc->hasQuizQuestions();
                 $cd_quizUrl   = $cd_quizIsCsv ? route('program-class.quiz-analytics', $pc->id) : $pc->quiz_link_url;
+                $cd_quizCanReviewRevision = $pc->hasPendingRevision('quiz') && ($cd_can_approve || ($cd_is_coordinator && in_array($pc->pending_quiz_submitted_by, $cd_coordinatee_ids)));
 
                 // Project/Worksheet/Assignment join the same Resources list as plain
                 // open/download rows (instead of each getting its own disconnected box
                 // below, which is what made some courses look so different from others -
-                // same file-wins-over-a-typed-link rule Materials already uses.
+                // same file-wins-over-a-typed-link rule Materials already uses. $type is
+                // carried along too (not just for display) so the Upload/Mod/review UI
+                // below can call ProgramClass::hasPendingRevision($type) etc. per item.
                 $cd_extraItems = [];
-                if ($pc->hasProject())    { $cd_extraItems[] = ['🏆', 'Project',    $pc->project_title,    $pc->project_description,    $pc->hasFile('project')    ? $pc->fileDownloadUrl('project')    : $pc->project_link_url]; }
-                if ($pc->hasWorksheet())  { $cd_extraItems[] = ['📝', 'Worksheet',  $pc->worksheet_title,  $pc->worksheet_description,  $pc->hasFile('worksheet')  ? $pc->fileDownloadUrl('worksheet')  : $pc->worksheet_link_url]; }
-                if ($pc->hasAssignment()) { $cd_extraItems[] = ['📋', 'Assignment', $pc->assignment_title, $pc->assignment_description, $pc->hasFile('assignment') ? $pc->fileDownloadUrl('assignment') : $pc->assignment_link_url]; }
+                if ($pc->hasProject())    { $cd_extraItems[] = ['project',    '🏆', 'Project',    $pc->project_title,    $pc->project_description,    $pc->hasFile('project')    ? $pc->fileDownloadUrl('project')    : $pc->project_link_url]; }
+                if ($pc->hasWorksheet())  { $cd_extraItems[] = ['worksheet',  '📝', 'Worksheet',  $pc->worksheet_title,  $pc->worksheet_description,  $pc->hasFile('worksheet')  ? $pc->fileDownloadUrl('worksheet')  : $pc->worksheet_link_url]; }
+                if ($pc->hasAssignment()) { $cd_extraItems[] = ['assignment', '📋', 'Assignment', $pc->assignment_title, $pc->assignment_description, $pc->hasFile('assignment') ? $pc->fileDownloadUrl('assignment') : $pc->assignment_link_url]; }
             @endphp
             <details class="cc-cd-sub" data-section="materials" open>
                 <summary>
@@ -153,27 +156,76 @@
                                             </li>
                                         @endif
                                     @endforeach
-                                    @foreach ($cd_extraItems as [$cd_icon, $cd_kind, $cd_title, $cd_desc, $cd_url])
-                                        <li class="cc-cd-res-item">
-                                            <span class="cc-cd-res-btn">
-                                                <span class="cc-cd-ico">{{ $cd_icon }}</span>
-                                                <span class="cc-cd-res-name">
-                                                    {{ $cd_kind }}: {{ $cd_title }}
-                                                    @if ($cd_desc)
-                                                        <br><small class="cc-cd-res-desc">{{ $cd_desc }}</small>
-                                                    @endif
+                                    @foreach ($cd_extraItems as [$cd_type, $cd_icon, $cd_kind, $cd_title, $cd_desc, $cd_url])
+                                        @php
+                                            $cd_extraHasPending = $pc->hasPendingRevision($cd_type);
+                                            $cd_extraCanReview  = $cd_extraHasPending && ($cd_can_approve || ($cd_is_coordinator && in_array($pc->{"pending_{$cd_type}_submitted_by"}, $cd_coordinatee_ids)));
+                                        @endphp
+                                        <li class="cc-cd-res-item-wrap">
+                                            <div class="cc-cd-res-item">
+                                                <span class="cc-cd-res-btn">
+                                                    <span class="cc-cd-ico">{{ $cd_icon }}</span>
+                                                    <span class="cc-cd-res-name">
+                                                        {{ $cd_kind }}: {{ $cd_title }}
+                                                        @if ($cd_desc)
+                                                            <br><small class="cc-cd-res-desc">{{ $cd_desc }}</small>
+                                                        @endif
+                                                    </span>
                                                 </span>
-                                            </span>
-                                            @if ($cd_url)
-                                                <a class="cc-cd-download-btn" href="{{ $cd_url }}" target="_blank" rel="noopener">Open</a>
+                                                @if ($cd_extraHasPending)
+                                                    <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
+                                                @endif
+                                                @if ($cd_url)
+                                                    <a class="cc-cd-download-btn" href="{{ $cd_url }}" target="_blank" rel="noopener">Open</a>
+                                                @endif
+                                            </div>
+
+                                            @if ($cd_can_manage && !$cd_extraHasPending)
+                                                <details class="cc-cd-upload-details">
+                                                    <summary class="cc-cd-upload-summary">Upload a replacement</summary>
+                                                    <form action="{{ route('program-class-file.upload-revision', [$pc->id, $cd_type]) }}" method="post" enctype="multipart/form-data" class="cc-cd-res-add-form">
+                                                        @csrf
+                                                        <div class="ot_fileUploader left-side">
+                                                            <input class="form-control ot-input" type="text" value="" placeholder="No file chosen" readonly>
+                                                            <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>
+                                                            <input type="file" class="d-none" name="pending_file">
+                                                        </div>
+                                                        <input type="text" name="pending_link_url" class="form-control ot-input" placeholder="or paste a link">
+                                                        <input type="text" name="pending_description" class="form-control ot-input" placeholder="What changed? (optional)">
+                                                        <button type="submit" class="btn btn-sm ot-btn-primary">Submit for review</button>
+                                                    </form>
+                                                    <p class="cc-cd-empty-sub">The current one stays live until this is approved.</p>
+                                                </details>
+                                            @endif
+
+                                            @if ($cd_extraHasPending)
+                                                <div class="cc-cd-mod-review">
+                                                    <p class="cc-cd-desc cc-cd-desc--sm">
+                                                        Pending update
+                                                        @if ($pc->{"pending_{$cd_type}_description"})
+                                                            &mdash; {{ $pc->{"pending_{$cd_type}_description"} }}
+                                                        @endif
+                                                        <a href="{{ route('program-class-file.pending-preview', [$pc->id, $cd_type]) }}" target="_blank" rel="noopener">Preview update &rarr;</a>
+                                                    </p>
+                                                    @if ($cd_extraCanReview)
+                                                        <form action="{{ $cd_can_approve ? route('program-class-file.admin-decide-revision', [$pc->id, $cd_type]) : route('program-class-file.coordinator-decide-revision', [$pc->id, $cd_type]) }}" method="post" class="cc-cd-res-add-form">
+                                                            @csrf
+                                                            <input type="text" name="feedback" class="form-control ot-input" placeholder="Feedback (optional)">
+                                                            <button type="submit" name="decision" value="{{ $cd_can_approve ? 'approve' : 'send_to_admin' }}" class="btn btn-sm ot-btn-primary">{{ $cd_can_approve ? 'Approve' : 'Send to Admin' }}</button>
+                                                            <button type="submit" name="decision" value="request_changes" class="btn btn-sm btn-outline-danger">Request changes</button>
+                                                        </form>
+                                                    @elseif ($pc->pendingAwaitingAdminOnly($cd_type))
+                                                        <p class="cc-cd-empty-sub">Reviewed by a coordinator &mdash; awaiting Admin's approval.</p>
+                                                    @else
+                                                        <p class="cc-cd-empty-sub">Waiting for review.</p>
+                                                    @endif
+                                                </div>
                                             @endif
                                         </li>
                                     @endforeach
                                 </ul>
                             @if ($pc->hasQuiz())
-                                <div class="cc-cd-res-quiz-link">
-                                    <a href="{{ $cd_quizUrl }}" target="_blank" rel="noopener">❓ {{ $cd_quizIsCsv ? 'Preview quiz' : 'Open quiz' }} &rarr;</a>
-                                </div>
+                                @include('class-content._program-class-quiz-row', ['cd_quiz_alone' => false])
                             @endif
                             </div>
                             <div class="cc-cd-res-preview-col">
@@ -183,9 +235,7 @@
                             </div>
                         </div>
                     @elseif ($pc->hasQuiz())
-                        <div class="cc-cd-res-quiz-link cc-cd-res-quiz-link--alone">
-                            <a href="{{ $cd_quizUrl }}" target="_blank" rel="noopener">❓ {{ $cd_quizIsCsv ? 'Preview quiz' : 'Open quiz' }} &rarr;</a>
-                        </div>
+                        @include('class-content._program-class-quiz-row', ['cd_quiz_alone' => true])
                     @else
                         <p class="cc-cd-empty-sub">No resources added yet.</p>
                     @endif
