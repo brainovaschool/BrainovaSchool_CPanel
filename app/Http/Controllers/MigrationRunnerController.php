@@ -5406,4 +5406,53 @@ class MigrationRunnerController extends Controller
             . '</pre>'
         );
     }
+
+    /** One-off cleanup: deletes the exact 28 orphaned Student records found
+     *  by inspectStudents() above (every one had zero SessionClassStudent
+     *  rows in any session - never actually enrolled in a class, so never
+     *  visible in the Student List, only in raw Student::all() pickers like
+     *  Program edit's Students list). Confirmed with the user by name
+     *  before this was written. Reuses StudentRepository::destroy() - the
+     *  exact same per-student deletion the Student List's own Delete button
+     *  calls - so behavior (deletes the student's own user/uploads, any
+     *  SessionClassStudent rows, then the student row; leaves the parent/
+     *  guardian record alone, same as that button always has) is identical,
+     *  just run here since these rows were never reachable from that screen. */
+    public function deleteOrphanedStudents(string $key)
+    {
+        if (!hash_equals(self::KEY, $key)) {
+            abort(404);
+        }
+        if (!Auth::check() || (int) Auth::user()->role_id !== 1) {
+            abort(403, 'Log in as the main administrator first, then reload this page.');
+        }
+
+        $ids = [42, 35, 34, 26, 40, 33, 23, 43, 28, 25, 22, 41, 18, 19, 30, 38, 29, 21, 47, 31, 39, 32, 20, 44, 45, 46, 27, 24];
+
+        $repo    = app(\App\Repositories\StudentInfo\StudentRepository::class);
+        $report  = [];
+        foreach ($ids as $id) {
+            $student = Student::find($id);
+            if (!$student) {
+                $report[] = "#{$id} - not found (already gone)";
+                continue;
+            }
+            // Safety check this route was built for: refuse to touch a
+            // student that actually has an enrollment row after all -
+            // only the specific no-enrollment rows this was written for.
+            if (SessionClassStudent::where('student_id', $id)->exists()) {
+                $report[] = "#{$id} {$student->first_name} {$student->last_name} - SKIPPED (has a SessionClassStudent row now, not an orphan anymore)";
+                continue;
+            }
+            $name   = "{$student->first_name} {$student->last_name}";
+            $result = $repo->destroy($id);
+            $report[] = "#{$id} {$name} - " . ($result['status'] ? 'deleted' : 'FAILED: ' . $result['message']);
+        }
+
+        return response(
+            '<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">'
+            . implode("\n", $report)
+            . '</pre>'
+        );
+    }
 }

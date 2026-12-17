@@ -318,6 +318,11 @@ Route::middleware(saasMiddleware())->group(function () {
             // (e.g. Student List, which is scoped to the current session). Admin-only + key.
             Route::get('/db/inspect-students/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectStudents']);
 
+            // One-off: deletes the 28 specific orphaned (never-enrolled) student records found via
+            // inspect-students above and confirmed with the user by name. Admin-only + key. Safe to
+            // leave in place after use - re-running it is a no-op (every id is already gone).
+            Route::get('/db/delete-orphaned-students/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'deleteOrphanedStudents']);
+
             Route::controller(LanguageController::class)->prefix('languages')->group(function () {
                 Route::get('/change',                   'changeLanguage')->name('languages.change');
             });
