@@ -69,6 +69,9 @@ Route::middleware(saasMiddleware())->group(function () {
                     Route::delete('/delete/{id}',           'delete')->name('delete')->middleware('DemoCheck');
                     Route::post('/submit/{id}',             'submit')->name('submit')->middleware('DemoCheck');
                     Route::get('/{id}/quiz-analytics',      'quizAnalytics')->name('quiz-analytics');
+                    // Lets a teacher/admin download this quiz's current CSV
+                    // question set - see ProgramClassController::downloadQuizCsv().
+                    Route::get('/{id}/quiz-csv',            'downloadQuizCsv')->name('quiz-csv');
                     // Same static Quiz_Template.csv as Homework's own sample
                     // download (homework.download-sample) - a separate route
                     // only because that one sits behind FeatureCheck:homework,

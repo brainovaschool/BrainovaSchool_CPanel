@@ -201,6 +201,40 @@ class QuizEngineService
         }
     }
 
+    /** Rebuilds a CSV in exactly the shape replaceQuestions() expects back
+     *  (same header as public/Quiz_Template.csv) from this owner's current
+     *  question rows - so a teacher/admin can download what's actually
+     *  live, edit it, and re-upload it, the same Download affordance every
+     *  other resource already has. There's no original uploaded file kept
+     *  anywhere (replaceQuestions() parses and discards it), so this is
+     *  generated fresh each time rather than stored. */
+    public function exportQuestionsCsv(string $ownerColumn, int $ownerId): string
+    {
+        $questions = $this->questionsForOwner($ownerColumn, $ownerId);
+
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['Question', 'Option A', 'Option B', 'Option C', 'Option D', 'Correct Answer', 'Hint', 'Explanation', 'Marks', 'Tag']);
+        foreach ($questions as $q) {
+            fputcsv($handle, [
+                $q->question,
+                $q->option_a,
+                $q->option_b,
+                $q->option_c,
+                $q->option_d,
+                $q->correct_answer,
+                $q->hint,
+                $q->explanation,
+                $q->marks,
+                $q->tag,
+            ]);
+        }
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return $csv;
+    }
+
     /** The same analytics shape HomeworkRepository::getQuizAnalytics()
      *  already returns (submission count/avg score/histogram/per-question
      *  accuracy), minus the 'homework' key - the caller fills that in with

@@ -9,6 +9,12 @@
 --}}
 <div class="cc-cd-res-quiz-link{{ $cd_quiz_alone ?? false ? ' cc-cd-res-quiz-link--alone' : '' }}">
     <a href="{{ $cd_quizUrl }}" target="_blank" rel="noopener">❓ {{ $cd_quizIsCsv ? 'Preview quiz' : 'Open quiz' }} &rarr;</a>
+    @if ($cd_quizIsCsv)
+        {{-- Same Download affordance every other resource already has - the
+             questions themselves, not just a preview, to make this
+             consistent with Materials/Project/Worksheet/Assignment. --}}
+        <a class="cc-cd-download-btn" href="{{ route('program-class.quiz-csv', $pc->id) }}" target="_blank" rel="noopener">Download CSV</a>
+    @endif
     @if ($pc->hasPendingRevision('quiz'))
         <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
     @endif

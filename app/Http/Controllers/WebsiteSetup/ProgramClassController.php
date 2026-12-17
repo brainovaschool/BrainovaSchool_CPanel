@@ -228,6 +228,36 @@ class ProgramClassController extends Controller
         return view('backend.homework.quiz_analytics', compact('data'));
     }
 
+    /** Lets a teacher/admin download this quiz's current question set as a
+     *  CSV - same Download affordance every other resource already has,
+     *  and the same column order replaceQuestions() expects back, so it
+     *  doubles as a starting point for re-uploading an edited version. See
+     *  QuizEngineService::exportQuestionsCsv() - there's no original
+     *  uploaded file kept anywhere, so this is rebuilt from the live rows
+     *  each time rather than stored. */
+    public function downloadQuizCsv($id)
+    {
+        $class = ProgramClass::with('program')->find($id);
+        if (!$class) {
+            return redirect()->route('dashboard')->with('danger', ___('alert.not_found'));
+        }
+        $this->authorizeProgram($class->program);
+
+        if (!$class->hasQuizQuestions()) {
+            return redirect()->back()->with('danger', 'This quiz has no CSV question set to download.');
+        }
+
+        $csv = app(\App\Services\Quiz\QuizEngineService::class)
+            ->exportQuestionsCsv(\App\Services\Quiz\QuizEngineService::OWNER_PROGRAM_CLASS, (int) $id);
+
+        $filename = \Illuminate\Support\Str::slug($class->quiz_title ?: $class->title ?: 'quiz') . '-questions.csv';
+
+        return response($csv, 200, [
+            'Content-Type'        => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
+    }
+
     private function validateRequest(Request $request): void
     {
         $request->validate([
