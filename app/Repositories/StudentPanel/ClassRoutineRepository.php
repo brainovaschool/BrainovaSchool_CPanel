@@ -10,6 +10,7 @@ use App\Models\Academic\SubjectAssignChildren;
 use App\Interfaces\StudentPanel\ClassRoutineInterface;
 use App\Models\Academic\Classes;
 use App\Models\Academic\Section;
+use App\Models\StudentInfo\StudentProgramEnrollment;
 
 class ClassRoutineRepository implements ClassRoutineInterface
 {
@@ -17,6 +18,22 @@ class ClassRoutineRepository implements ClassRoutineInterface
     {
         try {
             $sessionClassStudent    = sessionClassStudent();
+
+            // Enrolled Programs (Beyond Academics/Academics Boost/etc. - the
+            // Website Setup > Course Catalogue courses, separate from the
+            // academic timetable below) with their own schedule text, so a
+            // student can see how many courses they're in and when each one
+            // meets without leaving the Class Routine page.
+            $data['enrolledPrograms'] = $sessionClassStudent
+                ? StudentProgramEnrollment::where('student_id', $sessionClassStudent->student_id)
+                    ->whereHas('program', fn ($q) => $q->active())
+                    ->with('program')
+                    ->get()
+                    ->pluck('program')
+                    ->filter()
+                    ->values()
+                : collect();
+
             $data['timeSchedules']  = TimeSchedule::query()
                                     ->active()
                                     ->class()

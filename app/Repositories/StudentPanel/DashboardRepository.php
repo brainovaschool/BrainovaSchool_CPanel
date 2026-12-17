@@ -61,8 +61,13 @@ class DashboardRepository implements DashboardInterface
             // The public Programs catalogue (Website Setup > Programs) linked
             // to this student's actual enrolments — a student can hold several
             // at once (e.g. a Homeschooling grade plus a Tutoring subject).
+            // Filtered to active programs only, same as Course Details/Progress
+            // & Report (Program::scopeActive) — an enrolment left over from a
+            // program the admin since deactivated shouldn't show here as if
+            // it were still a live course.
             $data['programs'] = $student
                 ? StudentProgramEnrollment::where('student_id', $student->id)
+                    ->whereHas('program', fn ($q) => $q->active())
                     ->with('program.category')
                     ->get()
                     ->pluck('program')

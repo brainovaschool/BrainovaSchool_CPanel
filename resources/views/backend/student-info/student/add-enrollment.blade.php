@@ -75,6 +75,7 @@
                         <div class="col-md-4 mb-3">
                             <label class="form-label">{{ ___('student_info.roll_no') }}</label>
                             <input class="form-control ot-input" name="roll_no" type="text" value="{{ old('roll_no') }}">
+                            <small class="text-secondary d-block mt-1">Optional — this class/section can give the student a different roll number than their main class. Leave blank if it doesn't need one.</small>
                             @error('roll_no')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                         </div>
                     </div>

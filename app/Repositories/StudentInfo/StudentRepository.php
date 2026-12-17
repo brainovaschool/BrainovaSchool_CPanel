@@ -58,14 +58,18 @@ class StudentRepository implements StudentInterface
     }
 
 
+    // Excludes disabled (status = INACTIVE) students - those belong on the
+    // separate Disabled Students page, so a row left showing here after an
+    // admin disables a student looked like a delete/disable that silently
+    // failed.
     public function getPaginateAll()
     {
-        return SessionClassStudent::whereHas('student')->where('session_id', setting('session'))->latest()->with('student', 'class', 'section')->paginate(Settings::PAGINATE);
+        return SessionClassStudent::whereHas('student', fn ($q) => $q->active())->where('session_id', setting('session'))->latest()->with('student', 'class', 'section')->paginate(Settings::PAGINATE);
     }
 
     public function getPaginateAllForTeacher(int $staffId)
     {
-        $query = SessionClassStudent::whereHas('student')
+        $query = SessionClassStudent::whereHas('student', fn ($q) => $q->active())
             ->where('session_id', setting('session'));
         $this->applyTeacherClassSectionScope($query, $staffId);
 
@@ -134,7 +138,7 @@ class StudentRepository implements StudentInterface
     public function searchStudents($request, ?int $teacherStaffId = null)
     {
         $students = SessionClassStudent::query();
-        $students = $students->where('session_id', setting('session'));
+        $students = $students->whereHas('student', fn ($q) => $q->active())->where('session_id', setting('session'));
 
         if ($teacherStaffId !== null) {
             $this->applyTeacherClassSectionScope($students, $teacherStaffId);

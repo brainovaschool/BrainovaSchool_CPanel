@@ -435,6 +435,35 @@
     <div class="page-content">
         <div class="row">
             <div class="col-lg-12">
+                @if (!empty($enrolledPrograms) && count($enrolledPrograms))
+                    <div class="card ot-card mb-3">
+                        <div class="card-body">
+                            <h5 class="mb-3">My Courses ({{ count($enrolledPrograms) }})</h5>
+                            <div class="table-responsive">
+                                <table class="table border_table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Course</th>
+                                            <th>Classes / week</th>
+                                            <th>Days</th>
+                                            <th>Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($enrolledPrograms as $program)
+                                            <tr>
+                                                <td>{{ $program->title }}</td>
+                                                <td>{{ $program->classes_per_week ?? '—' }}</td>
+                                                <td>{{ $program->class_days ?: '—' }}</td>
+                                                <td>{{ $program->class_time ?: '—' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                @endif
                 <div class="download_print_btns ">
                     <button class="btn btn-lg ot-btn-primary" onclick="printDiv('printableArea')">
                         {{___('common.print_now')}}

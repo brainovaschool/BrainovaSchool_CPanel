@@ -107,13 +107,19 @@ class OverviewController extends Controller
         $category = $this->category();
         $data['category'] = $category;
 
-        /** Scoped to the "Academics Boost" category - the academic subjects
-         *  themselves, not the Beyond Academics skills catalogue - and, for
-         *  a teacher, to just their own program(s) within it. */
-        $scopedIds = $this->scopedProgramIds();
+        // Still runs the page's own admin/teacher/coordinator/approver gate
+        // (aborts 403 otherwise) - its scoped id list just isn't applied
+        // below anymore.
+        $this->scopedProgramIds();
+
+        /** Featured Courses is a catalog to browse - every active program
+         *  in the "Academics Boost" category, same as the student-facing
+         *  Overview page (CourseCategoryRepository::overviewData()), not
+         *  narrowed to just the teacher's own program(s). That narrower
+         *  scope still applies to Course Details/Progress & Report below,
+         *  where real lesson content and grades live. */
         $data['featured'] = Program::active()
             ->when($category, fn ($q) => $q->where('program_category_id', $category->id))
-            ->when($scopedIds !== null, fn ($q) => $q->whereIn('id', $scopedIds))
             ->orderBy('sort_order')
             ->with('upload')
             ->take(8)

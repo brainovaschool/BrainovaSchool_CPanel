@@ -96,18 +96,21 @@ class OverviewController extends Controller
 
     public function overview()
     {
-        $programIds = $this->scopedProgramIds();
+        // Still runs the page's own admin/teacher/coordinator/approver gate
+        // (aborts 403 otherwise) - its scoped id list just isn't applied
+        // below anymore.
+        $this->scopedProgramIds();
         $category   = $this->category();
         $data['category'] = $category;
 
-        /** Pulled straight from the same Programs the public Course
-         *  Catalogue already shows - nothing new to maintain here, this
-         *  page just reflects whatever's set up in Website Setup. Scoped
-         *  to the "Beyond Academics" category specifically - coding,
-         *  Canva, AI, robotics etc - not every program in the catalogue. */
+        /** Featured Courses is a catalog to browse - every active program
+         *  in the "Beyond Academics" category, same as the student-facing
+         *  Overview page (CourseCategoryRepository::overviewData()), not
+         *  narrowed to just the teacher's own program(s). That narrower
+         *  scope still applies to Course Details/Progress & Report below,
+         *  where real lesson content and grades live. */
         $data['featured'] = Program::active()
             ->when($category, fn ($q) => $q->where('program_category_id', $category->id))
-            ->when($programIds !== null, fn ($q) => $q->whereIn('id', $programIds))
             ->orderBy('sort_order')
             ->with('upload')
             ->take(8)
