@@ -312,6 +312,12 @@ Route::middleware(saasMiddleware())->group(function () {
             // One-off: creates the Parent Panel / Student Panel sidebar-visibility permissions and grants the Student/Gurdian roles every one of them, so the new per-item sidebar gating doesn't hide anything by default (admin-only + key).
             Route::get('/db/seed-parent-student-permissions/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'seedParentStudentPermissions']);
 
+            // Read-only diagnostic: prints every student's status + which session(s)
+            // their SessionClassStudent rows belong to, to explain why a student can
+            // show in one list (e.g. Program edit's Students picker) but not another
+            // (e.g. Student List, which is scoped to the current session). Admin-only + key.
+            Route::get('/db/inspect-students/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectStudents']);
+
             Route::controller(LanguageController::class)->prefix('languages')->group(function () {
                 Route::get('/change',                   'changeLanguage')->name('languages.change');
             });

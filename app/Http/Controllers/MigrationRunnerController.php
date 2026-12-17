@@ -5363,4 +5363,47 @@ class MigrationRunnerController extends Controller
             . '</pre>'
         );
     }
+
+    /** Read-only diagnostic: for every Student row, print its raw status
+     *  and every SessionClassStudent row it has (which session, which
+     *  class) - explains why a student can appear in a raw Student::all()
+     *  picker (e.g. Program edit's Students list) while being invisible in
+     *  the Student List, which is built from SessionClassStudent rows for
+     *  the CURRENT session only. Nothing is changed here. */
+    public function inspectStudents(string $key)
+    {
+        if (!hash_equals(self::KEY, $key)) {
+            abort(404);
+        }
+        if (!Auth::check() || (int) Auth::user()->role_id !== 1) {
+            abort(403, 'Log in as the main administrator first, then reload this page.');
+        }
+
+        $currentSession = setting('session');
+        $report = ["Current session id: {$currentSession}", ''];
+
+        $students = Student::orderBy('first_name')->get();
+        $allRows  = SessionClassStudent::with('class')->get()->groupBy('student_id');
+
+        foreach ($students as $s) {
+            $statusLabel = $s->status == 1 ? 'ACTIVE' : 'INACTIVE';
+            $line = "#{$s->id} {$s->first_name} {$s->last_name} - status: {$statusLabel}";
+            $rows = $allRows->get($s->id, collect());
+            if ($rows->isEmpty()) {
+                $line .= ' - NO SessionClassStudent rows at all (invisible in Student List for every session, but still in Student::all() pickers)';
+            } else {
+                $line .= ' - ' . $rows->map(function ($r) use ($currentSession) {
+                    $tag = $r->session_id == $currentSession ? 'CURRENT' : 'OTHER';
+                    return "[session {$r->session_id} {$tag}, class " . ($r->class->name ?? $r->classes_id) . ', ' . ($r->enrollment_type ?? 'primary') . ']';
+                })->implode(' ');
+            }
+            $report[] = $line;
+        }
+
+        return response(
+            '<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">'
+            . implode("\n", $report)
+            . '</pre>'
+        );
+    }
 }
