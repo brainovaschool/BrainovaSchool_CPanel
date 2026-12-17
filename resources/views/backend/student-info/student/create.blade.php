@@ -459,10 +459,10 @@
                                         class="nice-select niceSelect bordered_style wide @error('status') is-invalid @enderror"
                                         name="status" id="validationServer04"
                                         aria-describedby="validationServer04Feedback">
-                                        <option {{ old('status') ? 'selected' : '' }}
+                                        <option {{ old('status', App\Enums\Status::ACTIVE) == App\Enums\Status::ACTIVE ? 'selected' : '' }}
                                             value="{{ App\Enums\Status::ACTIVE }}">{{ ___('common.active') }}
                                         </option>
-                                        <option {{ old('status') ? 'selected' : '' }}
+                                        <option {{ old('status', App\Enums\Status::ACTIVE) == App\Enums\Status::INACTIVE ? 'selected' : '' }}
                                             value="{{ App\Enums\Status::INACTIVE }}">{{ ___('common.inactive') }}
                                         </option>
                                     </select>
