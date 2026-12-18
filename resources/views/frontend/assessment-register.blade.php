@@ -35,7 +35,7 @@
                             <div class="section__title mb_40 text-center">
                                 <h3 class="mb-2">Register your child for an assessment</h3>
                                 <p class="mb-0">Fill in a few details and we'll email the assessment link straight away — your child can take it whenever you're ready.</p>
-                                <p class="mb-0 mt_10"><small>Free for Grades 1 to 8. More subjects and Grades 9 and 10 are coming soon.</small></p>
+                                <p class="mb-0 mt_10"><small>Free for Grades 1 to 8. Grades 9 and above (Matric, Intermediate, O/A Levels, Edexcel) coming soon.</small></p>
                             </div>
                         @endif
 
@@ -74,6 +74,23 @@
                                         @foreach ($data['eligibleGrades'] ?? [] as $g)
                                             <option value="{{ $g }}" {{ (string) old('grade') === (string) $g ? 'selected' : '' }}>Grade {{ $g }}</option>
                                         @endforeach
+                                        {{-- Not yet open for registration - shown so parents know what's
+                                             coming, but disabled options are never submitted, so this
+                                             never needs backend validation to match. --}}
+                                        <optgroup label="Secondary level (coming soon)">
+                                            <option disabled>Grade 9 (coming soon)</option>
+                                            <option disabled>Grade 10 (coming soon)</option>
+                                            <option disabled>Matric / SSC (coming soon)</option>
+                                            <option disabled>O Levels / IGCSE (coming soon)</option>
+                                            <option disabled>International GCSE (coming soon)</option>
+                                        </optgroup>
+                                        <optgroup label="Higher secondary level (coming soon)">
+                                            <option disabled>Grade 11 (coming soon)</option>
+                                            <option disabled>Grade 12 (coming soon)</option>
+                                            <option disabled>Intermediate / HSSC (coming soon)</option>
+                                            <option disabled>AS / A Levels (coming soon)</option>
+                                            <option disabled>International A Levels (coming soon)</option>
+                                        </optgroup>
                                     </select>
                                     @error('grade')<small class="text-danger d-block mb_20">{{ $message }}</small>@enderror
                                     @if (empty($data['eligibleGrades']))
@@ -84,7 +101,12 @@
                                     <label class="primary_label2">Syllabus <span class="text-danger">*</span></label>
                                     <select name="syllabus" required class="form-control ot-input mb_30 @error('syllabus') is-invalid @enderror">
                                         <option value="">— Select —</option>
-                                        @foreach (['SNC', 'Cambridge', 'Oxford', 'Pearson Edexcel', 'Other'] as $syl)
+                                        <optgroup label="Pakistani">
+                                            @foreach (['SNC', 'Matric (SSC)', 'Intermediate (HSSC)'] as $syl)
+                                                <option value="{{ $syl }}" {{ old('syllabus') === $syl ? 'selected' : '' }}>{{ $syl }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                        @foreach (['Cambridge', 'Pearson Edexcel', 'Oxford', 'Other'] as $syl)
                                             <option value="{{ $syl }}" {{ old('syllabus') === $syl ? 'selected' : '' }}>{{ $syl }}</option>
                                         @endforeach
                                     </select>

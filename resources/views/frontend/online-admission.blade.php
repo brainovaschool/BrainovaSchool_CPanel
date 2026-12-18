@@ -91,10 +91,27 @@
 
                                 <div class="col-xl-6">
                                     <label class="primary_label2">Student Class <span class="text-danger">*</span></label>
-                                    <input name="student_class" placeholder="Enter student class"
-                                        value="{{ old('student_class') }}"
-                                        class="form-control ot-input mb_30 @error('student_class') is-invalid @enderror"
-                                        required type="text">
+                                    <select name="student_class" required
+                                        class="form-control ot-input mb_30 @error('student_class') is-invalid @enderror">
+                                        <option value="">— Select —</option>
+                                        @foreach (['Pre-K', 'KG', 'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8'] as $cls)
+                                            <option value="{{ $cls }}" {{ old('student_class') === $cls ? 'selected' : '' }}>{{ $cls }}</option>
+                                        @endforeach
+                                        <optgroup label="Secondary level (coming soon)">
+                                            <option disabled>Grade 9 (coming soon)</option>
+                                            <option disabled>Grade 10 (coming soon)</option>
+                                            <option disabled>Matric / SSC (coming soon)</option>
+                                            <option disabled>O Levels / IGCSE (coming soon)</option>
+                                            <option disabled>International GCSE (coming soon)</option>
+                                        </optgroup>
+                                        <optgroup label="Higher secondary level (coming soon)">
+                                            <option disabled>Grade 11 (coming soon)</option>
+                                            <option disabled>Grade 12 (coming soon)</option>
+                                            <option disabled>Intermediate / HSSC (coming soon)</option>
+                                            <option disabled>AS / A Levels (coming soon)</option>
+                                            <option disabled>International A Levels (coming soon)</option>
+                                        </optgroup>
+                                    </select>
                                     @error('student_class')
                                         <small class="text-danger">{{ $message }}</small>
                                     @enderror

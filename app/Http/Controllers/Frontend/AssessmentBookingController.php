@@ -32,7 +32,7 @@ class AssessmentBookingController extends Controller
     // one constant drives the form's checklist AND the server-side
     // validation, so the two can never drift apart again.
     const SUBJECTS = ['Mathematics', 'English', 'Science', 'Urdu'];
-    const SYLLABI = ['SNC', 'Cambridge', 'Oxford', 'Pearson Edexcel', 'Other'];
+    const SYLLABI = ['SNC', 'Matric (SSC)', 'Intermediate (HSSC)', 'Cambridge', 'Pearson Edexcel', 'Oxford', 'Other'];
 
     public function show()
     {

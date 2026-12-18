@@ -3,7 +3,7 @@
     Brainova School | Online Academic Support, Future Skills & Free Assessment | Beyond Classrooms
 @endsection
 @section('meta_description')
-    Live online classes for Grades 1 to 8. Take the free assessment to find your child's weak topics, then get tuition support. New short courses launch this winter.
+    Online school from Pre-K to A Levels: Pakistani, Cambridge and Edexcel. Free assessment, live classes and tuition support.
 @endsection
 
 @section('main')

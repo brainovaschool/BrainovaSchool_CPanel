@@ -87,7 +87,12 @@
                                     <label class="primary_label2">Syllabus <span class="text-danger">*</span></label>
                                     <select name="syllabus" required class="form-control ot-input mb_30 @error('syllabus') is-invalid @enderror">
                                         <option value="">— Select —</option>
-                                        @foreach (['SNC', 'Cambridge', 'Oxford', 'Pearson Edexcel', 'Other'] as $syl)
+                                        <optgroup label="Pakistani">
+                                            @foreach (['SNC', 'Matric (SSC)', 'Intermediate (HSSC)'] as $syl)
+                                                <option value="{{ $syl }}" {{ old('syllabus') === $syl ? 'selected' : '' }}>{{ $syl }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                        @foreach (['Cambridge', 'Pearson Edexcel', 'Oxford', 'Other'] as $syl)
                                             <option value="{{ $syl }}" {{ old('syllabus') === $syl ? 'selected' : '' }}>{{ $syl }}</option>
                                         @endforeach
                                     </select>

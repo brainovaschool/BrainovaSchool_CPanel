@@ -16,7 +16,7 @@
                                  text, not routed through ___()), so there's no existing Urdu
                                  version to keep in sync - TODO for the founder if an Urdu
                                  translation of this line is wanted. --}}
-                            <p class="description_text">Brainova is an online school for Grades 1 to 8: a free assessment to find your child's weak topics, tuition support, live coding classes and new short courses launching this winter.</p>
+                            <p class="description_text">Brainova is an online school from Pre-K to A Levels: Pakistani (Matric, Intermediate), Cambridge (O/A Levels) and Pearson Edexcel. A free assessment finds your child's weak topics, then tuition support fills the gaps.</p>
                         </div>
                     </div>
                     <div class="col-xl-2 col-lg-2 col-md-6">
