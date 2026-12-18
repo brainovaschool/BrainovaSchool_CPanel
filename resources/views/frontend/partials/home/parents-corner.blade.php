@@ -13,7 +13,7 @@
     <div class="container">
         <div class="bn-home-head">
             <p class="bn-eyebrow">Parents Corner</p>
-            <h2>Professor Khan &amp; Nova</h2>
+            <h2>Supporting Every Step Forward</h2>
             <p>Two guides for the grown-ups &mdash; study tips, parenting guidance and smart learning
             solutions to support your child outside the classroom too.</p>
         </div>
