@@ -1,4 +1,4 @@
-<!-- HOME: meet Brainbot & Kea -->
+<!-- HOME: meet Brainbot & Kea, + their video series (Website Setup > Watch & Learn, tab "Brainbot & Kea") -->
 @php
     $bnBrainbot = public_path('frontend/img/mascots/brainbot.png');
     $bnKea      = public_path('frontend/img/mascots/kea.png');
@@ -10,7 +10,7 @@
     <div class="container">
         <div class="bn-home-head">
             <p class="bn-eyebrow">Learning companions</p>
-            <h2>Meet Brainbot &amp; Kea</h2>
+            <h2>Making Learning Fun</h2>
             <p>Two friendly guides who show up across Brainova lessons, activities and videos &mdash;
             making big ideas feel playful.</p>
         </div>
@@ -40,6 +40,12 @@
                 </div>
             </article>
         </div>
+
+        @if (($data['bkVideos'] ?? collect())->isNotEmpty())
+            <div class="bn-mascots-videos">
+                @include('frontend.partials.watch-learn-carousel', ['videos' => $data['bkVideos'], 'orientation' => 'landscape'])
+            </div>
+        @endif
     </div>
 </section>
 @endif

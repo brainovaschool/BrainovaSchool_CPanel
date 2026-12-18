@@ -26,6 +26,10 @@
             @endphp
             @foreach ($data['programCategories'] as $cat)
                 @php $status = $launchStatus[$cat->slug] ?? null; @endphp
+                {{-- Homepage shows only the paths actually enrolling now - the
+                     "coming soon" placeholders (Homeschooling, Social Clubs)
+                     still have their own pages, just not a card here. --}}
+                @continue($status['waitlist'] ?? false)
                 <a href="{{ route('frontend.program-category', $cat->slug) }}" class="bn-program-card bn-accent-{{ $cat->accent ?: 'teal' }}">
                     <span class="bn-program-card__glow" aria-hidden="true"></span>
                     <h3>{{ $cat->name }}</h3>

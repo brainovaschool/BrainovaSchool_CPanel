@@ -409,7 +409,17 @@ class MigrationRunnerController extends Controller
                     $pcTabs++;
                 }
             }
-            $parentsCornerSeed = "ok — created {$pcPages} Knowledge Hub page(s), {$pcTabs} Watch & Learn tab(s) (3 of each expected total)";
+            // Brainbot & Kea's own video series (homepage, under the mascot
+            // cards) - just a tab, no matching Knowledge Hub page needed.
+            $bkTab = \App\Models\WebsiteSetup\WatchLearnTab::firstOrCreate(
+                ['title' => 'Brainbot & Kea'],
+                ['sort_order' => 0, 'status' => \App\Enums\Status::ACTIVE]
+            );
+            if ($bkTab->wasRecentlyCreated) {
+                $pcTabs++;
+            }
+
+            $parentsCornerSeed = "ok — created {$pcPages} Knowledge Hub page(s), {$pcTabs} Watch & Learn tab(s) (3 Parents Corner + 1 Brainbot & Kea expected total)";
         } catch (\Throwable $e) {
             $parentsCornerSeed = 'error: ' . $e->getMessage();
         }

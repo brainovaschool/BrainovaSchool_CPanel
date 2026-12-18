@@ -27,7 +27,10 @@ Route::middleware(saasMiddleware())->group(function () {
                 Route::get('/watch-and-learn',  'watchAndLearn')->name('frontend.watch-and-learn');
                 Route::get('/knowledge-hub',    'knowledgeHub')->name('frontend.knowledge-hub');
                 Route::get('/knowledge-hub/{slug}', 'knowledgeHubPage')->name('frontend.knowledge-hub-page');
-                Route::get('/parents-corner',    'parentsCorner')->name('frontend.parents-corner');
+                // Parents Corner now lives on the homepage itself (see
+                // FrontendController::index()) rather than a separate page -
+                // redirect anyone who already has the old URL.
+                Route::redirect('/parents-corner', '/#parents-corner', 301);
                 Route::get('/about',            'about')->name('frontend.about');
                 Route::get('/our-approach',     'ourApproach')->name('frontend.our-approach');
                 Route::get('/news',             'news')->name('frontend.news');

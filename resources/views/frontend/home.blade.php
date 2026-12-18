@@ -87,8 +87,6 @@
 
     @include('frontend.partials.home.how-it-works')
 
-    @include('frontend.partials.home.mascots')
-
     {{-- Mission/Vision ("statement") and "Why study at" ("services") now live only on the About page. --}}
 
     <!-- EXPLORER_AREA::START  -->
@@ -166,6 +164,10 @@
         </div>
     </div>
     <!-- TEACHING_AREA::END  -->
+
+    @include('frontend.partials.home.mascots')
+
+    @include('frontend.partials.home.parents-corner')
 
     <!-- EVENT_AREA::START  -->
     <div class="event_area section_padding">

@@ -141,7 +141,7 @@
                                     </li>
 
                                     @endif {{-- /Resources --}}
-                                    <li><a href="{{ route('frontend.parents-corner') }}">Parents Corner</a></li>
+                                    <li><a href="{{ route('frontend.home') }}#parents-corner">Parents Corner</a></li>
                     <li class="d-lg-none"><a href="{{ route('frontend.online-admission') }}">{{ ___('frontend.online_admission') }}</a></li>
                                     @if (setting('free_trial_page_mode') !== 'off')
                     <li class="d-lg-none"><a href="{{ route('frontend.book-free-trial') }}">Demo Class</a></li>
