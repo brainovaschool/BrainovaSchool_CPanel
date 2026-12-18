@@ -1095,6 +1095,8 @@ body::after {
 }
 .bn-mascot--bot::before  { background: radial-gradient(circle, rgba(124,58,237,.5), transparent 70%); }
 .bn-mascot--bird::before { background: radial-gradient(circle, rgba(0,151,178,.5), transparent 70%); }
+.bn-mascot--khan::before { background: radial-gradient(circle, rgba(0,151,178,.5), transparent 70%); }
+.bn-mascot--nova::before { background: radial-gradient(circle, rgba(124,58,237,.5), transparent 70%); }
 
 .bn-mascot__art {
     flex: 0 0 130px;

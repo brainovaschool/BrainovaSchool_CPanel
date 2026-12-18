@@ -190,6 +190,50 @@ class FrontendController extends Controller
         return view('frontend.knowledge-hub-page', compact('data'));
     }
 
+    // Parents Corner: hosted by Professor Khan & Nova. Articles come from the
+    // Knowledge Hub pages (matched by slug) and videos from the Watch & Learn
+    // tabs (matched by title) sharing the same 3 names - same admin-managed
+    // content, just surfaced together under one roof for parents.
+    public function parentsCorner(Request $request)
+    {
+        $categories = [
+            ['slug' => 'study-tips', 'label' => 'Study Tips'],
+            ['slug' => 'parenting', 'label' => 'Parenting'],
+            ['slug' => 'smart-learning-solutions', 'label' => 'Smart Learning Solutions'],
+        ];
+
+        $activeCategory = trim((string) $request->query('category', 'all')) ?: 'all';
+        if ($activeCategory !== 'all' && !collect($categories)->firstWhere('slug', $activeCategory)) {
+            $activeCategory = 'all';
+        }
+
+        $sections = [];
+        foreach ($categories as $cat) {
+            if ($activeCategory !== 'all' && $activeCategory !== $cat['slug']) {
+                continue;
+            }
+
+            $page = \App\Models\WebsiteSetup\KnowledgeHubPage::active()->where('slug', $cat['slug'])->first();
+            $tab  = \App\Models\WebsiteSetup\WatchLearnTab::active()->where('title', $cat['label'])->first();
+
+            $sections[] = [
+                'slug'   => $cat['slug'],
+                'label'  => $cat['label'],
+                'page'   => $page,
+                'topics' => $page ? $page->activeTopics()->get() : collect(),
+                'videos' => $tab
+                    ? \App\Models\WebsiteSetup\WatchLearnVideo::active()->landscape()
+                        ->with(['template.upload'])
+                        ->where('tab_id', $tab->id)
+                        ->orderBy('sort_order')->orderByDesc('id')->get()
+                    : collect(),
+            ];
+        }
+
+        $data = compact('categories', 'activeCategory', 'sections');
+        return view('frontend.parents-corner', compact('data'));
+    }
+
     // News / Blog (same table, split by the `type` column)
     public function news(Request $request)
     {

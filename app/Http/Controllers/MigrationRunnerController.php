@@ -380,6 +380,40 @@ class MigrationRunnerController extends Controller
         cache()->forget('activeSubscriptionExpiryDate');
         $subLimits = 'cleared — student limit: ' . activeSubscriptionStudentLimit() . ', staff limit: ' . activeSubscriptionStaffLimit();
 
+        // Parents Corner (Khan & Nova) — 3 matching Knowledge Hub pages +
+        // Watch & Learn tabs, one per category, so the admin has somewhere
+        // to add articles/videos straight away. Idempotent — matched on
+        // slug (pages) / title (tabs); an admin-edited row is never touched.
+        $parentsCornerSeed = 'skipped';
+        try {
+            $pcCategories = [
+                ['slug' => 'study-tips', 'label' => 'Study Tips', 'sort' => 1],
+                ['slug' => 'parenting', 'label' => 'Parenting', 'sort' => 2],
+                ['slug' => 'smart-learning-solutions', 'label' => 'Smart Learning Solutions', 'sort' => 3],
+            ];
+            $pcPages = 0;
+            $pcTabs = 0;
+            foreach ($pcCategories as $pcCat) {
+                $page = \App\Models\WebsiteSetup\KnowledgeHubPage::firstOrCreate(
+                    ['slug' => $pcCat['slug']],
+                    ['title' => $pcCat['label'], 'sort_order' => $pcCat['sort'], 'status' => \App\Enums\Status::ACTIVE]
+                );
+                if ($page->wasRecentlyCreated) {
+                    $pcPages++;
+                }
+                $tab = \App\Models\WebsiteSetup\WatchLearnTab::firstOrCreate(
+                    ['title' => $pcCat['label']],
+                    ['sort_order' => $pcCat['sort'], 'status' => \App\Enums\Status::ACTIVE]
+                );
+                if ($tab->wasRecentlyCreated) {
+                    $pcTabs++;
+                }
+            }
+            $parentsCornerSeed = "ok — created {$pcPages} Knowledge Hub page(s), {$pcTabs} Watch & Learn tab(s) (3 of each expected total)";
+        } catch (\Throwable $e) {
+            $parentsCornerSeed = 'error: ' . $e->getMessage();
+        }
+
         return response(
             '<pre style="font:14px/1.5 monospace;padding:24px">'
             . e($migrate) . "\n\nPermissions: " . e($perms)
@@ -393,6 +427,7 @@ class MigrationRunnerController extends Controller
             . "\nDashboard features seed: " . e($features)
             . "\nCharacter lines seed: " . e($lines)
             . "\nSubscription limits cache: " . e($subLimits)
+            . "\nParents Corner seed: " . e($parentsCornerSeed)
             . "</pre>"
         );
     }
