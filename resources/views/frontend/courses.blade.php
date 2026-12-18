@@ -131,18 +131,10 @@
                                 @if(!empty($course['image']))
                                     <img src="{{ $course['image'] }}" alt="{{ $course['title'] ?? '' }}">
                                 @endif
-                                <span class="fe-course-card__badge">{{ $course['badge'] ?? 'Course' }}</span>
                             </div>
                             <div class="fe-course-card-body">
                                 <h3 class="fe-course-card-title">{{ $course['title'] ?? '' }}</h3>
                                 <p class="fe-course-card-desc">{{ \Illuminate\Support\Str::limit(strip_tags($course['description'] ?? ''), 120) }}</p>
-
-                                @if(!empty($course['price']))
-                                    <div class="fe-course-card-price-wrap" aria-label="Course fee">
-                                        <span class="fe-course-card-price-label">Fee</span>
-                                        <div class="fe-course-card-price">{{ $course['price'] }}</div>
-                                    </div>
-                                @endif
 
                                 <div class="fe-course-meta">
                                     <span><i class="fas fa-user-graduate"></i>{{ $course['age_range'] ?? '' }}</span>

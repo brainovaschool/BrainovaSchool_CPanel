@@ -107,7 +107,6 @@
                                     @if ($program->image)
                                         <img src="{{ $program->image }}" alt="{{ $program->title }}">
                                     @endif
-                                    <span class="fe-course-card__badge">{{ $program->badge ?: $category->name }}</span>
                                 </div>
                                 <div class="fe-course-card-body">
                                     <h3 class="fe-course-card-title">{{ $program->title }}</h3>
@@ -117,16 +116,6 @@
                                          program title without a dedicated field. --}}
                                     <p style="font-size:.72rem;letter-spacing:.04em;color:#8a97a3;margin:-6px 0 8px;">A Brainova program</p>
                                     <p class="fe-course-card-desc">{{ \Illuminate\Support\Str::limit(strip_tags($program->description ?? ''), 120) }}</p>
-
-                                    @if ($program->price)
-                                        <div class="fe-course-card-price-wrap" aria-label="Course fee">
-                                            <span class="fe-course-card-price-label">Fee</span>
-                                            <div class="fe-course-card-price">{{ $program->price }}</div>
-                                            @if (\Illuminate\Support\Str::contains(\Illuminate\Support\Str::lower($program->price), 'contact'))
-                                                <div style="font-size:.72rem;color:#8a97a3;">We reply within 1 business day</div>
-                                            @endif
-                                        </div>
-                                    @endif
 
                                     <div class="fe-course-meta">
                                         @if ($program->age_range)<span><i class="fas fa-user-graduate"></i>{{ $program->age_range }}</span>@endif

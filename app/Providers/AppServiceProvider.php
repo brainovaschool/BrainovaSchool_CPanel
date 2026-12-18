@@ -157,7 +157,12 @@ class AppServiceProvider extends ServiceProvider
             }
 
             try {
+                // "Homeschooling" (the full-curriculum, not-yet-launched category)
+                // duplicates the grade range "Online / Homeschooling" already
+                // covers in its own submenu - dropped here so the nav doesn't
+                // show the same grades twice.
                 $program_nav = \App\Models\WebsiteSetup\ProgramCategory::where('status', 1)
+                    ->where('slug', '!=', 'homeschooling')
                     ->with(['focuses' => fn ($q) => $q->where('status', 1)->orderBy('sort_order')->orderBy('name')])
                     ->orderBy('sort_order')->orderBy('name')
                     ->get();
