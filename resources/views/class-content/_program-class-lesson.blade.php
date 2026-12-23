@@ -174,12 +174,7 @@
                                             <div class="cc-cd-res-item">
                                                 <span class="cc-cd-res-btn">
                                                     <span class="cc-cd-ico">{{ $cd_icon }}</span>
-                                                    <span class="cc-cd-res-name">
-                                                        {{ $cd_title }}
-                                                        @if ($cd_desc)
-                                                            <br><small class="cc-cd-res-desc">{{ $cd_desc }}</small>
-                                                        @endif
-                                                    </span>
+                                                    <span class="cc-cd-res-name">{{ $cd_title }}</span>
                                                 </span>
                                                 @if ($cd_extraHasPending)
                                                     <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
