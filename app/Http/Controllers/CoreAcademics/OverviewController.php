@@ -86,10 +86,13 @@ class OverviewController extends Controller
     /** Same category record the public Our Programs page reads for its
      *  own banner. Renamed from "Core Academics" to "Academics Boost" -
      *  the route/controller/view keep the old internal name, only the
-     *  category name changed. */
+     *  category name changed. Matched by the category's stable `key`,
+     *  not its editable `name` - see teachesInCategory()'s own comment;
+     *  this category has since been renamed again (to "Academic
+     *  Booster") without breaking this lookup. */
     private function category(): ?ProgramCategory
     {
-        return ProgramCategory::where('name', 'Academics Boost')->with('upload')->first();
+        return ProgramCategory::where('key', 'academics_boost')->with('upload')->first();
     }
 
     private function courseOptions(?ProgramCategory $category)

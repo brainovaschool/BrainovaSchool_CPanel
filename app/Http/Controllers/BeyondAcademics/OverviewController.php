@@ -79,10 +79,12 @@ class OverviewController extends Controller
     /** Same category record the public Our Programs page reads for its
      *  own banner - one place (Website Setup > Course Catalogue > Program
      *  Category > Edit) to set tagline/title/subtitle/image for this
-     *  category everywhere it's shown. */
+     *  category everywhere it's shown. Matched by the category's stable
+     *  `key`, not its editable `name` - see teachesInCategory()'s own
+     *  comment; keeps working even if this category is ever renamed. */
     private function category(): ?ProgramCategory
     {
-        return ProgramCategory::where('name', 'Beyond Academics')->with('upload')->first();
+        return ProgramCategory::where('key', 'beyond_academics')->with('upload')->first();
     }
 
     private function courseOptions(?ProgramCategory $category, ?array $programIds)

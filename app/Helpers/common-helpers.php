@@ -418,18 +418,35 @@ if (!function_exists('isTeachingStaff')) {
 
 if (!function_exists('teachesInCategory')) {
     /** The logged-in user has a Staff record listed as a teacher (see
-     *  Program::teachers()) on at least one Program under the Course
-     *  Catalogue category with this exact name - the real, per-program
-     *  signal the sidebar's per-category sections need, unlike
-     *  isTeachingStaff() above (which only says "is a teacher at all",
-     *  not "teaches something in THIS category specifically"). */
+     *  Program::teachers()) on at least one Program under the named
+     *  Course Catalogue category - the real, per-program signal the
+     *  sidebar's per-category sections need, unlike isTeachingStaff()
+     *  above (which only says "is a teacher at all", not "teaches
+     *  something in THIS category specifically").
+     *
+     *  Matches on ProgramCategory's stable `key`, not its admin-editable
+     *  `name` - an admin renaming "Academics Boost" to "Academic
+     *  Booster" for branding (as actually happened) used to silently
+     *  break this for every teacher in it, since `name` no longer
+     *  equaled the literal string this function was called with. Callers
+     *  keep passing the display name (e.g. 'Academics Boost') for
+     *  readability; it's translated to the category's fixed key here. */
     function teachesInCategory(string $categoryName): bool
     {
         $user = \Illuminate\Support\Facades\Auth::user();
         if (!$user || !$user->staff) {
             return false;
         }
-        return \App\Models\WebsiteSetup\Program::whereHas('category', fn ($q) => $q->where('name', $categoryName))
+        $key = match ($categoryName) {
+            'Homeschooling'    => 'homeschooling',
+            'Academics Boost'  => 'academics_boost',
+            'Beyond Academics' => 'beyond_academics',
+            'Beyond Screens'   => 'beyond_screens',
+            default            => null,
+        };
+        return \App\Models\WebsiteSetup\Program::whereHas('category', fn ($q) => $key
+                ? $q->where('key', $key)
+                : $q->where('name', $categoryName))
             // $q here queries the `staff` table itself (teachers() is a
             // belongsToMany to Staff) - matching on the related model's
             // own id, qualified, since an unqualified "staff_id" is

@@ -212,6 +212,44 @@ class MigrationRunnerController extends Controller
             $beyondAcademicsRename = 'error: ' . $e->getMessage();
         }
 
+        // Gives each of the 4 fixed categories (Homeschooling/Academics
+        // Boost/Beyond Academics/Beyond Screens) a stable `key` that the
+        // admin-editable `name`/`slug` can never touch - see the migration
+        // this column came from. Matches on every name any of them has
+        // ever been seen under (old + current), so it's safe to extend
+        // this list and re-run instead of writing a new one-off fix each
+        // time someone renames a category for branding. A category row
+        // that's genuinely new/custom is left with key = null on purpose -
+        // nothing in the code looks for one outside these 4.
+        //
+        // "Homeschooling" matches only its own exact current name, NOT
+        // also "Online / Homeschooling" - AppServiceProvider's own public-
+        // nav code treats those as two separate rows (the real,
+        // not-yet-launched full curriculum vs. the older stand-alone
+        // Grade 1-5 Programmes), not one renamed, so merging their keys
+        // risks pointing Homeschooling\OverviewController at whichever row
+        // the query happens to return first instead of the right one.
+        // Check /db/inspect-program-categories/{key} before ever adding
+        // "Online / Homeschooling" here.
+        $categoryKeyFix = 'skipped';
+        try {
+            $categoryKeys = [
+                'homeschooling'    => ['Homeschooling'],
+                'academics_boost'  => ['Academics Boost', 'Academic Booster'],
+                'beyond_academics' => ['Beyond Academics'],
+                'beyond_screens'   => ['Beyond Screens'],
+            ];
+            $keyed = 0;
+            foreach ($categoryKeys as $key => $names) {
+                $keyed += ProgramCategory::whereIn('name', $names)->where(function ($q) use ($key) {
+                    $q->whereNull('key')->orWhere('key', '!=', $key);
+                })->update(['key' => $key]);
+            }
+            $categoryKeyFix = $keyed ? "ok — keyed {$keyed} category row(s)" : 'ok — already keyed (0 rows matched)';
+        } catch (\Throwable $e) {
+            $categoryKeyFix = 'error: ' . $e->getMessage();
+        }
+
         // Homepage stat cards (website fix list T5) - the 4 Counter rows had
         // made-up labels/numbers unrelated to the real catalogue. Relabelled
         // to the 4 real categories with their actual program counts (16
@@ -429,6 +467,7 @@ class MigrationRunnerController extends Controller
             . e($migrate) . "\n\nPermissions: " . e($perms)
             . "\nCatalogue seed: " . e($seed)
             . "\nBeyond Academics rename: " . e($beyondAcademicsRename)
+            . "\nCategory stable keys: " . e($categoryKeyFix)
             . "\nHomepage stat cards: " . e($statCardFix)
             . "\nProgram visibility (v2 T13/T15/T16): " . e($programVisibility)
             . "\nMath Confidence Pathway duplicate (v2 T14): " . e($mathDupeFix)
@@ -4102,7 +4141,7 @@ class MigrationRunnerController extends Controller
             return response('Run /db/seed-class-content-demo/{key} first — the Robotics (Demo) class, subject and teacher need to exist before this can link a Program to them.', 422);
         }
 
-        $category = ProgramCategory::where('name', 'Beyond Academics')->first();
+        $category = ProgramCategory::where('key', 'beyond_academics')->first();
         if (!$category) {
             return response('No "Beyond Academics" program category found.', 422);
         }
@@ -4663,6 +4702,38 @@ class MigrationRunnerController extends Controller
         return response('<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">' . e(implode("\n", $lines)) . '</pre>');
     }
 
+    /** Read-only: lists every ProgramCategory row exactly as it stands
+     *  right now (id, name, slug, key, status, program count) - written
+     *  to check, before relying on it, whether "Homeschooling" and
+     *  "Online / Homeschooling" are the same category row renamed, or two
+     *  separate rows, before the stable-`key` backfill above is trusted
+     *  to have keyed the right one. Safe to leave deployed; it changes
+     *  nothing. */
+    public function inspectProgramCategories(string $key)
+    {
+        if (!hash_equals(self::KEY, $key)) {
+            abort(404);
+        }
+        if (!Auth::check() || (int) Auth::user()->role_id !== 1) {
+            abort(403, 'Log in as the main administrator first, then reload this page.');
+        }
+
+        $lines = [];
+        foreach (ProgramCategory::withCount('programs')->orderBy('id')->get() as $c) {
+            $lines[] = sprintf(
+                "#%d  name: \"%s\"  slug: \"%s\"  key: %s  status: %s  programs: %d",
+                $c->id,
+                $c->name,
+                $c->slug,
+                $c->key ?? '(none)',
+                $c->status ? 'Active' : 'Inactive',
+                $c->programs_count
+            );
+        }
+
+        return response('<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">' . e(implode("\n", $lines)) . '</pre>');
+    }
+
     /** Diagnoses "I marked them as a Teacher on the Program but their
      *  sidebar still doesn't show it" for every Program at once, instead
      *  of guessing one case at a time - every Program with its category
@@ -4695,17 +4766,25 @@ class MigrationRunnerController extends Controller
         $lines = [];
         foreach ($programs as $program) {
             $categoryName = $program->category?->name;
-            $lines[] = "Program #{$program->id} \"{$program->title}\" — category: " . ($categoryName ?: '(none set)') . ($program->active ? '' : ' — NOT active');
+            // Was $program->active, a column that doesn't exist on this
+            // table (Program's real flag is `status`) - always falsy, so
+            // every single program printed "NOT active" here regardless
+            // of its real state. Fixed to read the real column.
+            $lines[] = "Program #{$program->id} \"{$program->title}\" — category: " . ($categoryName ?: '(none set)') . ((int) $program->status === 1 ? '' : ' — NOT active');
 
             if ($program->teachers->isEmpty()) {
                 $lines[] = '  No teachers attached via Program::teachers() (the Teachers checkboxes on this Program\'s edit form).';
             }
             foreach ($program->teachers as $teacher) {
                 $teacherUser = $teacher->user_id ? \App\Models\User::find($teacher->user_id) : null;
-                $academicsBoost   = $categoryName === 'Academics Boost'   ? 'YES (this program IS Academics Boost)'   : 'no (this program is not Academics Boost)';
-                // The category row was named "Beyond Acedamics" (typo) -
-                // renamed repo-wide including the DB row (website fix list T8).
-                $beyondAcademics  = $categoryName === 'Beyond Academics'  ? 'YES (this program IS Beyond Academics)'  : 'no (this program is not Beyond Academics)';
+                // Matched on the category's stable `key` (what
+                // teachesInCategory() itself actually checks now), not its
+                // editable `name`/$categoryName above - this stayed right
+                // even after "Academics Boost" was renamed to "Academic
+                // Booster".
+                $categoryKey      = $program->category?->key;
+                $academicsBoost   = $categoryKey === 'academics_boost'  ? 'YES (this program IS Academics Boost)'   : 'no (this program is not Academics Boost)';
+                $beyondAcademics  = $categoryKey === 'beyond_academics' ? 'YES (this program IS Beyond Academics)'  : 'no (this program is not Beyond Academics)';
                 $lines[] = sprintf(
                     "  Teacher: %s %s (staff #%d)%s\n    Academics Boost sidebar would show: %s\n    Beyond Academics sidebar would show: %s",
                     $teacher->first_name,

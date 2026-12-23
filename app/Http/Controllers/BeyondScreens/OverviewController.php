@@ -31,10 +31,12 @@ class OverviewController extends Controller
     }
 
     /** Same category record the public Our Programs page reads for its
-     *  own banner. */
+     *  own banner. Matched by the category's stable `key`, not its
+     *  editable `name` - see teachesInCategory()'s own comment; keeps
+     *  working even if this category is ever renamed. */
     private function category(): ?ProgramCategory
     {
-        return ProgramCategory::where('name', 'Beyond Screens')->with('upload')->first();
+        return ProgramCategory::where('key', 'beyond_screens')->with('upload')->first();
     }
 
     private function courseOptions(?ProgramCategory $category)

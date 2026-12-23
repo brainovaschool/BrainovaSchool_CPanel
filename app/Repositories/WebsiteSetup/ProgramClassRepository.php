@@ -604,11 +604,15 @@ class ProgramClassRepository
             return route('dashboard');
         }
 
-        $routeName = match ($program->category?->name) {
-            'Homeschooling'    => 'homeschooling.course-details',
-            'Academics Boost'  => 'core-academics.course-details',
-            'Beyond Academics' => 'beyond-academics.course-details',
-            'Beyond Screens'   => 'beyond-screens.course-details',
+        // Matched on the category's stable `key`, not its admin-editable
+        // `name` - an admin renaming a category for branding used to make
+        // this silently fall through to 'dashboard' for every one of its
+        // programs (see teachesInCategory()'s own comment for the same fix).
+        $routeName = match ($program->category?->key) {
+            'homeschooling'    => 'homeschooling.course-details',
+            'academics_boost'  => 'core-academics.course-details',
+            'beyond_academics' => 'beyond-academics.course-details',
+            'beyond_screens'   => 'beyond-screens.course-details',
             default            => 'dashboard',
         };
 

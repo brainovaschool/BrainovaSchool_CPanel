@@ -33,10 +33,13 @@ class OverviewController extends Controller
     /** Same category record the public Our Programs page reads for its
      *  own banner - one place (Website Setup > Course Catalogue > Program
      *  Category > Edit) to set tagline/title/subtitle/image for this
-     *  category everywhere it's shown. */
+     *  category everywhere it's shown. Matched by the category's stable
+     *  `key`, not its editable `name` - see teachesInCategory()'s own
+     *  comment; this category has since been renamed to "Online /
+     *  Homeschooling" without breaking this lookup. */
     private function category(): ?ProgramCategory
     {
-        return ProgramCategory::where('name', 'Homeschooling')->with('upload')->first();
+        return ProgramCategory::where('key', 'homeschooling')->with('upload')->first();
     }
 
     private function courseOptions(?ProgramCategory $category)

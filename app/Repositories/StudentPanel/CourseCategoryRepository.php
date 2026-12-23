@@ -22,17 +22,38 @@ class CourseCategoryRepository
 {
     use ReturnFormatTrait;
 
-    /** Slug (used in the URL and sidebar) -> real ProgramCategory name.
-     *  The category was named "Beyond Acedamics" (typo) everywhere,
-     *  including the DB row itself - fixed repo-wide together with a
-     *  one-time data rename in MigrationRunnerController (website fix
-     *  list T8). Run /db/migrate/{key} after deploying this, or this
-     *  lookup won't match the still-misspelled live row. */
+    /** Slug (used in the URL and sidebar) -> the fixed display title this
+     *  page has always shown, regardless of whatever the category is
+     *  currently named in Website Setup > Course Catalogue > Program
+     *  Category (same "route/controller/view keep the old internal name,
+     *  only the category name changed" convention the admin-side
+     *  OverviewControllers already use) - NOT used to look the category
+     *  up in the DB (see CATEGORY_KEYS below for that), only to label
+     *  this slug's pages. */
     public const CATEGORIES = [
         'homeschooling'    => 'Homeschooling',
         'academics-boost'  => 'Academics Boost',
         'beyond-academics' => 'Beyond Academics',
         'beyond-screens'   => 'Beyond Screens',
+    ];
+
+    /** Same 4 slugs -> the ProgramCategory's stable `key`, used to find
+     *  the actual row. Separate from CATEGORIES above (a display title)
+     *  because matching on the admin-editable `name` is what broke this
+     *  once already - the category was named "Beyond Acedamics" (typo)
+     *  everywhere including the DB row itself, fixed with a one-time data
+     *  rename in MigrationRunnerController (website fix list T8), and
+     *  again when "Academics Boost"/"Homeschooling" were later renamed
+     *  for branding. `key` is written once by that same migration's
+     *  backfill and never touched by the category edit form, so a future
+     *  rename can never cause this lookup to miss again - see
+     *  teachesInCategory()'s own comment for the same fix on the
+     *  teacher/admin side. */
+    private const CATEGORY_KEYS = [
+        'homeschooling'    => 'homeschooling',
+        'academics-boost'  => 'academics_boost',
+        'beyond-academics' => 'beyond_academics',
+        'beyond-screens'   => 'beyond_screens',
     ];
 
     private ProgramClassMarkRepository $markRepo;
@@ -48,8 +69,8 @@ class CourseCategoryRepository
 
     private function category(string $slug): ?ProgramCategory
     {
-        $categoryName = self::CATEGORIES[$slug] ?? null;
-        return $categoryName ? ProgramCategory::where('name', $categoryName)->with('upload')->first() : null;
+        $categoryKey = self::CATEGORY_KEYS[$slug] ?? null;
+        return $categoryKey ? ProgramCategory::where('key', $categoryKey)->with('upload')->first() : null;
     }
 
     /** The student-facing Course Details URL for a Program - NOT
@@ -59,7 +80,7 @@ class CourseCategoryRepository
      *  "Back to Course" link (e.g. the take-quiz page) needs instead. */
     public function courseDetailsUrl(Program $program): string
     {
-        $slug = array_search($program->category?->name, self::CATEGORIES, true);
+        $slug = array_search($program->category?->key, self::CATEGORY_KEYS, true);
         if ($slug === false) {
             return route('student-panel-dashboard.index');
         }
