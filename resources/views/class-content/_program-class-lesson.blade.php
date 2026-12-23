@@ -13,13 +13,17 @@
 --}}
 @php
     // "Curriculum overview" is a whole-course resource, shown once at the
-    // top of the page (see _course-details-block.blade.php), not here -
-    // and a Material that just repeats this lesson's own Worksheet/
-    // Assignment/Project/Quiz (see ProgramClass::materialDuplicatesGradable
-    // Field()) is left out too, since the dedicated field below already
-    // covers it. Neither is deleted, only left out of this list.
+    // top of the page (see _course-details-block.blade.php), not here - a
+    // "Module ... test" belongs after this Module's lessons instead, even
+    // when it was actually added to this one (see $cd_isModuleLevelTest,
+    // same file) - and a Material that just repeats this lesson's own
+    // Worksheet/Assignment/Project/Quiz (see ProgramClass::
+    // materialDuplicatesGradableField()) is left out too, since the
+    // dedicated field below already covers it. None of these are deleted,
+    // only left out of this list.
     $cd_isCurriculumOverview = fn ($label) => trim(strtolower((string) $label)) === 'curriculum overview';
-    $cd_visibleMaterials = $pc->materials->reject(fn ($m) => $cd_isCurriculumOverview($m->label) || $pc->materialDuplicatesGradableField($m));
+    $cd_isModuleLevelTest = fn ($label) => (bool) preg_match('/^module\s+\d+(\.\d+)*\s+test\b/i', trim((string) $label));
+    $cd_visibleMaterials = $pc->materials->reject(fn ($m) => $cd_isCurriculumOverview($m->label) || $cd_isModuleLevelTest($m->label) || $pc->materialDuplicatesGradableField($m));
 
     $cd_chips = [];
     if ($cd_visibleMaterials->isNotEmpty()) { $cd_chips[] = ['📎', $cd_visibleMaterials->count(), 'materials']; }

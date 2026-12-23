@@ -363,6 +363,20 @@
                 // collection here).
                 $cd_isCurriculumOverview = fn ($label) => trim(strtolower((string) $label)) === 'curriculum overview';
                 $cd_overviewMaterials = collect();
+
+                // A "Module 1.1 test" (and its "... - Teacher Notes" pair)
+                // is a Module-level resource, same idea as a Unit test -
+                // but unlike a Unit test, these keep getting added directly
+                // to one of the Module's own lessons instead of to the
+                // Module itself, so they show up stuck inside that lesson's
+                // Resources instead of after all its lessons like a Unit
+                // test correctly does. Matched by label (not by where it's
+                // actually attached) so this is fixed for every course and
+                // every Module regardless of which lesson it landed on -
+                // excluded from that lesson's own list (_program-class-
+                // lesson.blade.php does the same check) and folded into the
+                // Module's own Resources below instead.
+                $cd_isModuleLevelTest = fn ($label) => (bool) preg_match('/^module\s+\d+(\.\d+)*\s+test\b/i', trim((string) $label));
                 foreach ($cd_units as $cd_ov_unit) {
                     $cd_overviewMaterials = $cd_overviewMaterials
                         ->merge($cd_ov_unit->materials->filter(fn ($m) => $cd_isCurriculumOverview($m->label)))
@@ -428,8 +442,16 @@
                                             {{-- This Module's own resources (e.g. "Module 1.4 test") -
                                                  separate from any of its lessons' own, and labelled
                                                  "Module resources" (not plain "Resources") so it never
-                                                 reads as part of the lesson rendered right above it. --}}
-                                            @include('class-content._owner-resources-block', ['materials' => $cd_module->materials->reject(fn ($m) => $cd_isCurriculumOverview($m->label)), 'ownerLabel' => 'Module resources'])
+                                                 reads as part of the lesson rendered right above it.
+                                                 Also picks up a "Module ... test" that was actually
+                                                 added to one of this Module's lessons instead of the
+                                                 Module itself (see $cd_isModuleLevelTest above). --}}
+                                            @php
+                                                $cd_moduleResources = $cd_module->materials
+                                                    ->reject(fn ($m) => $cd_isCurriculumOverview($m->label))
+                                                    ->merge($cd_module_lessons->flatMap(fn ($cd_ml) => $cd_ml->materials)->filter(fn ($m) => $cd_isModuleLevelTest($m->label)));
+                                            @endphp
+                                            @include('class-content._owner-resources-block', ['materials' => $cd_moduleResources, 'ownerLabel' => 'Module resources'])
                                         </div>
                                     </details>
                                 @endif

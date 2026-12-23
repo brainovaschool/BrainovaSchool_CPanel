@@ -117,6 +117,17 @@
                 // collection here).
                 $sp_isCurriculumOverview = fn ($label) => trim(strtolower((string) $label)) === 'curriculum overview';
                 $sp_overviewMaterials = collect();
+
+                // A "Module 1.1 test" (and its "... - Teacher Notes" pair)
+                // is a Module-level resource, same idea as a Unit test -
+                // but unlike a Unit test, these keep getting added directly
+                // to one of the Module's own lessons instead of to the
+                // Module itself. Matched by label so this is fixed for
+                // every course/Module regardless of which lesson it landed
+                // on - excluded from that lesson's own list (_lesson.blade.php
+                // does the same check) and folded into the Module's own
+                // Resources below instead.
+                $sp_isModuleLevelTest = fn ($label) => (bool) preg_match('/^module\s+\d+(\.\d+)*\s+test\b/i', trim((string) $label));
                 foreach ($sp_units as $sp_ov_unit) {
                     $sp_overviewMaterials = $sp_overviewMaterials
                         ->merge($sp_ov_unit->materials->filter(fn ($m) => $sp_isCurriculumOverview($m->label)))
@@ -180,8 +191,16 @@
                                             {{-- This Module's own resources (e.g. "Module 1.4 test") -
                                                  separate from any of its lessons' own, and labelled
                                                  "Module resources" (not plain "Resources") so it never
-                                                 reads as part of the lesson rendered right above it. --}}
-                                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_module->materials->reject(fn ($m) => $sp_isCurriculumOverview($m->label)), 'ownerLabel' => 'Module resources'])
+                                                 reads as part of the lesson rendered right above it.
+                                                 Also picks up a "Module ... test" that was actually
+                                                 added to one of this Module's lessons instead of the
+                                                 Module itself (see $sp_isModuleLevelTest above). --}}
+                                            @php
+                                                $sp_moduleResources = $sp_module->materials
+                                                    ->reject(fn ($m) => $sp_isCurriculumOverview($m->label))
+                                                    ->merge($sp_module_lessons->flatMap(fn ($sp_ml) => $sp_ml->materials)->filter(fn ($m) => $sp_isModuleLevelTest($m->label)));
+                                            @endphp
+                                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_moduleResources, 'ownerLabel' => 'Module resources'])
                                         </div>
                                     </details>
                                 @endif

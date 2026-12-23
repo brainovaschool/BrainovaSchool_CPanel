@@ -12,13 +12,17 @@
 @php
     $sp_row = $sp_progress['lessonRows'][$pc->id]['items'] ?? [];
     // "Curriculum overview" is a whole-course resource, shown once at the
-    // top of the page (see _course-details-block.blade.php), not here -
-    // and a Material that just repeats this lesson's own Worksheet/
-    // Assignment/Project/Quiz (see ProgramClass::materialDuplicatesGradable
-    // Field()) is left out too, since the dedicated section below already
-    // covers it. Neither is deleted, only left out of this list.
+    // top of the page (see _course-details-block.blade.php), not here - a
+    // "Module ... test" belongs after this Module's lessons instead, even
+    // when it was actually added to this one (see $sp_isModuleLevelTest,
+    // same file) - and a Material that just repeats this lesson's own
+    // Worksheet/Assignment/Project/Quiz (see ProgramClass::
+    // materialDuplicatesGradableField()) is left out too, since the
+    // dedicated section below already covers it. None of these are
+    // deleted, only left out of this list.
     $sp_isCurriculumOverview = fn ($label) => trim(strtolower((string) $label)) === 'curriculum overview';
-    $sp_visibleMaterials = $pc->materials->reject(fn ($m) => $sp_isCurriculumOverview($m->label) || $pc->materialDuplicatesGradableField($m));
+    $sp_isModuleLevelTest = fn ($label) => (bool) preg_match('/^module\s+\d+(\.\d+)*\s+test\b/i', trim((string) $label));
+    $sp_visibleMaterials = $pc->materials->reject(fn ($m) => $sp_isCurriculumOverview($m->label) || $sp_isModuleLevelTest($m->label) || $pc->materialDuplicatesGradableField($m));
 
     $sp_chips = [];
     if ($sp_visibleMaterials->isNotEmpty()) { $sp_chips[] = ['📎', $sp_visibleMaterials->count(), 'materials']; }
