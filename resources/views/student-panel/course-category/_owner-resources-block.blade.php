@@ -3,12 +3,15 @@
     1.4 test", "Unit 1 test"/"Final assessment") - same split-pane preview
     as a lesson's own Resources section (_lesson.blade.php). Expects
     $materials (a Collection of ProgramClassMaterial, already scoped to
-    is_visible by the eager load - see CourseCategoryRepository).
+    is_visible by the eager load - see CourseCategoryRepository) and
+    $ownerLabel ("Module resources"/"Unit resources" - kept distinct from
+    a lesson's own "Resources" pill so this clearly reads as coming after
+    the lessons, not as part of whichever one renders right above it).
 --}}
 @if ($materials->isNotEmpty())
     <details class="cc-cd-sub" data-section="materials" open>
         <summary>
-            <span class="cc-cd-section-pill cc-cd-section-pill--resources">Resources</span>
+            <span class="cc-cd-section-pill cc-cd-section-pill--resources">{{ $ownerLabel ?? 'Resources' }}</span>
             <span class="cc-cd-sub-count">{{ $materials->count() }}</span>
             <span class="cc-cd-sub-chev">&#9662;</span>
         </summary>

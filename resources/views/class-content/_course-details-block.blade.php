@@ -243,6 +243,14 @@
     // gates /class-content-admin's routes and sidebar link, just never
     // checked here before (this block hardcoded $cd_is_admin instead).
     $cd_can_approve = $cd_is_admin || hasPermission('class_content_approve');
+
+    // The raw Units & Modules builder (add/reorder lessons, delete, change
+    // the course's structure) is an Admin/Head tool, not something a
+    // regular teacher should see here - they manage a lesson's own content
+    // (Resources, upload-a-replacement) right on this page instead, via
+    // $cd_can_manage above. Keeps "Manage lessons" out of the teacher's
+    // Course Details without touching anything $cd_can_manage still gates.
+    $cd_can_manage_units = $cd_can_approve;
 @endphp
 
 <div class="cc-cd">
@@ -307,7 +315,7 @@
             <div class="cc-cd-head-row">
                 <p class="cc-cd-label mb-0">Course Overview</p>
                 <div class="d-flex align-items-center gap-3">
-                    @if ($cd_can_manage)
+                    @if ($cd_can_manage_units)
                         <a class="cc-cd-manage-link" href="{{ route('program-unit.index', $cd_selected->id) }}"><i class="fa-solid fa-layer-group"></i> Manage lessons (Units &amp; Modules)</a>
                     @endif
                     @if ($cd_is_admin)
@@ -418,16 +426,19 @@
                                                 @include('class-content._program-class-lesson')
                                             @endforeach
                                             {{-- This Module's own resources (e.g. "Module 1.4 test") -
-                                                 separate from any of its lessons' own. --}}
-                                            @include('class-content._owner-resources-block', ['materials' => $cd_module->materials->reject(fn ($m) => $cd_isCurriculumOverview($m->label))])
+                                                 separate from any of its lessons' own, and labelled
+                                                 "Module resources" (not plain "Resources") so it never
+                                                 reads as part of the lesson rendered right above it. --}}
+                                            @include('class-content._owner-resources-block', ['materials' => $cd_module->materials->reject(fn ($m) => $cd_isCurriculumOverview($m->label)), 'ownerLabel' => 'Module resources'])
                                         </div>
                                     </details>
                                 @endif
                             @endforeach
 
                             {{-- This Unit's own resources (e.g. "Unit 1 test", "Final
-                                 assessment") - separate from any of its modules'/lessons' own. --}}
-                            @include('class-content._owner-resources-block', ['materials' => $cd_unit->materials->reject(fn ($m) => $cd_isCurriculumOverview($m->label))])
+                                 assessment") - separate from any of its modules'/lessons' own,
+                                 labelled "Unit resources" for the same reason as the Module's. --}}
+                            @include('class-content._owner-resources-block', ['materials' => $cd_unit->materials->reject(fn ($m) => $cd_isCurriculumOverview($m->label)), 'ownerLabel' => 'Unit resources'])
 
                             @if ($cd_unit->hasEndOfUnitProject())
                                 <div class="cc-cd-unit-project">

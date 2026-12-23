@@ -46,9 +46,14 @@
                         <div class="card-body">
                             <div class="d-flex align-items-start justify-content-between gap-2">
                                 <h5 class="mb-1">{{ $p->title }}</h5>
-                                @if ($c['pendingCount'] > 0)
-                                    <span class="pch-pending-badge">{{ $c['pendingCount'] }} pending</span>
-                                @endif
+                                <div class="d-flex gap-1 flex-shrink-0">
+                                    @if (!$p->status && $p->status_label_text)
+                                        <span class="pch-status-badge">{{ $p->status_label_text }}</span>
+                                    @endif
+                                    @if ($c['pendingCount'] > 0)
+                                        <span class="pch-pending-badge">{{ $c['pendingCount'] }} pending</span>
+                                    @endif
+                                </div>
                             </div>
                             <p class="text-secondary mb-2" style="font-size:12px;">{{ \App\Models\WebsiteSetup\Program::COURSE_TYPES[$p->course_type] ?? $p->course_type }}</p>
 
@@ -74,6 +79,7 @@
     .pch-category-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #8b93a3; margin-bottom: 10px; }
     .pch-card { border-radius: 14px; }
     .pch-pending-badge { flex-shrink: 0; font-size: 11px; font-weight: 700; color: #b45309; background: #fdf0dc; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+    .pch-status-badge { flex-shrink: 0; font-size: 11px; font-weight: 700; color: #475569; background: #f1f5f9; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
     .pch-stats { display: flex; gap: 20px; margin-bottom: 14px; }
     .pch-stat-num { display: block; font-size: 16px; font-weight: 800; color: #0f172a; }
     .pch-stat-label { display: block; font-size: 11px; color: #8b93a3; }

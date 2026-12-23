@@ -178,16 +178,19 @@
                                                 @include('student-panel.course-category._lesson')
                                             @endforeach
                                             {{-- This Module's own resources (e.g. "Module 1.4 test") -
-                                                 separate from any of its lessons' own. --}}
-                                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_module->materials->reject(fn ($m) => $sp_isCurriculumOverview($m->label))])
+                                                 separate from any of its lessons' own, and labelled
+                                                 "Module resources" (not plain "Resources") so it never
+                                                 reads as part of the lesson rendered right above it. --}}
+                                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_module->materials->reject(fn ($m) => $sp_isCurriculumOverview($m->label)), 'ownerLabel' => 'Module resources'])
                                         </div>
                                     </details>
                                 @endif
                             @endforeach
 
                             {{-- This Unit's own resources (e.g. "Unit 1 test", "Final
-                                 assessment") - separate from any of its modules'/lessons' own. --}}
-                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_unit->materials->reject(fn ($m) => $sp_isCurriculumOverview($m->label))])
+                                 assessment") - separate from any of its modules'/lessons' own,
+                                 labelled "Unit resources" for the same reason as the Module's. --}}
+                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_unit->materials->reject(fn ($m) => $sp_isCurriculumOverview($m->label)), 'ownerLabel' => 'Unit resources'])
 
                             @if ($sp_unit->hasEndOfUnitProject())
                                 <div class="cc-cd-unit-project">

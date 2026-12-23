@@ -38,7 +38,10 @@ class ProgramCourseHubController extends Controller
         $isAdmin = (int) ($user->role_id ?? 0) === 1;
         $staffId = $user->staff->id ?? null;
 
-        $programsQuery = Program::active()->with('category')->withCount('students')->orderBy('sort_order');
+        // Not scoped to active() - a teacher assigned to a course should
+        // still find it here while it's "Coming Soon" and not yet launched
+        // to students, not only once it goes live.
+        $programsQuery = Program::with('category')->withCount('students')->orderBy('sort_order');
         if (!$isAdmin) {
             $programsQuery->when($staffId, fn ($q) => $q->whereHas('teachers', fn ($t) => $t->where('staff.id', $staffId)), fn ($q) => $q->whereRaw('1 = 0'));
         }

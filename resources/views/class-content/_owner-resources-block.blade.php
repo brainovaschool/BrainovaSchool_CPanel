@@ -6,12 +6,16 @@
     resource" form, since adding/deleting these happens on Units & Modules
     only (same rule lesson-level Resources already follows here). Expects
     $materials (a Collection of ProgramClassMaterial, not yet filtered by
-    visibility) and reads $cd_is_admin from the parent page's own scope.
+    visibility), $ownerLabel ("Module resources"/"Unit resources" - kept
+    distinct from a lesson's own "Resources" pill so this clearly reads as
+    coming after the lessons, not as part of whichever one happens to
+    render right above it), and reads $cd_is_admin from the parent page's
+    own scope.
 --}}
 @if ($materials->isNotEmpty())
     <details class="cc-cd-sub" data-section="materials" open>
         <summary>
-            <span class="cc-cd-section-pill cc-cd-section-pill--resources">Resources</span>
+            <span class="cc-cd-section-pill cc-cd-section-pill--resources">{{ $ownerLabel ?? 'Resources' }}</span>
             <span class="cc-cd-sub-count">{{ $materials->count() }}</span>
             <span class="cc-cd-sub-chev">&#9662;</span>
         </summary>
