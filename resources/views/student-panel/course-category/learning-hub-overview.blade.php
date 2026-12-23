@@ -7,10 +7,30 @@
 @section('content')
 <div class="page-content">
     <div class="lh-overview-page">
+        @php($cat = $data['selectedCategory'] ?? null)
         <div class="lh-hero">
             <span class="lh-hero-badge">Overview</span>
-            <h2>All Courses, One Place</h2>
-            <p>Browse every course across Academics Boost, Beyond Academics, Beyond Screens and Homeschooling - pick a category below, or see all of them at once.</p>
+            @if ($cat)
+                <div class="lh-hero-grid">
+                    <div class="lh-hero-copy">
+                        @if ($cat->tagline)
+                            <p class="lh-hero-eyebrow">{{ $cat->tagline }}</p>
+                        @endif
+                        <h2>{{ $cat->hero_title ?: $cat->name }}</h2>
+                        @if ($cat->hero_subtitle)
+                            <p>{{ $cat->hero_subtitle }}</p>
+                        @endif
+                    </div>
+                    @if ($cat->image)
+                        <div class="lh-hero-art">
+                            <img src="{{ $cat->image }}" alt="">
+                        </div>
+                    @endif
+                </div>
+            @else
+                <h2>All Courses, One Place</h2>
+                <p>Browse every course across Academics Boost, Beyond Academics, Beyond Screens and Homeschooling - pick a category below, or see all of them at once.</p>
+            @endif
         </div>
 
         <div class="lh-bullets">
@@ -21,6 +41,10 @@
         </div>
 
         <div class="lh-featured">
+            <div class="lh-featured-head">
+                <h4>Featured Courses</h4>
+                <p class="lh-featured-sub">Check the details of any course below and enroll.</p>
+            </div>
             @if ($data['programs']->isEmpty())
                 <p class="text-secondary mb-0" style="font-size: 13px;">No courses in this category yet.</p>
             @else
@@ -87,6 +111,11 @@
     }
     .lh-hero h2 { font-family: "Libre Baskerville", serif; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; color: #0f2937; margin: 0 0 0.6rem; line-height: 1.25; }
     .lh-hero p { font-size: 1rem; color: #475569; margin: 0; max-width: 48rem; line-height: 1.6; }
+    .lh-hero-grid { display: flex; align-items: stretch; gap: 2.5rem; flex-wrap: wrap; }
+    .lh-hero-eyebrow { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: #5e17eb; margin: 0 0 0.5rem; }
+    .lh-hero-copy { flex: 1 1 auto; min-width: 0; }
+    .lh-hero-art { flex: 0 0 42%; max-width: 460px; width: 100%; min-height: 140px; }
+    .lh-hero-art img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 14px; }
 
     .lh-bullets { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.1rem; }
     .lh-bullet {
@@ -105,6 +134,9 @@
         border-radius: 20px;
         padding: 1.25rem 1.5rem;
     }
+    .lh-featured-head { margin-bottom: 1.1rem; }
+    .lh-featured-head h4 { margin: 0 0 0.3rem; font-size: 1.2rem; font-weight: 800; color: #0f172a; }
+    .lh-featured-sub { margin: 0; font-size: 0.88rem; color: #64748b; }
     .lh-course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
     .lh-course-card {
         display: block; border: 1px solid var(--ot-border-basic-table, #edeef1); border-radius: 14px;

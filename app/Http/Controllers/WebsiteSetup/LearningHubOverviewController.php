@@ -37,9 +37,10 @@ class LearningHubOverviewController extends Controller
         $selectedKey = $request->query('category');
         $selected    = $selectedKey ? $categories->get($selectedKey) : null;
 
-        $data['categories']  = $categories;
-        $data['selectedKey'] = $selected ? $selectedKey : null;
-        $data['programs']    = Program::active()
+        $data['categories']       = $categories;
+        $data['selectedKey']      = $selected ? $selectedKey : null;
+        $data['selectedCategory'] = $selected;
+        $data['programs']         = Program::active()
             ->when($selected, fn ($q) => $q->where('program_category_id', $selected->id))
             ->when(!$selected, fn ($q) => $q->whereIn('program_category_id', $categories->pluck('id')))
             ->with(['upload', 'category'])
