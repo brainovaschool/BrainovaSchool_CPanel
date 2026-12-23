@@ -15,7 +15,7 @@
                 <p class="hw-game-eyebrow">Mission control</p>
                 <h1 class="hw-game-title">{{ @$data['title'] }}</h1>
                 <p class="hw-game-lead">
-                    Every course you teach, in one place — jump straight into its lessons/quizzes/projects, its Grading, or its Progress Reports.
+                    Every course you teach, in one place — open its Course Details, its Grading, or its Progress Reports.
                 </p>
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb mb-0">
@@ -58,10 +58,9 @@
                             </div>
 
                             <div class="pch-actions">
-                                <a href="{{ $c['manageUrl'] }}" class="btn ot-btn-primary btn-sm">Manage Content</a>
+                                <a href="{{ $c['courseDetailsUrl'] }}" class="btn ot-btn-primary btn-sm">Open Course</a>
                                 <a href="{{ $c['gradingUrl'] }}" class="btn btn-outline-secondary btn-sm">Grade</a>
                                 <a href="{{ $c['progressUrl'] }}" class="btn btn-outline-secondary btn-sm">Progress</a>
-                                <a href="{{ $c['courseDetailsUrl'] }}" class="btn btn-link btn-sm" target="_blank">Course Details <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i></a>
                             </div>
                         </div>
                     </div>

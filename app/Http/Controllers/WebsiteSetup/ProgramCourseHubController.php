@@ -11,11 +11,16 @@ use Illuminate\Support\Facades\Auth;
 /** "Courses" - the Teacher Zone front door for Program-based courses
  *  (Academic Booster, Beyond Academics, Beyond Screens...), the same role
  *  Class Content's own sidebar entry plays for the school: one place to
- *  jump into a course's content (Units & Modules - already covers
- *  lessons, quizzes, projects, worksheets, assignments), its Grading, or
- *  its Progress Reports, without first finding that course's public
- *  Course Details page. Nothing here is new data - every number and
- *  every link reuses what ProgramUnitController/ProgramClassGradingController/
+ *  jump into a course's Course Details (lessons/resources/review - the
+ *  page a teacher already knows), its Grading, or its Progress Reports,
+ *  without first finding that course under the right public category
+ *  page. The primary action is Course Details, not Units & Modules
+ *  (the raw lesson/quiz/project builder) - Course Details already links
+ *  to Units & Modules itself ("Manage lessons") for when a teacher
+ *  genuinely needs that, so it isn't duplicated as its own button here;
+ *  putting it first made this card feel like an admin tool instead of
+ *  the page teachers already use day to day. Nothing here is new data -
+ *  every number and link reuses what ProgramClassGradingController/
  *  ProgramProgressController/ProgramClassRepository::courseDetailsUrl()
  *  already built. */
 class ProgramCourseHubController extends Controller
@@ -54,7 +59,6 @@ class ProgramCourseHubController extends Controller
                 'lessonCount'   => (int) ($counts->total ?? 0),
                 'pendingCount'  => (int) ($counts->pending ?? 0),
                 'studentCount'  => (int) $program->students_count,
-                'manageUrl'     => route('program-unit.index', $program->id),
                 'gradingUrl'    => route('program-class-grading.index', ['program' => $program->id]),
                 'progressUrl'   => route('program-class-progress.index', ['program' => $program->id]),
                 'courseDetailsUrl' => $this->repo->courseDetailsUrl($program),
