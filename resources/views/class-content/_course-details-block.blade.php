@@ -343,7 +343,50 @@
                     }
                 }
                 $cd_unassigned_classes = $cd_program_classes->whereNotIn('id', $cd_grouped_lesson_ids->all())->values();
+
+                // "Curriculum overview" is a whole-course resource, not one
+                // lesson's or one unit's - wherever it got uploaded (a
+                // lesson, a Module, a Unit), show it once at the very top
+                // of the page instead of wherever it's literally attached.
+                // It's left out of the Unit/Module Resources lists below
+                // (passed through _owner-resources-block's $materials) and
+                // out of each lesson's own list (_program-class-lesson.blade.php
+                // does the same check itself since it isn't passed a filtered
+                // collection here).
+                $cd_isCurriculumOverview = fn ($label) => trim(strtolower((string) $label)) === 'curriculum overview';
+                $cd_overviewMaterials = collect();
+                foreach ($cd_units as $cd_ov_unit) {
+                    $cd_overviewMaterials = $cd_overviewMaterials
+                        ->merge($cd_ov_unit->materials->filter(fn ($m) => $cd_isCurriculumOverview($m->label)))
+                        ->merge($cd_ov_unit->modules->flatMap(fn ($mod) => $mod->materials)->filter(fn ($m) => $cd_isCurriculumOverview($m->label)));
+                }
+                foreach ($cd_program_classes as $cd_ov_pc) {
+                    $cd_overviewMaterials = $cd_overviewMaterials->merge($cd_ov_pc->materials->filter(fn ($m) => $cd_isCurriculumOverview($m->label)));
+                }
             @endphp
+
+            @if ($cd_overviewMaterials->isNotEmpty())
+                <div class="cc-cd-card">
+                    <div class="cc-cd-head-row">
+                        <p class="cc-cd-label mb-0">📌 Curriculum overview</p>
+                    </div>
+                    <ul class="cc-cd-res-list">
+                        @foreach ($cd_overviewMaterials as $m)
+                            <li class="cc-cd-res-item-wrap">
+                                <div class="cc-cd-res-item">
+                                    <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
+                                        <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
+                                        <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                    </button>
+                                    @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download))
+                                        <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener" title="Download"><i class="fa-solid fa-circle-down"></i></a>
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
             @if ($cd_units->isNotEmpty())
                 @foreach ($cd_units as $cd_unit)
@@ -376,7 +419,7 @@
                                             @endforeach
                                             {{-- This Module's own resources (e.g. "Module 1.4 test") -
                                                  separate from any of its lessons' own. --}}
-                                            @include('class-content._owner-resources-block', ['materials' => $cd_module->materials])
+                                            @include('class-content._owner-resources-block', ['materials' => $cd_module->materials->reject(fn ($m) => $cd_isCurriculumOverview($m->label))])
                                         </div>
                                     </details>
                                 @endif
@@ -384,7 +427,7 @@
 
                             {{-- This Unit's own resources (e.g. "Unit 1 test", "Final
                                  assessment") - separate from any of its modules'/lessons' own. --}}
-                            @include('class-content._owner-resources-block', ['materials' => $cd_unit->materials])
+                            @include('class-content._owner-resources-block', ['materials' => $cd_unit->materials->reject(fn ($m) => $cd_isCurriculumOverview($m->label))])
 
                             @if ($cd_unit->hasEndOfUnitProject())
                                 <div class="cc-cd-unit-project">

@@ -11,8 +11,17 @@
 --}}
 @php
     $sp_row = $sp_progress['lessonRows'][$pc->id]['items'] ?? [];
+    // "Curriculum overview" is a whole-course resource, shown once at the
+    // top of the page (see _course-details-block.blade.php), not here -
+    // and a Material that just repeats this lesson's own Worksheet/
+    // Assignment/Project/Quiz (see ProgramClass::materialDuplicatesGradable
+    // Field()) is left out too, since the dedicated section below already
+    // covers it. Neither is deleted, only left out of this list.
+    $sp_isCurriculumOverview = fn ($label) => trim(strtolower((string) $label)) === 'curriculum overview';
+    $sp_visibleMaterials = $pc->materials->reject(fn ($m) => $sp_isCurriculumOverview($m->label) || $pc->materialDuplicatesGradableField($m));
+
     $sp_chips = [];
-    if ($pc->materials->isNotEmpty()) { $sp_chips[] = ['📎', $pc->materials->count(), 'materials']; }
+    if ($sp_visibleMaterials->isNotEmpty()) { $sp_chips[] = ['📎', $sp_visibleMaterials->count(), 'materials']; }
     if ($pc->hasQuiz()) { $sp_chips[] = ['❓', 1, 'quiz']; }
     if ($pc->hasProject()) { $sp_chips[] = ['🏆', 1, 'project']; }
     if ($pc->hasWorksheet()) { $sp_chips[] = ['📝', 1, 'worksheet']; }
@@ -43,7 +52,7 @@
             <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $pc->video_url }}" target="_blank" rel="noopener">Watch recap video &rarr;</a></p>
         @endif
 
-        @if ($pc->materials->isNotEmpty() || $pc->hasQuiz())
+        @if ($sp_visibleMaterials->isNotEmpty() || $pc->hasQuiz())
             @php
                 // Quiz has no generic file upload of its own, just a link -
                 // folded into this same Resources list (as its own line
@@ -55,15 +64,15 @@
             <details class="cc-cd-sub" data-section="materials" open>
                 <summary>
                     <span class="cc-cd-section-pill cc-cd-section-pill--resources">Resources</span>
-                    <span class="cc-cd-sub-count">{{ $pc->materials->count() }}</span>
+                    <span class="cc-cd-sub-count">{{ $sp_visibleMaterials->count() }}</span>
                     <span class="cc-cd-sub-chev">&#9662;</span>
                 </summary>
                 <div class="cc-cd-sub-body">
                     <div class="cc-cd-res-split">
                         <div class="cc-cd-res-list-col">
-                            @if ($pc->materials->isNotEmpty())
+                            @if ($sp_visibleMaterials->isNotEmpty())
                                 <ul class="cc-cd-res-list">
-                                    @foreach ($pc->materials as $m)
+                                    @foreach ($sp_visibleMaterials as $m)
                                         <li class="cc-cd-res-item">
                                             <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('student-panel-course.material-preview-url', $m->id) }}">
                                                 <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>

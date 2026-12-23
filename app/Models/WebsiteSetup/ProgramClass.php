@@ -167,6 +167,41 @@ class ProgramClass extends BaseModel
         return (bool) $this->assignment_title;
     }
 
+    /** True when $material is clearly a second copy of this lesson's own
+     *  Worksheet/Assignment/Project/Quiz (e.g. a Material labelled
+     *  "Classwork 1.1.1" sitting next to a Worksheet titled "Classwork" on
+     *  the very same lesson) - happens because Materials and these
+     *  dedicated fields are two separate places to add a resource, and
+     *  whoever uploads a lesson's content sometimes fills in both for the
+     *  same thing. The dedicated field already has its own download/
+     *  upload-replacement/review flow (and, for a quiz, the right link for
+     *  whoever's viewing it), so once a lesson has one, a matching
+     *  Material is just a duplicate - never deleted, just left out of the
+     *  Resources list that renders it (see _program-class-lesson.blade.php
+     *  and student-panel/course-category/_lesson.blade.php). */
+    public function materialDuplicatesGradableField(ProgramClassMaterial $material): bool
+    {
+        $label = trim(preg_replace('/\s+\d+(\.\d+)*$/', '', $material->label));
+        if ($label === '') {
+            return false;
+        }
+
+        if ($this->hasWorksheet() && strcasecmp($label, (string) $this->worksheet_title) === 0) {
+            return true;
+        }
+        if ($this->hasAssignment() && strcasecmp($label, (string) $this->assignment_title) === 0) {
+            return true;
+        }
+        if ($this->hasProject() && strcasecmp($label, (string) $this->project_title) === 0) {
+            return true;
+        }
+        if ($this->hasQuiz() && (strcasecmp($label, (string) $this->quiz_title) === 0 || str_contains(strtolower($label), 'quiz'))) {
+            return true;
+        }
+
+        return false;
+    }
+
     /** Every gradable item this lesson actually has, keyed by
      *  ProgramClassMark::TYPE - title + max marks for whichever of
      *  Quiz/Project/Worksheet/Assignment were filled in. Empty array if

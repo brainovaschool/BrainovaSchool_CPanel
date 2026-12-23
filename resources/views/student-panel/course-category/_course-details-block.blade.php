@@ -106,7 +106,47 @@
                     }
                 }
                 $sp_unassigned_classes = $sp_classes->whereNotIn('id', $sp_grouped_lesson_ids->all())->values();
+
+                // "Curriculum overview" is a whole-course resource, not one
+                // lesson's or one unit's - wherever it got uploaded (a
+                // lesson, a Module, a Unit), show it once at the very top
+                // of the page instead of wherever it's literally attached.
+                // Left out of the Unit/Module Resources lists below and out
+                // of each lesson's own list (_lesson.blade.php does the
+                // same check itself since it isn't passed a filtered
+                // collection here).
+                $sp_isCurriculumOverview = fn ($label) => trim(strtolower((string) $label)) === 'curriculum overview';
+                $sp_overviewMaterials = collect();
+                foreach ($sp_units as $sp_ov_unit) {
+                    $sp_overviewMaterials = $sp_overviewMaterials
+                        ->merge($sp_ov_unit->materials->filter(fn ($m) => $sp_isCurriculumOverview($m->label)))
+                        ->merge($sp_ov_unit->modules->flatMap(fn ($mod) => $mod->materials)->filter(fn ($m) => $sp_isCurriculumOverview($m->label)));
+                }
+                foreach ($sp_classes as $sp_ov_pc) {
+                    $sp_overviewMaterials = $sp_overviewMaterials->merge($sp_ov_pc->materials->filter(fn ($m) => $sp_isCurriculumOverview($m->label)));
+                }
             @endphp
+
+            @if ($sp_overviewMaterials->isNotEmpty())
+                <div class="cc-cd-card">
+                    <div class="cc-cd-head-row">
+                        <p class="cc-cd-label mb-0">📌 Curriculum overview</p>
+                    </div>
+                    <ul class="cc-cd-res-list">
+                        @foreach ($sp_overviewMaterials as $m)
+                            <li class="cc-cd-res-item">
+                                <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('student-panel-course.material-preview-url', $m->id) }}">
+                                    <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
+                                    <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                </button>
+                                @if (($m->storage_key || $m->url) && $m->allow_download)
+                                    <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
             @if ($sp_units->isNotEmpty())
                 @foreach ($sp_units as $sp_unit)
@@ -139,7 +179,7 @@
                                             @endforeach
                                             {{-- This Module's own resources (e.g. "Module 1.4 test") -
                                                  separate from any of its lessons' own. --}}
-                                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_module->materials])
+                                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_module->materials->reject(fn ($m) => $sp_isCurriculumOverview($m->label))])
                                         </div>
                                     </details>
                                 @endif
@@ -147,7 +187,7 @@
 
                             {{-- This Unit's own resources (e.g. "Unit 1 test", "Final
                                  assessment") - separate from any of its modules'/lessons' own. --}}
-                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_unit->materials])
+                            @include('student-panel.course-category._owner-resources-block', ['materials' => $sp_unit->materials->reject(fn ($m) => $sp_isCurriculumOverview($m->label))])
 
                             @if ($sp_unit->hasEndOfUnitProject())
                                 <div class="cc-cd-unit-project">

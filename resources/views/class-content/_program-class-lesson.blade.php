@@ -12,8 +12,17 @@
     computed (see _course-details-block.blade.php).
 --}}
 @php
+    // "Curriculum overview" is a whole-course resource, shown once at the
+    // top of the page (see _course-details-block.blade.php), not here -
+    // and a Material that just repeats this lesson's own Worksheet/
+    // Assignment/Project/Quiz (see ProgramClass::materialDuplicatesGradable
+    // Field()) is left out too, since the dedicated field below already
+    // covers it. Neither is deleted, only left out of this list.
+    $cd_isCurriculumOverview = fn ($label) => trim(strtolower((string) $label)) === 'curriculum overview';
+    $cd_visibleMaterials = $pc->materials->reject(fn ($m) => $cd_isCurriculumOverview($m->label) || $pc->materialDuplicatesGradableField($m));
+
     $cd_chips = [];
-    if ($pc->materials->isNotEmpty()) { $cd_chips[] = ['📎', $pc->materials->count(), 'materials']; }
+    if ($cd_visibleMaterials->isNotEmpty()) { $cd_chips[] = ['📎', $cd_visibleMaterials->count(), 'materials']; }
     if ($pc->hasQuiz()) { $cd_chips[] = ['❓', 1, 'quiz']; }
     if ($pc->hasProject()) { $cd_chips[] = ['🏆', 1, 'project']; }
     if ($pc->hasWorksheet()) { $cd_chips[] = ['📝', 1, 'worksheet']; }
@@ -50,7 +59,7 @@
             <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->description }}</p>
         @endif
 
-        @if ($pc->materials->isNotEmpty() || $cd_can_manage || $pc->hasQuiz() || $pc->hasProject() || $pc->hasWorksheet() || $pc->hasAssignment())
+        @if ($cd_visibleMaterials->isNotEmpty() || $cd_can_manage || $pc->hasQuiz() || $pc->hasProject() || $pc->hasWorksheet() || $pc->hasAssignment())
             @php
                 // A teacher/admin previews a quiz (its questions + correct
                 // answers + accuracy stats), rather than attempting and
@@ -77,11 +86,11 @@
             <details class="cc-cd-sub" data-section="materials" open>
                 <summary>
                     <span class="cc-cd-section-pill cc-cd-section-pill--resources">Resources</span>
-                    <span class="cc-cd-sub-count">{{ $pc->materials->count() + count($cd_extraItems) }}</span>
+                    <span class="cc-cd-sub-count">{{ $cd_visibleMaterials->count() + count($cd_extraItems) }}</span>
                     <span class="cc-cd-sub-chev">&#9662;</span>
                 </summary>
                 <div class="cc-cd-sub-body">
-                    @if ($pc->materials->isNotEmpty() || $cd_extraItems)
+                    @if ($cd_visibleMaterials->isNotEmpty() || $cd_extraItems)
                         <div class="cc-cd-res-split">
                             <div class="cc-cd-res-list-col">
                                 <ul class="cc-cd-res-list">
@@ -93,7 +102,7 @@
                                          hasPendingRevision()) and never touches what's live, so
                                          everyone else keeps seeing the original until a Coordinator
                                          (if one's assigned) and then Admin approve it. --}}
-                                    @foreach ($pc->materials->sortBy('sort_order') as $m)
+                                    @foreach ($cd_visibleMaterials->sortBy('sort_order') as $m)
                                         @if ($cd_is_admin || $m->visible_to_staff)
                                             @php
                                                 $cd_canReviewRevision = $m->hasPendingRevision() && ($cd_can_approve || ($cd_is_coordinator && in_array($m->pending_submitted_by, $cd_coordinatee_ids)));
