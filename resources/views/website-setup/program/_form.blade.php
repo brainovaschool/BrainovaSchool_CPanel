@@ -384,38 +384,17 @@
         <small class="text-secondary">{{ ___('settings.uploaded_image_wins_note') }}</small>
     </div>
 
-    <div class="col-md-12 mb-2">
-        <label class="form-label mb-0">Course Video <small class="text-muted">(optional)</small></label>
-        <small class="text-secondary d-block mb-2">
-            Shown on this course's public Course Details page, right under Contact Us. Leave both fields blank if this course doesn't have a video yet - nothing broken shows, just no video box.
-            Currently only shown for Academics Boost, Beyond Academics and Beyond Screens courses, not Homeschooling.
-        </small>
-        @if ($p && $p->video_upload_id && $p->videoUpload)
-            <div class="alert alert-info d-flex align-items-center justify-content-between" style="font-size:.88rem;">
-                <span><i class="fa-solid fa-circle-play me-1"></i> Currently using an uploaded file: <strong>{{ basename($p->videoUpload->path) }}</strong></span>
-                <a href="{{ globalAsset($p->videoUpload->path) }}" target="_blank" rel="noopener">Preview</a>
-            </div>
-        @endif
-    </div>
     <div class="col-md-6 mb-3">
-        <label class="form-label">Video link</label>
+        <label class="form-label">Course Video <small class="text-muted">(optional)</small></label>
         <input class="form-control ot-input @error('video_url') is-invalid @enderror" name="video_url"
             value="{{ old('video_url', $p->video_url ?? '') }}"
             placeholder="A YouTube, Facebook or Instagram link, or a direct link to a video you host elsewhere">
         @error('video_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
-        <small class="text-secondary">Lightest option — the video plays from YouTube/Facebook/Instagram's own servers, not ours.</small>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label class="form-label">— or upload a video file —</label>
-        <div class="ot_fileUploader left-side mb-2 @error('video_file') is-invalid @enderror">
-            <input class="form-control" type="text" placeholder="Video file" readonly id="videoFilePlaceholder">
-            <button class="primary-btn-small-input" type="button">
-                <label class="btn btn-lg ot-btn-primary" for="videoFileBrowse">{{ ___('common.browse') }}</label>
-                <input type="file" class="d-none form-control" name="video_file" accept="video/*" id="videoFileBrowse">
-            </button>
-        </div>
-        @error('video_file')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-        <small class="text-secondary">Served from this server instead of a third party — heavier on the site, up to 50MB. Uploading a new file replaces any existing link or file.</small>
+        <small class="text-secondary">
+            Shown on this course's public Course Details page, right under Contact Us. Link only (no file upload), so it keeps the database light - the video plays from YouTube/Facebook/Instagram's own servers, not ours.
+            Leave blank if this course doesn't have a video yet - nothing broken shows, just no video box.
+            Currently only shown for Academics Boost, Beyond Academics and Beyond Screens courses, not Homeschooling.
+        </small>
     </div>
 
     <div class="col-md-6 mb-3">

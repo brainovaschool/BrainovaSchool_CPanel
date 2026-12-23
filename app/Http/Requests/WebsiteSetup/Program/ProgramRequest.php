@@ -41,7 +41,6 @@ class ProgramRequest extends FormRequest
             'image'               => 'nullable|image|mimes:jpeg,jpg,png,webp',
             'image_url'           => 'nullable|url|max:500',
             'video_url'           => 'nullable|url|max:500',
-            'video_file'          => 'nullable|file|mimes:mp4,mov,webm,ogg,avi,m4v|max:51200',
             'meta_description'    => 'nullable|string|max:300',
             'overview'            => 'nullable|string|max:4000',
             'highlights'          => 'nullable|string|max:2000',

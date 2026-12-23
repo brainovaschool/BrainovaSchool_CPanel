@@ -19,8 +19,11 @@ class Program extends Model
 
     protected $guarded = ['id'];
 
-    /** Program already has its own upload_id/upload() for the course image
-     *  - point ResolvesVideoEmbed at the separate video columns instead. */
+    /** Program already has its own upload_id/upload() for the course image,
+     *  and its video is link-only anyway (no file upload, to keep the
+     *  database light - see hasVideo()) - point ResolvesVideoEmbed at a
+     *  column/relation that doesn't exist, rather than the image's, so a
+     *  course image is never mistaken for the video file. */
     protected function videoEmbedUploadIdField(): string
     {
         return 'video_upload_id';
@@ -82,16 +85,9 @@ class Program extends Model
         return $this->belongsTo(Upload::class, 'upload_id', 'id');
     }
 
-    /** The course video's own uploaded file (as opposed to a pasted link,
-     *  video_url) - separate from upload()/upload_id, the course image. */
-    public function videoUpload()
-    {
-        return $this->belongsTo(Upload::class, 'video_upload_id', 'id');
-    }
-
     public function hasVideo(): bool
     {
-        return (bool) ($this->video_upload_id || $this->video_url);
+        return (bool) $this->video_url;
     }
 
     /** Course Details' right sidebar only shows the video for Academics
