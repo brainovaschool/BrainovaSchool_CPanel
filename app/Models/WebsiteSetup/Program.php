@@ -21,8 +21,15 @@ class Program extends Model
 
     /** Program already has its own upload_id/upload() for the course image
      *  - point ResolvesVideoEmbed at the separate video columns instead. */
-    protected $videoEmbedUploadIdField  = 'video_upload_id';
-    protected $videoEmbedUploadRelation = 'videoUpload';
+    protected function videoEmbedUploadIdField(): string
+    {
+        return 'video_upload_id';
+    }
+
+    protected function videoEmbedUploadRelation(): string
+    {
+        return 'videoUpload';
+    }
 
     protected $casts = [
         'overview'                 => 'array',

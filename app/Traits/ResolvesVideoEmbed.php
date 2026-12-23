@@ -9,12 +9,22 @@ namespace App\Traits;
  *  upload_id/upload (an uploaded file always wins over a link). */
 trait ResolvesVideoEmbed
 {
-    /** Override these two in the using model when it already has its own
-     *  upload_id/upload() for something else (e.g. Program, whose upload_id
-     *  is its course image) - point them at the video-specific column and
-     *  relation instead. */
-    protected $videoEmbedUploadIdField  = 'upload_id';
-    protected $videoEmbedUploadRelation = 'upload';
+    /** Override these two methods in the using model when it already has its
+     *  own upload_id/upload() for something else (e.g. Program, whose
+     *  upload_id is its course image) - point them at the video-specific
+     *  column and relation instead. Methods, not properties: a class can't
+     *  redeclare a trait's property with a different default value (PHP
+     *  fatals as "incompatible"), but overriding a trait's method is always
+     *  fine. */
+    protected function videoEmbedUploadIdField(): string
+    {
+        return 'upload_id';
+    }
+
+    protected function videoEmbedUploadRelation(): string
+    {
+        return 'upload';
+    }
 
     /** True only for platforms whose embed genuinely supports autoplay.
      *  Instagram's embed widget has no autoplay parameter at all — the
@@ -26,8 +36,8 @@ trait ResolvesVideoEmbed
 
     public function resolveEmbed(): array
     {
-        $uploadId = $this->{$this->videoEmbedUploadIdField};
-        $relation = $this->videoEmbedUploadRelation;
+        $uploadId = $this->{$this->videoEmbedUploadIdField()};
+        $relation = $this->videoEmbedUploadRelation();
         if (!empty($uploadId) && method_exists($this, $relation) && $this->{$relation}) {
             return ['type' => 'file', 'src' => globalAsset($this->{$relation}->path), 'thumb' => null];
         }
