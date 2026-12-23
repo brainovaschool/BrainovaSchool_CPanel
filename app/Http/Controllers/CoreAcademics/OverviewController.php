@@ -95,10 +95,15 @@ class OverviewController extends Controller
         return ProgramCategory::where('key', 'academics_boost')->with('upload')->first();
     }
 
+    /** Not scoped to active() - a teacher (or coordinator/approver)
+     *  authorized for this category should still find a course assigned to
+     *  them here, in this dropdown, while it's "Coming Soon" and not yet
+     *  launched to students, not only once it goes live. (Featured Courses
+     *  above, the public-style catalog, stays active()-only on purpose.) */
     private function courseOptions(?ProgramCategory $category)
     {
         $scopedIds = $this->scopedProgramIds();
-        return Program::active()
+        return Program::query()
             ->when($category, fn ($q) => $q->where('program_category_id', $category->id))
             ->when($scopedIds !== null, fn ($q) => $q->whereIn('id', $scopedIds))
             ->orderBy('sort_order')

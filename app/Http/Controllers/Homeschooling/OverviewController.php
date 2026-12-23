@@ -42,9 +42,13 @@ class OverviewController extends Controller
         return ProgramCategory::where('key', 'homeschooling')->with('upload')->first();
     }
 
+    /** Not scoped to active() - an authorized viewer should still find a
+     *  course here, in this dropdown, while it's "Coming Soon" and not yet
+     *  launched to students, not only once it goes live. (Featured Courses
+     *  above, the public-style catalog, stays active()-only on purpose.) */
     private function courseOptions(?ProgramCategory $category)
     {
-        return Program::active()
+        return Program::query()
             ->when($category, fn ($q) => $q->where('program_category_id', $category->id))
             ->orderBy('sort_order')
             ->get(['id', 'title']);
