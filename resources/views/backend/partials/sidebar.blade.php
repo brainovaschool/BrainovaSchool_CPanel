@@ -465,8 +465,15 @@
                     </li>
                 @endif
                 <!-- Staff Zone end -->
-                {{-- Teacher Zone: everything classroom-facing in one place —
-                     Class Content (curriculum), Homework, Exam (Examination +
+                {{-- Learning Hub (was "Teacher Zone" - renamed and given its
+                     own Overview tab, below, that browses Academics Boost/
+                     Beyond Academics/Beyond Screens/Homeschooling together
+                     instead of needing their own separate top-level
+                     sections; those 4 sections above are untouched for now
+                     since their Course Details/Progress & Report are still
+                     reachable from Courses below, not yet retired):
+                     everything classroom-facing in one place — Class
+                     Content (curriculum), Homework, Exam (Examination +
                      Online Examination), and the AI/analytics tools — kept
                      apart from Staff Zone above, which is internal
                      team/social tooling, not classroom work. --}}
@@ -475,12 +482,15 @@
                         || ((hasPermission('ai_help_teacher_read') || hasPermission('skill_mastery_report_read')) && hasFeature('teacher_tools'))
                         || ((hasPermission('exam_type_read') || hasPermission('marks_grade_read') || hasPermission('exam_assign_read') || hasPermission('marks_register_read') || hasPermission('exam_setting_read')) && hasFeature('examination'))
                         || ((hasPermission('question_group_read') || hasPermission('question_bank_read') || hasPermission('online_exam_read') || hasPermission('online_exam_type_read')) && hasFeature('online_examination'))))
-                    <li class="sidebar-menu-item {{ set_menu(['class-content*', 'homework*', 'ai-help-teacher*', 'skill-mastery-report*', 'exam-type*', 'marks-grade*', 'exam-assign*', 'marks-register*', 'examination-settings*', 'question-group*', 'question-bank*', 'online-exam*', 'online-exam-type*']) }}">
+                    <li class="sidebar-menu-item {{ set_menu(['learning-hub*', 'class-content*', 'homework*', 'ai-help-teacher*', 'skill-mastery-report*', 'exam-type*', 'marks-grade*', 'exam-assign*', 'marks-register*', 'examination-settings*', 'question-group*', 'question-bank*', 'online-exam*', 'online-exam-type*']) }}">
                         <a class="parent-item-content has-arrow">
                             <i class="las la-chalkboard-teacher"></i>
-                            <span class="on-half-expanded">Teacher Zone</span>
+                            <span class="on-half-expanded">Learning Hub</span>
                         </a>
                         <ul class="child-menu-list">
+                            <li class="sidebar-menu-item {{ set_menu(['learning-hub/overview']) }}">
+                                <a href="{{ route('learning-hub.overview') }}">Overview</a>
+                            </li>
                             @if ((hasPermission('class_content_read') || hasPermission('class_content_coordinator_review') || hasPermission('class_content_approve')) && hasFeature('class_content'))
                                 <li class="sidebar-menu-item {{ set_menu(['class-content*']) }}">
                                     <a class="has-arrow">Class Content</a>

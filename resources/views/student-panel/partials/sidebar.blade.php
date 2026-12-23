@@ -16,6 +16,25 @@
                     </a>
                 </li>
 
+                {{-- Learning Hub - the same renamed/merged entry point the
+                     admin/teacher sidebar now has, scoped to just an
+                     Overview tab for a student (no Grading/Homeworks/Exam -
+                     those are teacher tools). Shown to every student, not
+                     gated to enrollment, same as the category Overview
+                     pages below (their own Featured Courses is a catalog
+                     to browse, not limited to what's already enrolled). --}}
+                <li class="sidebar-menu-item {{ set_menu(['student-panel-course/learning-hub*']) }}">
+                    <a class="parent-item-content has-arrow">
+                        <i class="las la-graduation-cap"></i>
+                        <span class="on-half-expanded">Learning Hub</span>
+                    </a>
+                    <ul class="child-menu-list">
+                        <li class="sidebar-menu-item {{ set_menu(['student-panel-course/learning-hub/overview']) }}">
+                            <a href="{{ route('student-panel-course.learning-hub-overview') }}">Overview</a>
+                        </li>
+                    </ul>
+                </li>
+
                 {{-- The same 4 Course Catalogue categories the admin/teacher
                      sidebar shows (Homeschooling, Academics Boost, Beyond
                      Academics, Beyond Screens), each its own expandable

@@ -30,6 +30,34 @@ class CourseCategoryController extends Controller
         }
     }
 
+    /** Learning Hub > Overview - the same catalog-browse page the admin/
+     *  teacher side has (LearningHubOverviewController), scoped identically
+     *  (every active Program across all 4 categories, bulleted by
+     *  category) since this isn't limited to what the student is enrolled
+     *  in - same as each category's own existing "Featured Courses"
+     *  section above, which is unscoped for the same reason. */
+    public function learningHubOverview(Request $request)
+    {
+        $categories = \App\Models\WebsiteSetup\ProgramCategory::whereIn('key', ['homeschooling', 'academics_boost', 'beyond_academics', 'beyond_screens'])
+            ->orderBy('sort_order')->get()->keyBy('key');
+
+        $selectedKey = $request->query('category');
+        $selected    = $selectedKey ? $categories->get($selectedKey) : null;
+
+        $data['categories']  = $categories;
+        $data['selectedKey'] = $selected ? $selectedKey : null;
+        $data['programs']    = \App\Models\WebsiteSetup\Program::active()
+            ->when($selected, fn ($q) => $q->where('program_category_id', $selected->id))
+            ->when(!$selected, fn ($q) => $q->whereIn('program_category_id', $categories->pluck('id')))
+            ->with(['upload', 'category'])
+            ->orderBy('sort_order')
+            ->get();
+
+        $data['title'] = 'Learning Hub — Overview';
+
+        return view('student-panel.course-category.learning-hub-overview', compact('data'));
+    }
+
     public function overview(string $category)
     {
         $this->assertCategory($category);
