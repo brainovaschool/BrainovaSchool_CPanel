@@ -786,3 +786,16 @@ a.fe-filter-pill:hover {
   line-height: 1.2;
   color: #333333;
 }
+
+/* Course videos are recorded portrait (1080x1920) - the embed partial's
+   inline 16:9 box (padding-top:56.25%) left empty bars either side.
+   If a landscape video is ever added, give it a different wrapper class
+   instead of removing this - don't make this one generic. */
+.fe-course-sidebar-video > div {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  padding-top: 0 !important;
+  aspect-ratio: 9 / 16;
+}
