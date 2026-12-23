@@ -26,7 +26,7 @@
         <span class="cc-cd-sub-chev">&#9662;</span>
     </summary>
     <div class="cc-cd-sub-body">
-        <p class="cc-cd-desc cc-cd-desc--sm cc-cd-sub-title">{{ $pc->{$sp_type . '_title'} }}</p>
+        <p class="cc-cd-desc cc-cd-desc--sm cc-cd-sub-title">{{ \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($pc->{$sp_type . '_title'}) }}</p>
         @if ($pc->{$sp_type . '_description'})
             <p class="cc-cd-desc cc-cd-desc--sm">{{ $pc->{$sp_type . '_description'} }}</p>
         @endif

@@ -21,6 +21,21 @@ class ProgramClassMaterial extends BaseModel
     public const PENDING_SUBMITTED            = 'submitted';
     public const PENDING_COORDINATOR_REVIEWED = 'coordinator_reviewed';
 
+    /** How a Resources-list label/title should actually be shown - never
+     *  changes what's stored, only what's displayed. Strips a trailing
+     *  lesson-number suffix like " 1.1.1" (the lesson's own number badge
+     *  already shows it, so repeating it on every resource was just
+     *  noise), and normalises a plain "Slides"/"Slides (PowerPoint)" label
+     *  to "Presentation", the name used everywhere else on the page. */
+    public static function displayLabel(?string $label): string
+    {
+        $label = trim(preg_replace('/\s+\d+(\.\d+)*$/', '', (string) $label));
+        if (preg_match('/^slides(\s*\(.*\))?$/i', $label)) {
+            return 'Presentation';
+        }
+        return $label;
+    }
+
     /** A Resource belongs to exactly one of these three - whichever owner
      *  column (program_class_id/program_module_id/program_unit_id) is set
      *  on this row decides which. Enforced in code (quickAdd() etc.), not

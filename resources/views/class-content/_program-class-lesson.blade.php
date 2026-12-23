@@ -79,9 +79,9 @@
                 // carried along too (not just for display) so the Upload/Mod/review UI
                 // below can call ProgramClass::hasPendingRevision($type) etc. per item.
                 $cd_extraItems = [];
-                if ($pc->hasProject())    { $cd_extraItems[] = ['project',    '🏆', 'Project',    $pc->project_title,    $pc->project_description,    $pc->hasFile('project')    ? $pc->fileDownloadUrl('project')    : $pc->project_link_url]; }
-                if ($pc->hasWorksheet())  { $cd_extraItems[] = ['worksheet',  '📝', 'Worksheet',  $pc->worksheet_title,  $pc->worksheet_description,  $pc->hasFile('worksheet')  ? $pc->fileDownloadUrl('worksheet')  : $pc->worksheet_link_url]; }
-                if ($pc->hasAssignment()) { $cd_extraItems[] = ['assignment', '📋', 'Assignment', $pc->assignment_title, $pc->assignment_description, $pc->hasFile('assignment') ? $pc->fileDownloadUrl('assignment') : $pc->assignment_link_url]; }
+                if ($pc->hasProject())    { $cd_extraItems[] = ['project',    '🏆', 'Project',    \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($pc->project_title),    $pc->project_description,    $pc->hasFile('project')    ? $pc->fileDownloadUrl('project')    : $pc->project_link_url]; }
+                if ($pc->hasWorksheet())  { $cd_extraItems[] = ['worksheet',  '📝', 'Worksheet',  \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($pc->worksheet_title),  $pc->worksheet_description,  $pc->hasFile('worksheet')  ? $pc->fileDownloadUrl('worksheet')  : $pc->worksheet_link_url]; }
+                if ($pc->hasAssignment()) { $cd_extraItems[] = ['assignment', '📋', 'Assignment', \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($pc->assignment_title), $pc->assignment_description, $pc->hasFile('assignment') ? $pc->fileDownloadUrl('assignment') : $pc->assignment_link_url]; }
             @endphp
             <details class="cc-cd-sub" data-section="materials" open>
                 <summary>
@@ -111,7 +111,7 @@
                                                 <div class="cc-cd-res-item">
                                                     <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
                                                         <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
-                                                        <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                                        <span class="cc-cd-res-name">{{ \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($m->label) }}</span>
                                                     </button>
                                                     @if ($m->hasPendingRevision())
                                                         <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
@@ -175,7 +175,7 @@
                                                 <span class="cc-cd-res-btn">
                                                     <span class="cc-cd-ico">{{ $cd_icon }}</span>
                                                     <span class="cc-cd-res-name">
-                                                        {{ $cd_kind }}: {{ $cd_title }}
+                                                        {{ $cd_title }}
                                                         @if ($cd_desc)
                                                             <br><small class="cc-cd-res-desc">{{ $cd_desc }}</small>
                                                         @endif

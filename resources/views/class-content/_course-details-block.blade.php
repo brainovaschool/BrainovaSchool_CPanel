@@ -376,7 +376,7 @@
                                 <div class="cc-cd-res-item">
                                     <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('program-class-material.preview-url', $m->id) }}">
                                         <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
-                                        <span class="cc-cd-res-name">{{ $m->label }}</span>
+                                        <span class="cc-cd-res-name">{{ \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($m->label) }}</span>
                                     </button>
                                     @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download))
                                         <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener" title="Download"><i class="fa-solid fa-circle-down"></i></a>
