@@ -108,13 +108,13 @@
                                                         <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
                                                     @endif
                                                     @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download))
-                                                        <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                                        <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener" title="Download"><i class="fa-solid fa-circle-down"></i></a>
                                                     @endif
                                                 </div>
 
                                                 @if ($cd_can_manage && !$m->hasPendingRevision())
                                                     <details class="cc-cd-upload-details">
-                                                        <summary class="cc-cd-upload-summary">Upload a replacement</summary>
+                                                        <summary class="cc-cd-upload-summary" title="Upload a replacement"><i class="fa-solid fa-circle-up"></i></summary>
                                                         <form action="{{ route('program-class-material.upload-revision', $m->id) }}" method="post" enctype="multipart/form-data" class="cc-cd-res-add-form">
                                                             @csrf
                                                             <div class="ot_fileUploader left-side">
@@ -176,13 +176,13 @@
                                                     <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
                                                 @endif
                                                 @if ($cd_url)
-                                                    <a class="cc-cd-download-btn" href="{{ $cd_url }}" target="_blank" rel="noopener">Open</a>
+                                                    <a class="cc-cd-download-btn" href="{{ $cd_url }}" target="_blank" rel="noopener" title="Open"><i class="fa-solid fa-circle-down"></i></a>
                                                 @endif
                                             </div>
 
                                             @if ($cd_can_manage && !$cd_extraHasPending)
                                                 <details class="cc-cd-upload-details">
-                                                    <summary class="cc-cd-upload-summary">Upload a replacement</summary>
+                                                    <summary class="cc-cd-upload-summary" title="Upload a replacement"><i class="fa-solid fa-circle-up"></i></summary>
                                                     <form action="{{ route('program-class-file.upload-revision', [$pc->id, $cd_type]) }}" method="post" enctype="multipart/form-data" class="cc-cd-res-add-form">
                                                         @csrf
                                                         <div class="ot_fileUploader left-side">

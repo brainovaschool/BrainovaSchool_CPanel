@@ -466,7 +466,7 @@
                                                                     <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : '🔗' }}</span>
                                                                     <span class="cc-cd-res-name">{{ $m->label }}</span>
                                                                 </button>
-                                                                <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                                                <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener" title="Download"><i class="fa-solid fa-circle-down"></i></a>
                                                             </li>
                                                         @endforeach
                                                         @if ($lesson->hasProject())
@@ -481,7 +481,7 @@
                                                                     </span>
                                                                 </span>
                                                                 @if ($lesson->project_link_url)
-                                                                    <a class="cc-cd-download-btn" href="{{ $lesson->project_link_url }}" target="_blank" rel="noopener">Open</a>
+                                                                    <a class="cc-cd-download-btn" href="{{ $lesson->project_link_url }}" target="_blank" rel="noopener" title="Open"><i class="fa-solid fa-circle-down"></i></a>
                                                                 @endif
                                                             </li>
                                                         @endif
@@ -785,8 +785,12 @@
             background: var(--bn-primary-tint-2, #dbeafe);
             border-color: var(--bn-primary-tint-border, #bfdbfe);
         }
-        .cc-cd-download-btn { flex-shrink: 0; font-weight: 700; font-size: 0.82rem; color: #0097b2; text-decoration: none; }
-        .cc-cd-download-btn:hover { text-decoration: underline; }
+        {{-- Icon-only now (was a "Download"/"Open" text link) so a long
+             resource name has the room instead of wrapping letter by
+             letter in its narrow column - see .cc-cd-upload-summary
+             below for the matching upload-side icon. --}}
+        .cc-cd-download-btn { flex-shrink: 0; font-size: 1.05rem; color: #0097b2; text-decoration: none; line-height: 1; padding: 2px; }
+        .cc-cd-download-btn:hover { color: #065f73; }
         .cc-cd-res-preview-col { display: flex; }
         .cc-cd-res-add-form {
             display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
@@ -805,7 +809,13 @@
             border-radius: 999px; font-size: 0.72rem; font-weight: 700; padding: 1px 8px;
         }
         .cc-cd-upload-details { margin-top: 0.3rem; }
-        .cc-cd-upload-summary { cursor: pointer; font-size: 0.82rem; font-weight: 700; color: #0097b2; }
+        {{-- Icon-only now (was "Upload a replacement" text) - same reason
+             as .cc-cd-download-btn above. list-style/marker suppressed
+             same as this file's other <summary> toggles, so it isn't a
+             disclosure triangle next to an unrelated icon. --}}
+        .cc-cd-upload-summary { cursor: pointer; font-size: 1.05rem; color: #0097b2; line-height: 1; padding: 2px; list-style: none; }
+        .cc-cd-upload-summary::-webkit-details-marker { display: none; }
+        .cc-cd-upload-summary:hover { color: #065f73; }
         .cc-cd-mod-review {
             margin-top: 0.4rem; padding: 0.5rem 0.6rem; border-radius: 8px;
             background: #fffbeb; border: 1px solid #fde68a;

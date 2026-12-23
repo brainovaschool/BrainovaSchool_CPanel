@@ -27,7 +27,7 @@
                                         <span class="cc-cd-res-name">{{ $m->label }}</span>
                                     </button>
                                     @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download))
-                                        <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
+                                        <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener" title="Download"><i class="fa-solid fa-circle-down"></i></a>
                                     @endif
                                 </li>
                             @endif

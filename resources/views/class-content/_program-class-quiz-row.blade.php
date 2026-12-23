@@ -13,7 +13,7 @@
         {{-- Same Download affordance every other resource already has - the
              questions themselves, not just a preview, to make this
              consistent with Materials/Project/Worksheet/Assignment. --}}
-        <a class="cc-cd-download-btn" href="{{ route('program-class.quiz-csv', $pc->id) }}" target="_blank" rel="noopener">Download CSV</a>
+        <a class="cc-cd-download-btn" href="{{ route('program-class.quiz-csv', $pc->id) }}" target="_blank" rel="noopener" title="Download CSV"><i class="fa-solid fa-circle-down"></i></a>
     @endif
     @if ($pc->hasPendingRevision('quiz'))
         <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
@@ -22,7 +22,7 @@
 
 @if ($cd_can_manage && !$pc->hasPendingRevision('quiz'))
     <details class="cc-cd-upload-details">
-        <summary class="cc-cd-upload-summary">Upload a replacement</summary>
+        <summary class="cc-cd-upload-summary" title="Upload a replacement"><i class="fa-solid fa-circle-up"></i></summary>
         <form action="{{ route('program-class-file.upload-revision', [$pc->id, 'quiz']) }}" method="post" enctype="multipart/form-data" class="cc-cd-res-add-form">
             @csrf
             <div class="ot_fileUploader left-side">
