@@ -216,6 +216,13 @@
 
                     <p class="description_1 mb_20">{{ $data['trust']['body'] ?? '' }}</p>
                     <a href="{{ route('frontend.contact') }}" class="theme_btn small_btn3 min_windth_150 text-center w-100 d-inline-flex justify-content-center">{{ ___('frontend.contact_us') }}</a>
+
+                    @if ($course->showsVideo())
+                        <div class="fe-course-sidebar-video mt_30">
+                            <h4 class="font_24 f_w_400 mb_15">Watch the program</h4>
+                            @include('class-content._video-embed', ['video' => $course])
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

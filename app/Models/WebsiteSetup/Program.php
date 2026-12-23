@@ -8,14 +8,21 @@ use App\Models\Academic\Subject;
 use App\Models\ClassContent\ClassContentModule;
 use App\Models\Staff\Staff;
 use App\Models\Upload;
+use App\Traits\ResolvesVideoEmbed;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Program extends Model
 {
     use HasFactory;
+    use ResolvesVideoEmbed;
 
     protected $guarded = ['id'];
+
+    /** Program already has its own upload_id/upload() for the course image
+     *  - point ResolvesVideoEmbed at the separate video columns instead. */
+    protected $videoEmbedUploadIdField  = 'video_upload_id';
+    protected $videoEmbedUploadRelation = 'videoUpload';
 
     protected $casts = [
         'overview'                 => 'array',
@@ -66,6 +73,26 @@ class Program extends Model
     public function upload()
     {
         return $this->belongsTo(Upload::class, 'upload_id', 'id');
+    }
+
+    /** The course video's own uploaded file (as opposed to a pasted link,
+     *  video_url) - separate from upload()/upload_id, the course image. */
+    public function videoUpload()
+    {
+        return $this->belongsTo(Upload::class, 'video_upload_id', 'id');
+    }
+
+    public function hasVideo(): bool
+    {
+        return (bool) ($this->video_upload_id || $this->video_url);
+    }
+
+    /** Course Details' right sidebar only shows the video for Academics
+     *  Boost / Beyond Academics / Beyond Screens for now - Homeschooling
+     *  is left out deliberately (see ProgramCategory's `key` column). */
+    public function showsVideo(): bool
+    {
+        return $this->hasVideo() && $this->category?->key !== 'homeschooling';
     }
 
     /** The fixed accent-colour choices the Program form's "Accent Colour"

@@ -9,6 +9,13 @@ namespace App\Traits;
  *  upload_id/upload (an uploaded file always wins over a link). */
 trait ResolvesVideoEmbed
 {
+    /** Override these two in the using model when it already has its own
+     *  upload_id/upload() for something else (e.g. Program, whose upload_id
+     *  is its course image) - point them at the video-specific column and
+     *  relation instead. */
+    protected $videoEmbedUploadIdField  = 'upload_id';
+    protected $videoEmbedUploadRelation = 'upload';
+
     /** True only for platforms whose embed genuinely supports autoplay.
      *  Instagram's embed widget has no autoplay parameter at all — the
      *  admin checkbox is ignored for it rather than silently failing. */
@@ -19,8 +26,10 @@ trait ResolvesVideoEmbed
 
     public function resolveEmbed(): array
     {
-        if (!empty($this->upload_id) && method_exists($this, 'upload') && $this->upload) {
-            return ['type' => 'file', 'src' => globalAsset($this->upload->path), 'thumb' => null];
+        $uploadId = $this->{$this->videoEmbedUploadIdField};
+        $relation = $this->videoEmbedUploadRelation;
+        if (!empty($uploadId) && method_exists($this, $relation) && $this->{$relation}) {
+            return ['type' => 'file', 'src' => globalAsset($this->{$relation}->path), 'thumb' => null];
         }
 
         $url  = trim((string) $this->video_url);

@@ -90,6 +90,7 @@ class ProgramRepository
         try {
             $row = $this->program->findOrFail($id);
             $this->UploadImageDelete($row->upload_id);
+            $this->UploadImageDelete($row->video_upload_id);
             $row->delete();
 
             DB::commit();
@@ -106,6 +107,7 @@ class ProgramRepository
         try {
             foreach ($this->program->whereIn('id', $ids)->get() as $row) {
                 $this->UploadImageDelete($row->upload_id);
+                $this->UploadImageDelete($row->video_upload_id);
                 $row->delete();
             }
             DB::commit();
@@ -152,6 +154,7 @@ class ProgramRepository
         $row->price               = $request->price;
         $row->accent              = $request->accent ?: 'teal';
         $row->image_url           = $request->image_url;
+        $this->fillVideo($row, $request);
         $row->meta_description    = $request->meta_description;
         $row->overview            = $this->linesToArray($request->overview);
         $row->highlights          = $this->linesToArray($request->highlights);
@@ -160,6 +163,28 @@ class ProgramRepository
         $row->format              = $request->format;
         $row->sort_order          = (int) $request->sort_order;
         $row->status              = $request->status;
+    }
+
+    /** A pasted link and an uploaded file are mutually exclusive - whichever
+     *  one the admin just supplied wins, and if that means switching away
+     *  from an old uploaded file, it's deleted rather than left orphaned in
+     *  storage (same rule as HomeVideoRepository::fill()). Leaving both
+     *  blank on an update keeps whatever video was already saved. */
+    private function fillVideo(Program $row, $request): void
+    {
+        if ($request->hasFile('video_file')) {
+            if ($row->video_upload_id) {
+                $this->UploadImageDelete($row->video_upload_id);
+            }
+            $row->video_upload_id = $this->UploadImageCreate($request->file('video_file'), 'backend/uploads/programs/videos');
+            $row->video_url = null;
+        } elseif ($request->filled('video_url')) {
+            if ($row->video_upload_id) {
+                $this->UploadImageDelete($row->video_upload_id);
+                $row->video_upload_id = null;
+            }
+            $row->video_url = trim((string) $request->video_url);
+        }
     }
 
     /** The Class time picker submits two 24h HH:MM values; this composes
