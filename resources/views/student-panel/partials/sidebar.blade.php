@@ -17,12 +17,16 @@
                 </li>
 
                 {{-- Learning Hub - the same renamed/merged entry point the
-                     admin/teacher sidebar now has, scoped to just an
-                     Overview tab for a student (no Grading/Homeworks/Exam -
-                     those are teacher tools). Shown to every student, not
-                     gated to enrollment, same as the category Overview
-                     pages below (their own Featured Courses is a catalog
-                     to browse, not limited to what's already enrolled). --}}
+                     admin/teacher sidebar now has. Overview browses every
+                     active course across all 4 categories (not gated to
+                     enrollment - a catalog, same as each category's old
+                     Featured Courses). Courses lists only what this
+                     student is actually enrolled in, and replaces the 4
+                     separate category sections (Homeschooling, Academics
+                     Boost, Beyond Academics, Beyond Screens) that used to
+                     sit below this - each one's own Overview/Course
+                     Details/Progress & Report is now reachable from here
+                     instead, so those 4 sections were removed. --}}
                 <li class="sidebar-menu-item {{ set_menu(['student-panel-course/learning-hub*']) }}">
                     <a class="parent-item-content has-arrow">
                         <i class="las la-graduation-cap"></i>
@@ -32,39 +36,11 @@
                         <li class="sidebar-menu-item {{ set_menu(['student-panel-course/learning-hub/overview']) }}">
                             <a href="{{ route('student-panel-course.learning-hub-overview') }}">Overview</a>
                         </li>
+                        <li class="sidebar-menu-item {{ set_menu(['student-panel-course/learning-hub/courses']) }}">
+                            <a href="{{ route('student-panel-course.learning-hub-courses') }}">Courses</a>
+                        </li>
                     </ul>
                 </li>
-
-                {{-- The same 4 Course Catalogue categories the admin/teacher
-                     sidebar shows (Homeschooling, Academics Boost, Beyond
-                     Academics, Beyond Screens), each its own expandable
-                     Overview/Course Details/Progress & Report section -
-                     only shown for a category this student is actually
-                     enrolled in a Program for. --}}
-                @php($spEnrolledCategories = auth()->user()->student ? auth()->user()->student->programs()->active()->with('category')->get()->pluck('category.name')->filter()->unique() : collect())
-                {{-- Same icon per category as the admin/teacher sidebar. --}}
-                @php($spCategoryIcons = ['homeschooling' => 'la-home', 'academics-boost' => 'la-school', 'beyond-academics' => 'la-rocket', 'beyond-screens' => 'la-paint-brush'])
-                @foreach (\App\Repositories\StudentPanel\CourseCategoryRepository::CATEGORIES as $spSlug => $spCategoryName)
-                    @if ($spEnrolledCategories->contains($spCategoryName))
-                        <li class="sidebar-menu-item {{ set_menu(["student-panel-course/{$spSlug}*"]) }}">
-                            <a class="parent-item-content has-arrow">
-                                <i class="las {{ $spCategoryIcons[$spSlug] ?? 'la-book-open' }}"></i>
-                                <span class="on-half-expanded">{{ $spCategoryName }}</span>
-                            </a>
-                            <ul class="child-menu-list">
-                                <li class="sidebar-menu-item {{ set_menu(["student-panel-course/{$spSlug}/overview"]) }}">
-                                    <a href="{{ route('student-panel-course.overview', $spSlug) }}">Overview</a>
-                                </li>
-                                <li class="sidebar-menu-item {{ set_menu(["student-panel-course/{$spSlug}/course-details"]) }}">
-                                    <a href="{{ route('student-panel-course.course-details', $spSlug) }}">Course Details</a>
-                                </li>
-                                <li class="sidebar-menu-item {{ set_menu(["student-panel-course/{$spSlug}/progress-report"]) }}">
-                                    <a href="{{ route('student-panel-course.progress-report', $spSlug) }}">Progress &amp; Report</a>
-                                </li>
-                            </ul>
-                        </li>
-                    @endif
-                @endforeach
 
                 <li class="sidebar-menu-item {{ set_menu(['student-panel-ai-help*']) }}">
                     <a href="{{ route('student-panel-ai-help.index') }}" class="parent-item-content">

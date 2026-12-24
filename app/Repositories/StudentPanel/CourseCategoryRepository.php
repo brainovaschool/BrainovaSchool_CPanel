@@ -88,6 +88,19 @@ class CourseCategoryRepository
         return route('student-panel-course.course-details', $slug) . '?program=' . $program->id;
     }
 
+    /** Same mapping as courseDetailsUrl() above, for Progress & Report -
+     *  Learning Hub > Courses (the student-facing counterpart to the
+     *  admin/teacher one) links each enrolled course to both. */
+    public function progressReportUrl(Program $program): string
+    {
+        $slug = array_search($program->category?->key, self::CATEGORY_KEYS, true);
+        if ($slug === false) {
+            return route('student-panel-dashboard.index');
+        }
+
+        return route('student-panel-course.progress-report', $slug) . '?program=' . $program->id;
+    }
+
     /** This student's own enrolled, active Programs in this category -
      *  what both Course Details and Progress & Report pick a course
      *  from. Deliberately NOT what the Overview page's Featured Courses

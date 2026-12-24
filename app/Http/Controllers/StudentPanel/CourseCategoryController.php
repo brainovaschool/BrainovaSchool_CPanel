@@ -59,6 +59,33 @@ class CourseCategoryController extends Controller
         return view('student-panel.course-category.learning-hub-overview', compact('data'));
     }
 
+    /** Learning Hub > Courses - the student-facing counterpart to the
+     *  admin/teacher Learning Hub > Courses page (ProgramCourseHubController):
+     *  every course this student is actively enrolled in (any category),
+     *  one place to jump into its Course Details or Progress & Report,
+     *  instead of needing that category's own sidebar section. */
+    public function learningHubCourses()
+    {
+        $student  = Auth::user()->student;
+        $programs = $student
+            ? $student->programs()->active()->with('category')->orderBy('sort_order')->get()
+            : collect();
+
+        $courses = $programs->map(function ($program) {
+            return [
+                'program'          => $program,
+                'category'         => $program->category?->name ?? 'Uncategorized',
+                'courseDetailsUrl' => $this->repo->courseDetailsUrl($program),
+                'progressUrl'      => $this->repo->progressReportUrl($program),
+            ];
+        });
+
+        $data['title']      = 'Learning Hub — Courses';
+        $data['byCategory'] = $courses->groupBy('category');
+
+        return view('student-panel.course-category.learning-hub-courses', compact('data'));
+    }
+
     public function overview(string $category)
     {
         $this->assertCategory($category);

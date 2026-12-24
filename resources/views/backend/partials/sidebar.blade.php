@@ -14,106 +14,20 @@
                     </a>
                 </li>
 
-                {{-- The five Course Catalogue categories, each its own
-                     top-level section - same order as Our Programs:
-                     Homeschooling, Academics Boost (was "Core Academics" -
-                     route/controller keep the old internal name, only the
-                     category name changed), Beyond Academics, Beyond
-                     Screens. Social Clubs doesn't have one yet. Homeschooling
-                     and Beyond Screens stay admin-only for now. Academics
-                     Boost and Beyond Academics also open for a teacher who's
-                     actually assigned (Program::teachers()) to a program in
-                     that specific category - isTeachingStaff() alone (just
-                     "is a teacher at all") used to gate Beyond Academics,
-                     which wrongly opened it for every teacher regardless of
-                     what they're actually assigned to. --}}
-                @if (auth()->user()?->role_id == 1)
-                    <li class="sidebar-menu-item {{ set_menu(['homeschooling*']) }}">
-                        <a class="parent-item-content has-arrow">
-                            <i class="las la-home"></i>
-                            <span class="on-half-expanded">Homeschooling</span>
-                        </a>
-                        <ul class="child-menu-list">
-                            <li class="sidebar-menu-item {{ set_menu(['homeschooling/overview']) }}">
-                                <a href="{{ route('homeschooling.overview') }}">Overview</a>
-                            </li>
-                            <li class="sidebar-menu-item {{ set_menu(['homeschooling/course-details']) }}">
-                                <a href="{{ route('homeschooling.course-details') }}">Course Details</a>
-                            </li>
-                            <li class="sidebar-menu-item {{ set_menu(['homeschooling/progress-report']) }}">
-                                <a href="{{ route('homeschooling.progress-report') }}">Progress &amp; Report</a>
-                            </li>
-                        </ul>
-                    </li>
-                @endif
-
-                @if (auth()->user()?->role_id == 1 || teachesInCategory('Academics Boost') || hasPermission('class_content_coordinator_review') || hasPermission('class_content_approve'))
-                    <li class="sidebar-menu-item {{ set_menu(['core-academics*']) }}">
-                        <a class="parent-item-content has-arrow">
-                            <i class="las la-school"></i>
-                            <span class="on-half-expanded">Academics Boost</span>
-                        </a>
-                        <ul class="child-menu-list">
-                            <li class="sidebar-menu-item {{ set_menu(['core-academics/overview']) }}">
-                                <a href="{{ route('core-academics.overview') }}">Overview</a>
-                            </li>
-                            <li class="sidebar-menu-item {{ set_menu(['core-academics/course-details']) }}">
-                                <a href="{{ route('core-academics.course-details') }}">Course Details</a>
-                            </li>
-                            <li class="sidebar-menu-item {{ set_menu(['core-academics/progress-report']) }}">
-                                <a href="{{ route('core-academics.progress-report') }}">Progress &amp; Report</a>
-                            </li>
-                        </ul>
-                    </li>
-                @endif
-
-                {{-- The Program Category row was named "Beyond Acedamics" (typo) -
-                     fixed repo-wide, including the DB row itself, by the
-                     website fix list (T8). teachesInCategory() has to be
-                     given the exact stored name or it never matches any
-                     Program, no matter how correctly a teacher is assigned
-                     to one - this is why an assigned teacher's tab never
-                     showed up before. Run /db/migrate/{key} after deploying,
-                     or this still won't match the (still-misspelled) live row. --}}
-                @if (auth()->user()?->role_id == 1 || teachesInCategory('Beyond Academics') || hasPermission('class_content_coordinator_review') || hasPermission('class_content_approve'))
-                    <li class="sidebar-menu-item {{ set_menu(['beyond-academics*']) }}">
-                        <a class="parent-item-content has-arrow">
-                            <i class="las la-rocket"></i>
-                            <span class="on-half-expanded">Beyond Academics</span>
-                        </a>
-                        <ul class="child-menu-list">
-                            <li class="sidebar-menu-item {{ set_menu(['beyond-academics/overview']) }}">
-                                <a href="{{ route('beyond-academics.overview') }}">Overview</a>
-                            </li>
-                            <li class="sidebar-menu-item {{ set_menu(['beyond-academics/course-details']) }}">
-                                <a href="{{ route('beyond-academics.course-details') }}">Course Details</a>
-                            </li>
-                            <li class="sidebar-menu-item {{ set_menu(['beyond-academics/progress-report']) }}">
-                                <a href="{{ route('beyond-academics.progress-report') }}">Progress &amp; Report</a>
-                            </li>
-                        </ul>
-                    </li>
-                @endif
-
-                @if (auth()->user()?->role_id == 1)
-                    <li class="sidebar-menu-item {{ set_menu(['beyond-screens*']) }}">
-                        <a class="parent-item-content has-arrow">
-                            <i class="las la-paint-brush"></i>
-                            <span class="on-half-expanded">Beyond Screens</span>
-                        </a>
-                        <ul class="child-menu-list">
-                            <li class="sidebar-menu-item {{ set_menu(['beyond-screens/overview']) }}">
-                                <a href="{{ route('beyond-screens.overview') }}">Overview</a>
-                            </li>
-                            <li class="sidebar-menu-item {{ set_menu(['beyond-screens/course-details']) }}">
-                                <a href="{{ route('beyond-screens.course-details') }}">Course Details</a>
-                            </li>
-                            <li class="sidebar-menu-item {{ set_menu(['beyond-screens/progress-report']) }}">
-                                <a href="{{ route('beyond-screens.progress-report') }}">Progress &amp; Report</a>
-                            </li>
-                        </ul>
-                    </li>
-                @endif
+                {{-- The 4 Course Catalogue categories (Homeschooling,
+                     Academics Boost, Beyond Academics, Beyond Screens) used
+                     to each have their own top-level section here (Overview/
+                     Course Details/Progress & Report). Removed - Learning
+                     Hub's own Overview (all 4 categories, bulleted) and
+                     Courses (every program a teacher is actually assigned
+                     to, any category, with Course Details/Grading/Progress
+                     links) now cover exactly the same ground, and do it
+                     more correctly: the old Beyond Screens section had no
+                     teacher access path at all, only Learning Hub > Courses
+                     did. The underlying routes/controllers/views for all 4
+                     categories are untouched - Learning Hub's own pages and
+                     the public site still use them, only this sidebar entry
+                     point was retired. --}}
 
                 @if (hasModule('MultiBranch'))
                     @include('multibranch::layouts.menu')
@@ -467,17 +381,22 @@
                 <!-- Staff Zone end -->
                 {{-- Learning Hub (was "Teacher Zone" - renamed and given its
                      own Overview tab, below, that browses Academics Boost/
-                     Beyond Academics/Beyond Screens/Homeschooling together
-                     instead of needing their own separate top-level
-                     sections; those 4 sections above are untouched for now
-                     since their Course Details/Progress & Report are still
-                     reachable from Courses below, not yet retired):
+                     Beyond Academics/Beyond Screens/Homeschooling together;
+                     those 4 categories' own top-level sidebar sections were
+                     retired now that Overview + Courses below cover the
+                     same Overview/Course Details/Progress & Report ground):
                      everything classroom-facing in one place — Class
                      Content (curriculum), Homework, Exam (Examination +
                      Online Examination), and the AI/analytics tools — kept
                      apart from Staff Zone above, which is internal
-                     team/social tooling, not classroom work. --}}
-                @if (auth()->user()?->role_id == 1 || (((hasPermission('class_content_read') || hasPermission('class_content_coordinator_review') || hasPermission('class_content_approve')) && hasFeature('class_content'))
+                     team/social tooling, not classroom work. isTeachingStaff()
+                     is included directly (not just via the permission
+                     checks below) so a teacher with none of those specific
+                     permissions can still reach Courses/Grading/Progress
+                     Reports, which gate on isTeachingStaff() alone - without
+                     this, such a teacher would lose all access to their
+                     course now that the old per-category sections are gone. --}}
+                @if (auth()->user()?->role_id == 1 || isTeachingStaff() || (((hasPermission('class_content_read') || hasPermission('class_content_coordinator_review') || hasPermission('class_content_approve')) && hasFeature('class_content'))
                         || (hasPermission('homework_read') && hasFeature('homework'))
                         || ((hasPermission('ai_help_teacher_read') || hasPermission('skill_mastery_report_read')) && hasFeature('teacher_tools'))
                         || ((hasPermission('exam_type_read') || hasPermission('marks_grade_read') || hasPermission('exam_assign_read') || hasPermission('marks_register_read') || hasPermission('exam_setting_read')) && hasFeature('examination'))
