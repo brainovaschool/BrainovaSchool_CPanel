@@ -16,6 +16,10 @@ class ProgramClass extends BaseModel
         'submitted_at'            => 'datetime',
         'coordinator_reviewed_at' => 'datetime',
         'approved_at'             => 'datetime',
+        'project_visible'         => 'boolean',
+        'quiz_visible'            => 'boolean',
+        'worksheet_visible'       => 'boolean',
+        'assignment_visible'      => 'boolean',
     ];
 
     public const DRAFT               = 'draft';
@@ -165,6 +169,18 @@ class ProgramClass extends BaseModel
     public function hasAssignment(): bool
     {
         return (bool) $this->assignment_title;
+    }
+
+    /** Whether this gradable item ($type is one of ProgramClassMark::TYPES)
+     *  is both approved AND released to students - approving a lesson no
+     *  longer implies every gradable item on it is visible, a teacher must
+     *  also flip its {$type}_visible switch (default true, so existing
+     *  approved items keep showing until a teacher deliberately hides one).
+     *  Only for the student-facing gate - grading (gradableItems() above)
+     *  must keep seeing every item regardless of release state. */
+    public function isGradableVisible(string $type): bool
+    {
+        return $this->isApproved() && (bool) $this->{"{$type}_visible"};
     }
 
     /** True when $material is clearly a second copy of this lesson's own

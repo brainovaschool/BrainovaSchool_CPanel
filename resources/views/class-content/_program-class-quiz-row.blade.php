@@ -18,6 +18,13 @@
     @if ($pc->hasPendingRevision('quiz'))
         <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
     @endif
+    @if ($cd_can_manage && $pc->isApproved())
+        <label class="cc-cd-release-switch" title="Release to students">
+            <input type="checkbox" class="cc-cd-release-toggle" data-toggle-url="{{ route('program-class-file.toggle-visibility', [$pc->id, 'quiz']) }}" {{ $pc->quiz_visible ? 'checked' : '' }}>
+            <span class="cc-cd-release-track"></span>
+            <span class="cc-cd-release-label">{{ $pc->quiz_visible ? 'Visible to students' : 'Hidden from students' }}</span>
+        </label>
+    @endif
 </div>
 
 @if ($cd_can_manage && !$pc->hasPendingRevision('quiz'))

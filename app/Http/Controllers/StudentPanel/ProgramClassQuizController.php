@@ -45,7 +45,7 @@ class ProgramClassQuizController extends Controller
         $student = Auth::user()->student;
         $class   = ProgramClass::with('program')->find($id);
 
-        if (!$class || !$class->hasQuiz() || !$class->hasQuizQuestions()) {
+        if (!$class || !$class->hasQuiz() || !$class->hasQuizQuestions() || !$class->isGradableVisible('quiz')) {
             return redirect()->route('dashboard')->with('danger', 'Quiz not found.');
         }
 

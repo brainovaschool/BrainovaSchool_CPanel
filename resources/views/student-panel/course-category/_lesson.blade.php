@@ -26,10 +26,10 @@
 
     $sp_chips = [];
     if ($sp_visibleMaterials->isNotEmpty()) { $sp_chips[] = ['📎', $sp_visibleMaterials->count(), 'materials']; }
-    if ($pc->hasQuiz()) { $sp_chips[] = ['❓', 1, 'quiz']; }
-    if ($pc->hasProject()) { $sp_chips[] = ['🏆', 1, 'project']; }
-    if ($pc->hasWorksheet()) { $sp_chips[] = ['📝', 1, 'worksheet']; }
-    if ($pc->hasAssignment()) { $sp_chips[] = ['📋', 1, 'assignment']; }
+    if ($pc->hasQuiz() && $pc->isGradableVisible('quiz')) { $sp_chips[] = ['❓', 1, 'quiz']; }
+    if ($pc->hasProject() && $pc->isGradableVisible('project')) { $sp_chips[] = ['🏆', 1, 'project']; }
+    if ($pc->hasWorksheet() && $pc->isGradableVisible('worksheet')) { $sp_chips[] = ['📝', 1, 'worksheet']; }
+    if ($pc->hasAssignment() && $pc->isGradableVisible('assignment')) { $sp_chips[] = ['📋', 1, 'assignment']; }
     if ($pc->activities->isNotEmpty()) { $sp_chips[] = ['✏️', $pc->activities->count(), 'activities']; }
     if ($pc->outcomes->isNotEmpty()) { $sp_chips[] = ['🎯', $pc->outcomes->count(), 'outcomes']; }
 @endphp
@@ -56,7 +56,10 @@
             <p class="cc-cd-desc cc-cd-desc--sm"><a href="{{ $pc->video_url }}" target="_blank" rel="noopener">Watch recap video &rarr;</a></p>
         @endif
 
-        @if ($sp_visibleMaterials->isNotEmpty() || $pc->hasQuiz())
+        @php
+            $sp_quizVisible = $pc->hasQuiz() && $pc->isGradableVisible('quiz');
+        @endphp
+        @if ($sp_visibleMaterials->isNotEmpty() || $sp_quizVisible)
             @php
                 // Quiz has no generic file upload of its own, just a link -
                 // folded into this same Resources list (as its own line
@@ -89,7 +92,7 @@
                                     @endforeach
                                 </ul>
                             @endif
-                            @if ($pc->hasQuiz())
+                            @if ($sp_quizVisible)
                                 <div class="cc-cd-res-quiz-link">
                                     <a href="{{ $pc->quiz_link_url }}" target="_blank" rel="noopener">❓ Open quiz &rarr;</a>
                                     @if ($sp_quizIsCsv && $sp_quizMark && $sp_quizMark->isGraded())

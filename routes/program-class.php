@@ -165,6 +165,11 @@ Route::middleware(saasMiddleware())->group(function () {
                 Route::get('/program-class/{id}/file/{type}/pending-preview', [ProgramClassFileController::class, 'pendingPreview'])
                     ->name('program-class-file.pending-preview');
 
+                // Release-to-students switch for this gradable item - see
+                // ProgramClassFileController::toggleVisibility().
+                Route::post('/program-class/{id}/file/{type}/toggle-visibility', [ProgramClassFileController::class, 'toggleVisibility'])
+                    ->name('program-class-file.toggle-visibility')->middleware('DemoCheck');
+
                 Route::controller(ProgramClassCoordinatorController::class)->prefix('program-class-coordinator')->name('program-class-coordinator.')->group(function () {
                     Route::get('/',             'index')->name('index')->middleware('PermissionCheck:class_content_coordinator_review');
                     Route::get('/show/{id}',    'show')->name('show')->middleware('PermissionCheck:class_content_coordinator_review');

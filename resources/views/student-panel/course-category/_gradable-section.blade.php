@@ -18,7 +18,7 @@
     // before).
     $sp_isCsvQuiz = $sp_type === 'quiz' && $pc->hasQuizQuestions();
 @endphp
-@if ($pc->$sp_hasFn())
+@if ($pc->$sp_hasFn() && $pc->isGradableVisible($sp_type))
     <details class="cc-cd-sub" data-section="{{ $sp_type }}" open>
     <summary>
         <span class="cc-cd-section-pill cc-cd-section-pill--{{ $sp_type }}">{{ $sp_meta['label'] }}</span>

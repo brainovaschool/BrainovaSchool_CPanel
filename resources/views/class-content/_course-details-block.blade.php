@@ -210,6 +210,49 @@
     @endpush
 @endonce
 
+{{-- Release-to-students toggle, for both a generic Material
+     (program-class-material.toggle-visibility) and a lesson's own Project/
+     Quiz/Worksheet/Assignment (program-class-file.toggle-visibility) - same
+     markup/class for both (see .cc-cd-release-switch above), just a
+     different data-toggle-url, so one delegated handler covers both. --}}
+@once
+    @push('script')
+    <script>
+    (function () {
+        document.addEventListener('change', function (e) {
+            var cb = e.target.closest('.cc-cd-release-toggle');
+            if (!cb) return;
+            var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            var label = cb.closest('.cc-cd-release-switch')?.querySelector('.cc-cd-release-label');
+            var field = cb.getAttribute('data-toggle-field');
+            cb.disabled = true;
+            fetch(cb.getAttribute('data-toggle-url'), {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfMeta ? csrfMeta.getAttribute('content') : '',
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: field ? ('field=' + encodeURIComponent(field)) : '',
+            })
+            .then(function (r) { if (!r.ok) throw new Error('toggle failed'); return r.json(); })
+            .then(function (data) {
+                var visible = data.visible !== undefined ? data.visible : data.is_visible;
+                cb.checked = !!visible;
+                if (label) label.textContent = cb.checked ? 'Visible to students' : 'Hidden from students';
+                cb.disabled = false;
+            })
+            .catch(function () {
+                cb.checked = !cb.checked;
+                cb.disabled = false;
+                alert('Could not save - please try again.');
+            });
+        });
+    })();
+    </script>
+    @endpush
+@endonce
+
 @php
     // The 4 parent Overview controllers put everything into $data (e.g.
     // $data['courseOptions']) rather than passing bare variables, and
@@ -867,6 +910,24 @@
              below for the matching upload-side icon. --}}
         .cc-cd-download-btn { flex-shrink: 0; font-size: 1.05rem; color: #0097b2; text-decoration: none; line-height: 1; padding: 2px; }
         .cc-cd-download-btn:hover { color: #065f73; }
+        {{-- Release-to-students switch - a lesson being Approved no longer
+             means every resource/gradable item on it is visible, a teacher
+             flips this per item (see ProgramClass::isGradableVisible() and
+             ProgramClassMaterialController::toggleVisibility()). --}}
+        .cc-cd-release-switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; }
+        .cc-cd-release-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .cc-cd-release-track {
+            position: relative; width: 32px; height: 18px; border-radius: 999px;
+            background: #cbd5e1; transition: background .15s ease; flex-shrink: 0;
+        }
+        .cc-cd-release-track::after {
+            content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+            border-radius: 50%; background: #fff; transition: transform .15s ease;
+        }
+        .cc-cd-release-switch input:checked + .cc-cd-release-track { background: #16a34a; }
+        .cc-cd-release-switch input:checked + .cc-cd-release-track::after { transform: translateX(14px); }
+        .cc-cd-release-switch input:disabled + .cc-cd-release-track { opacity: .6; }
+        .cc-cd-release-label { font-size: 0.72rem; color: #64748b; white-space: nowrap; }
         .cc-cd-res-preview-col { display: flex; }
         .cc-cd-res-add-form {
             display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;

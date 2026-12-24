@@ -74,6 +74,29 @@ class ProgramClassFileController extends Controller
         }
     }
 
+    /** Flips this gradable item's release-to-students switch without
+     *  touching approval/grading - mirrors ProgramClassMaterialController::
+     *  toggleVisibility(). Called via fetch() so the toggle can save
+     *  instantly without a full page reload. */
+    public function toggleVisibility(Request $request, int $id, string $type)
+    {
+        if (!in_array($type, self::TYPES, true)) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        $row = ProgramClass::with('program.teachers')->find($id);
+        if (!$row) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+        $this->authorizeClass($row);
+
+        $column = "{$type}_visible";
+        $row->$column = !$row->$column;
+        $row->save();
+
+        return response()->json(['visible' => $row->$column]);
+    }
+
     /** Teacher (or admin) uploads a replacement file/link for this
      *  lesson's Project/Quiz/Worksheet/Assignment - this never touches the
      *  live {$type}_storage_key/{$type}_link_url/{$type}_description, so
