@@ -30,7 +30,7 @@ class ClassRoutineController extends Controller
     public function generatePDF()
     {
         $data   = $this->repo->index();
-        $pdf    = PDF::loadView('backend.report.class-routinePDF', $data);
+        $pdf    = PDF::loadView('student-panel.class-routine-pdf', $data);
 
         return $pdf->download('class_routine'.'_'.date('d_m_Y').'.pdf');
     }

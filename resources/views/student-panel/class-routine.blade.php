@@ -21,66 +21,44 @@
 
                 <div class="card ot-card" id="printableArea">
                     <div class="card-body">
-                        <h4 class="mb-1">{{ ___('settings.class') }} {{ $className }} {{ ___('settings.routine') }}</h4>
-                        <p class="text-secondary mb-4">{{ ___('settings.section') }} {{ $sectionName }}</p>
+                        @if ($className || $sectionName)
+                            <h4 class="mb-1">{{ ___('settings.class') }} {{ $className }} {{ ___('settings.routine') }}</h4>
+                            <p class="text-secondary mb-4">{{ ___('settings.section') }} {{ $sectionName }}</p>
+                        @else
+                            <h4 class="mb-4">{{ ___('common.Class Routine') }}</h4>
+                        @endif
 
-                        @if (!empty($enrolledPrograms) && count($enrolledPrograms))
-                            <h5 class="mb-3">My Courses ({{ count($enrolledPrograms) }})</h5>
-                            <div class="table-responsive mb-4">
+                        @php $rows = $courseRows->concat($subjectRows); @endphp
+
+                        @if ($rows->isNotEmpty())
+                            <div class="table-responsive">
                                 <table class="table table-bordered class-table mb-0">
                                     <thead>
                                         <tr>
-                                            <th>Course</th>
-                                            <th>Classes / week</th>
-                                            <th>Days</th>
-                                            <th>Time</th>
+                                            <th>Course / Subject</th>
+                                            @foreach ($days as $dayNum => $dayName)
+                                                <th>{{ ___($dayName) }}</th>
+                                            @endforeach
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @foreach ($enrolledPrograms as $program)
+                                        @foreach ($rows as $row)
                                             <tr>
-                                                <td>{{ $program->title }}</td>
-                                                <td>{{ $program->classes_per_week ?? '—' }}</td>
-                                                <td>{{ $program->class_days ?: '—' }}</td>
-                                                <td>{{ $program->class_time ?: '—' }}</td>
+                                                <th>{{ $row['label'] }}</th>
+                                                @foreach ($days as $dayNum => $dayName)
+                                                    <td>{{ $row['schedule'][$dayNum] ?? '' }}</td>
+                                                @endforeach
                                             </tr>
                                         @endforeach
                                     </tbody>
                                 </table>
                             </div>
+                        @else
+                            <div class="text-center gray-color py-4">
+                                <img src="{{ asset('images/no_data.svg') }}" alt="" class="mb-primary" width="100">
+                                <p class="mb-0 text-center">{{ ___('common.no_data_available') }}</p>
+                            </div>
                         @endif
-
-                        <h5 class="mb-3">Regular Online Classes</h5>
-                        <div class="table-responsive">
-                            <table class="table table-bordered class-table mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Day/Time</th>
-                                        @foreach ($timeSchedules as $timeSchedule)
-                                            <th>{{ \Carbon\Carbon::parse($timeSchedule->start_time)->format('h:i A') }} - {{ \Carbon\Carbon::parse($timeSchedule->end_time)->format('h:i A') }}</th>
-                                        @endforeach
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (\Config::get('site.days') as $dayNum => $dayName)
-                                        <tr>
-                                            <th>{{ ___($dayName) }}</th>
-                                            @foreach ($timeSchedules as $key => $timeSchedule)
-                                                @php
-                                                    $data = (new \App\Repositories\StudentPanel\ClassRoutineRepository)->getSubjectTeacherRoomNo($timeSchedule->id, $dayNum);
-                                                @endphp
-                                                <td>
-                                                    @if ($data)
-                                                        <strong>{{ $data['subject'] }}</strong><br>
-                                                        <span class="text-secondary" style="font-size:.85rem;">{{ $data['teacher'] }}<br>Room No: {{ $data['roomNo'] }}</span>
-                                                    @endif
-                                                </td>
-                                            @endforeach
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
                     </div>
                 </div>
             </div>
