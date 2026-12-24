@@ -385,23 +385,32 @@
                      those 4 categories' own top-level sidebar sections were
                      retired now that Overview + Courses below cover the
                      same Overview/Course Details/Progress & Report ground):
-                     everything classroom-facing in one place — Class
-                     Content (curriculum), Homework, Exam (Examination +
-                     Online Examination), and the AI/analytics tools — kept
-                     apart from Staff Zone above, which is internal
-                     team/social tooling, not classroom work. isTeachingStaff()
-                     is included directly (not just via the permission
-                     checks below) so a teacher with none of those specific
-                     permissions can still reach Courses/Grading/Progress
-                     Reports, which gate on isTeachingStaff() alone - without
-                     this, such a teacher would lose all access to their
-                     course now that the old per-category sections are gone. --}}
-                @if (auth()->user()?->role_id == 1 || isTeachingStaff() || (((hasPermission('class_content_read') || hasPermission('class_content_coordinator_review') || hasPermission('class_content_approve')) && hasFeature('class_content'))
-                        || (hasPermission('homework_read') && hasFeature('homework'))
-                        || ((hasPermission('ai_help_teacher_read') || hasPermission('skill_mastery_report_read')) && hasFeature('teacher_tools'))
-                        || ((hasPermission('exam_type_read') || hasPermission('marks_grade_read') || hasPermission('exam_assign_read') || hasPermission('marks_register_read') || hasPermission('exam_setting_read')) && hasFeature('examination'))
-                        || ((hasPermission('question_group_read') || hasPermission('question_bank_read') || hasPermission('online_exam_read') || hasPermission('online_exam_type_read')) && hasFeature('online_examination'))))
-                    <li class="sidebar-menu-item {{ set_menu(['learning-hub*', 'class-content*', 'homework*', 'ai-help-teacher*', 'skill-mastery-report*', 'exam-type*', 'marks-grade*', 'exam-assign*', 'marks-register*', 'examination-settings*', 'question-group*', 'question-bank*', 'online-exam*', 'online-exam-type*']) }}">
+                     everything classroom-facing in one place, plus the
+                     AI/analytics tools — kept apart from Staff Zone above,
+                     which is internal team/social tooling, not classroom
+                     work. isTeachingStaff() is included directly (not just
+                     via the permission checks below) so a teacher with none
+                     of those specific permissions can still reach Courses/
+                     Grading/Progress Reports, which gate on isTeachingStaff()
+                     alone - without this, such a teacher would lose all
+                     access to their course now that the old per-category
+                     sections are gone.
+
+                     Class Content, Homeworks and Exam/Online Examination
+                     (the old Class/Section/Subject-keyed LMS layer, separate
+                     from the Program/Unit/Module system everything else
+                     here uses) were hidden from this menu once
+                     /db/inspect-legacy-content-usage confirmed 0 modules/
+                     lessons and 0 exams school-wide, and the lone Homework
+                     row wasn't linked to anything - see
+                     [[class-content-release-toggle]] memory. Their routes/
+                     controllers/views/tables are untouched, only unreachable
+                     from here, in case that ever needs reversing. --}}
+                @if (auth()->user()?->role_id == 1 || isTeachingStaff()
+                        || hasPermission('class_content_coordinator_review')
+                        || hasPermission('class_content_approve')
+                        || ((hasPermission('ai_help_teacher_read') || hasPermission('skill_mastery_report_read')) && hasFeature('teacher_tools')))
+                    <li class="sidebar-menu-item {{ set_menu(['learning-hub*', 'ai-help-teacher*', 'skill-mastery-report*']) }}">
                         <a class="parent-item-content has-arrow">
                             <i class="las la-chalkboard-teacher"></i>
                             <span class="on-half-expanded">Learning Hub</span>
@@ -410,37 +419,6 @@
                             <li class="sidebar-menu-item {{ set_menu(['learning-hub/overview']) }}">
                                 <a href="{{ route('learning-hub.overview') }}">Overview</a>
                             </li>
-                            @if ((hasPermission('class_content_read') || hasPermission('class_content_coordinator_review') || hasPermission('class_content_approve')) && hasFeature('class_content'))
-                                <li class="sidebar-menu-item {{ set_menu(['class-content*']) }}">
-                                    <a class="has-arrow">Class Content</a>
-                                    <ul class="child-menu-list">
-                                        @if (hasPermission('class_content_read'))
-                                            @php($ccSubjects = classContentTeacherSubjects())
-                                            @if ($ccSubjects && $ccSubjects->isNotEmpty())
-                                                @foreach ($ccSubjects as $ccSubject)
-                                                    <li class="sidebar-menu-item {{ set_menu(['class-content', 'class-content/create', 'class-content/edit*']) }}">
-                                                        <a href="{{ route('class-content-module.index', ['classes_id' => $ccSubject['classes_id'], 'section_id' => $ccSubject['section_id'], 'subject_id' => $ccSubject['subject_id']]) }}">{{ $ccSubject['label'] }}</a>
-                                                    </li>
-                                                @endforeach
-                                            @else
-                                                <li class="sidebar-menu-item {{ set_menu(['class-content', 'class-content/create', 'class-content/edit*']) }}">
-                                                    <a href="{{ route('class-content-module.index') }}">Modules</a>
-                                                </li>
-                                            @endif
-                                        @endif
-                                        @if (hasPermission('class_content_coordinator_review'))
-                                            <li class="sidebar-menu-item {{ set_menu(['class-content-coordinator*']) }}">
-                                                <a href="{{ route('class-content-coordinator.index') }}">Coordinator Review</a>
-                                            </li>
-                                        @endif
-                                        @if (hasPermission('class_content_approve'))
-                                            <li class="sidebar-menu-item {{ set_menu(['class-content-admin*']) }}">
-                                                <a href="{{ route('class-content-admin.index') }}">Approval Queue</a>
-                                            </li>
-                                        @endif
-                                    </ul>
-                                </li>
-                            @endif
                             @if (auth()->user()?->role_id == 1 || isTeachingStaff())
                                 <li class="sidebar-menu-item {{ set_menu(['program-courses*']) }}">
                                     <a href="{{ route('program-course-hub.index') }}">Courses</a>
@@ -455,129 +433,6 @@
                             @if (hasPermission('class_content_coordinator_review'))
                                 <li class="sidebar-menu-item {{ set_menu(['program-class-coordinator*']) }}">
                                     <a href="{{ route('program-class-coordinator.index') }}">Pending Reviews (Courses)</a>
-                                </li>
-                            @endif
-                            @if (hasPermission('homework_read') && hasFeature('homework'))
-                                <li class="sidebar-menu-item {{ set_menu(['homework*']) }}">
-                                    <a class="has-arrow">{{ ___('common.homeworks') }}</a>
-                                    <ul class="child-menu-list">
-                                        <li class="sidebar-menu-item {{ set_menu(['homework','homework-question-group']) }}">
-                                            <a href="{{ route('homework.index') }}">{{ ___('common.Homeworks') }}</a>
-                                        </li>
-                                        @if (hasPermission('question_group_read'))
-                                            <li class="sidebar-menu-item {{ set_menu(['homework-question-group*']) }}">
-                                                <a href="{{ route('homework.question-group') }}">{{ ___('common.Question Group') }}</a>
-                                            </li>
-                                        @endif
-                                        @if ((int) auth()->user()->role_id !== 5)
-                                            <li class="sidebar-menu-item {{ set_menu(['homework-question-list*']) }}">
-                                                <a href="{{ route('homework.question-list') }}">{{ ___('common.Question List') }}</a>
-                                            </li>
-                                        @endif
-                                    </ul>
-                                </li>
-                            @endif
-                            @if (
-                                ((hasPermission('exam_type_read') ||
-                                    hasPermission('marks_grade_read') ||
-                                    hasPermission('exam_assign_read') ||
-                                    hasPermission('marks_register_read') ||
-                                    hasPermission('exam_setting_read')) &&
-                                    hasFeature('examination')) ||
-                                ((hasPermission('question_group_read') ||
-                                    hasPermission('question_bank_read') ||
-                                    hasPermission('online_exam_read') ||
-                                    hasPermission('online_exam_type_read')) &&
-                                    hasFeature('online_examination')))
-                                <li
-                                    class="sidebar-menu-item {{ set_menu(['exam-type*', 'marks-grade*', 'exam-assign*', 'marks-register*', 'examination-settings*', 'question-group*', 'question-bank*', 'online-exam*', 'online-exam-type*']) }}">
-                                    <a class="has-arrow">Exam</a>
-                                    <ul class="child-menu-list">
-                                        @if (
-                                            (hasPermission('exam_type_read') ||
-                                                hasPermission('marks_grade_read') ||
-                                                hasPermission('exam_assign_read') ||
-                                                hasPermission('marks_register_read') ||
-                                                hasPermission('exam_setting_read')) &&
-                                                hasFeature('examination'))
-                                            <li
-                                                class="sidebar-menu-item {{ set_menu(['exam-type*', 'marks-grade*', 'exam-assign*', 'marks-register*', 'examination-settings*']) }}">
-                                                <a class="has-arrow">{{ ___('settings.examination') }}</a>
-                                                <ul class="child-menu-list">
-                                                    @if (hasPermission('exam_type_read'))
-                                                        <li class="sidebar-menu-item {{ set_menu(['exam-type*']) }}">
-                                                            <a href="{{ route('exam-type.index') }}">{{ ___('settings.type') }}</a>
-                                                        </li>
-                                                    @endif
-                                                    @if (hasPermission('marks_grade_read'))
-                                                        <li class="sidebar-menu-item {{ set_menu(['marks-grade*']) }}">
-                                                            <a
-                                                                href="{{ route('marks-grade.index') }}">{{ ___('examination.marks_grade') }}</a>
-                                                        </li>
-                                                    @endif
-
-                                                    @if (hasPermission('exam_assign_read'))
-                                                        <li class="sidebar-menu-item {{ set_menu(['exam-assign*']) }}">
-                                                            <a
-                                                                href="{{ route('exam-assign.index') }}">{{ ___('examination.exam_assign') }}</a>
-                                                        </li>
-                                                    @endif
-
-                                                    @if (hasPermission('marks_register_read'))
-                                                        <li class="sidebar-menu-item {{ set_menu(['marks-register*']) }}">
-                                                            <a
-                                                                href="{{ route('marks-register.index') }}">{{ ___('examination.marks_register') }}</a>
-                                                        </li>
-                                                    @endif
-
-                                                    @if (hasPermission('exam_setting_read'))
-                                                        <li class="sidebar-menu-item {{ set_menu(['examination-settings*']) }}">
-                                                            <a
-                                                                href="{{ route('examination-settings.index') }}">{{ ___('settings.Settings') }}</a>
-                                                        </li>
-                                                    @endif
-                                                </ul>
-                                            </li>
-                                        @endif
-
-                                        @if (
-                                            (hasPermission('question_group_read') ||
-                                                hasPermission('question_bank_read') ||
-                                                hasPermission('online_exam_read') ||
-                                                hasPermission('online_exam_type_read')) &&
-                                                hasFeature('online_examination'))
-                                            <li
-                                                class="sidebar-menu-item {{ set_menu(['question-group*', 'question-bank*', 'online-exam*', 'online-exam-type*']) }}">
-                                                <a class="has-arrow">{{ ___('online-examination.online_examination') }}</a>
-                                                <ul class="child-menu-list">
-                                                    @if (hasPermission('online_exam_type_read'))
-                                                        <li class="sidebar-menu-item {{ set_menu(['online-exam-type*']) }}">
-                                                            <a href="{{ route('online-exam-type.index') }}">{{ ___('settings.type') }}</a>
-                                                        </li>
-                                                    @endif
-                                                    @if (hasPermission('question_group_read'))
-                                                        <li class="sidebar-menu-item {{ set_menu(['question-group*']) }}">
-                                                            <a
-                                                                href="{{ route('question-group.index') }}">{{ ___('online-examination.question_group') }}</a>
-                                                        </li>
-                                                    @endif
-                                                    @if (hasPermission('question_bank_read'))
-                                                        <li class="sidebar-menu-item {{ set_menu(['question-bank*']) }}">
-                                                            <a
-                                                                href="{{ route('question-bank.index') }}">{{ ___('online-examination.question_bank') }}</a>
-                                                        </li>
-                                                    @endif
-                                                    @if (hasPermission('online_exam_read'))
-                                                        <li
-                                                            class="sidebar-menu-item {{ set_menu(['online-exam', 'online-exam/create', 'online-exam/edit*']) }}">
-                                                            <a
-                                                                href="{{ route('online-exam.index') }}">{{ ___('online-examination.online_exam') }}</a>
-                                                        </li>
-                                                    @endif
-                                                </ul>
-                                            </li>
-                                        @endif
-                                    </ul>
                                 </li>
                             @endif
                             @if ((hasPermission('ai_help_teacher_read') || hasPermission('skill_mastery_report_read')) && hasFeature('teacher_tools'))

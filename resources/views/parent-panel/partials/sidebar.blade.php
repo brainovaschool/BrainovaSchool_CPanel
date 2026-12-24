@@ -144,22 +144,13 @@
                 @endif
 
                 <!-- Library end -->
-                @if (hasFeature('homework') && authHasPermission('parent_homeworks_view'))
-                    <li class="sidebar-menu-item {{ set_menu(['parent-panel-homework*']) }}">
-                        <a href="{{ route('parent-panel-homeworks.index') }}" class="parent-item-content">
-                            <i class="las la-home"></i>
-                            <span class="on-half-expanded">{{ ___('online-examination.homeworks') }}</span>
-                        </a>
-                    </li>
-                @endif
-                @if (authHasPermission('parent_class_content_view'))
-                    <li class="sidebar-menu-item {{ set_menu(['parent-panel-class-content*']) }}">
-                        <a href="{{ route('parent-panel-class-content.index') }}" class="parent-item-content">
-                            <i class="las la-book-reader"></i>
-                            <span class="on-half-expanded">Class Content</span>
-                        </a>
-                    </li>
-                @endif
+                {{-- Homeworks and Class Content (the old Class/Section/
+                     Subject-keyed LMS layer) were hidden from this menu once
+                     /db/inspect-legacy-content-usage confirmed 0 modules/
+                     lessons school-wide and the lone Homework row wasn't
+                     linked to anything - see [[class-content-release-toggle]]
+                     memory. Routes/controllers/views/tables untouched, only
+                     unreachable from here. --}}
 
                 @if (hasModule('StudyMaterial') && authHasPermission('parent_study_material_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent.study-material*']) }}">

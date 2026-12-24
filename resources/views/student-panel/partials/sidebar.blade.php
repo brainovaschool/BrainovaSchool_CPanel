@@ -140,45 +140,16 @@
                         </a>
                     </li>
                 @endif
-                @if (hasFeature('online_examination') && authHasPermission('student_panel_online_examination_view'))
-                    <li class="sidebar-menu-item {{ set_menu(['student-panel-online-examination*']) }}">
-                        <a href="{{ route('student-panel-online-examination.index') }}" class="parent-item-content">
-                            <i class="las la-book-reader"></i>
-                            <span class="on-half-expanded">{{ ___('online-examination.online_examination') }}</span>
-                        </a>
-                    </li>
-                @endif
-                @if (hasFeature('online_examination') && authHasPermission('student_panel_homeworks_view'))
-                    <li class="sidebar-menu-item {{ set_menu(['student-panel-homework*']) }}">
-                        <a href="{{ route('student-panel-homeworks.index') }}" class="parent-item-content">
-                            <i class="las la-house-damage"></i>
-                            <span class="on-half-expanded">{{ ___('online-examination.homeworks') }}</span>
-                        </a>
-                    </li>
-                @endif
-                @php($ccSubjects = classContentStudentSubjects())
-                @if (authHasPermission('student_panel_class_content_view') && $ccSubjects && $ccSubjects->isNotEmpty())
-                    <li class="sidebar-menu-item {{ set_menu(['student-panel-class-content*']) }}">
-                        <a class="parent-item-content has-arrow">
-                            <i class="las la-book-reader"></i>
-                            <span class="on-half-expanded">Class Content</span>
-                        </a>
-                        <ul class="child-menu-list">
-                            @foreach ($ccSubjects as $ccSubject)
-                                <li class="sidebar-menu-item {{ set_menu(['student-panel-class-content*']) }}">
-                                    <a href="{{ route('student-panel-class-content.index', ['classes_id' => $ccSubject['classes_id'], 'section_id' => $ccSubject['section_id'], 'subject_id' => $ccSubject['subject_id']]) }}">{{ $ccSubject['label'] }}</a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
-                @elseif (authHasPermission('student_panel_class_content_view'))
-                    <li class="sidebar-menu-item {{ set_menu(['student-panel-class-content*']) }}">
-                        <a href="{{ route('student-panel-class-content.index') }}" class="parent-item-content">
-                            <i class="las la-book-reader"></i>
-                            <span class="on-half-expanded">Class Content</span>
-                        </a>
-                    </li>
-                @endif
+                {{-- Online Examination, Homeworks and Class Content (the old
+                     Class/Section/Subject-keyed LMS layer, separate from the
+                     Program/Unit/Module system Learning Hub above uses) were
+                     hidden from this menu once /db/inspect-legacy-content-usage
+                     confirmed 0 modules/lessons and 0 exams school-wide, and
+                     the lone Homework row wasn't linked to anything - see
+                     [[class-content-release-toggle]] memory. Their routes/
+                     controllers/views/tables are untouched, only unreachable
+                     from here. Exam Routine above is a different, still-used
+                     feature (exam schedule/timetable) and was left alone. --}}
 
                 @if (hasModule('StudyMaterial') && authHasPermission('student_panel_study_material_view'))
                     <li class="sidebar-menu-item {{ set_menu(['student.study-material*']) }}">
