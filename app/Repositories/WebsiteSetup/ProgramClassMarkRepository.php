@@ -483,23 +483,35 @@ class ProgramClassMarkRepository
         return ['band' => [$low, $high], 'status' => $status];
     }
 
-    /** The "Progress Reports" page's data for one program - the whole
-     *  class (when $onlyStudent is null) or one student's own growth
-     *  series (when given), optionally narrowed to a single gradable
-     *  type (quiz/project/worksheet/assignment - Materials carry no
-     *  marks, so they're not an option here). Builds every student's
-     *  per-lesson percentage in one pass over classes/items, the same
-     *  loop shape progressForProgram() already uses, rather than
-     *  re-querying per student. Deliberately never ranks or sorts
-     *  students by score - only counts how many sit in each of their
-     *  own-pace statuses. */
+    /** The single "Progress" tab's data for one program - the whole class
+     *  (when $onlyStudent is null) or one student's own growth series
+     *  (when given), optionally narrowed to a single gradable type
+     *  (quiz/project/worksheet/assignment - Materials carry no marks, so
+     *  they're not an option here). Same per-lesson loop shape
+     *  progressForProgram() uses (lessonRows/studentRows/recentActivity/
+     *  statusCounts etc. - see class-content/_progress-report-block.blade.php,
+     *  the clearer of the app's two former Progress Reports builds, kept
+     *  as its visual/data model here), folded together with the
+     *  class-vs-own-pace classification (classifySeries()) and per-student
+     *  drill-down the Learning Hub build had instead. Deliberately never
+     *  ranks or sorts students by score - only counts how many sit in each
+     *  of their own-pace statuses. Kept as its own method rather than
+     *  merged into progressForProgram() itself, so that method's existing
+     *  callers (the 4 category Progress & Report pages, the student panel)
+     *  keep their exact current behaviour untouched. */
     public function progressReport(Program $program, ?Student $onlyStudent, ?string $taskType): array
     {
         $students = $program->students()->orderBy('first_name')->get();
         $classes  = $program->programClasses()->with('marks')->orderBy('sort_order')->get();
 
-        $series     = $students->mapWithKeys(fn ($s) => [$s->id => []])->all();
-        $lessonRows = [];
+        $studentTotals = $students->mapWithKeys(fn ($s) => [$s->id => ['obtained' => 0.0, 'possible' => 0.0, 'graded' => 0]])->all();
+        $series        = $students->mapWithKeys(fn ($s) => [$s->id => []])->all();
+
+        $lessonRows     = [];
+        $totalGraded    = 0;
+        $totalSlots     = 0;
+        $pendingSubmissions = [];
+        $recentActivity     = [];
 
         foreach ($classes as $class) {
             $items = $class->gradableItems();
@@ -514,44 +526,70 @@ class ProgramClassMarkRepository
             $lessonObtained = 0.0;
             $lessonPossible = 0.0;
             $lessonGraded   = 0;
+            $lessonPending  = 0;
+            $lessonSlots    = count($items) * $students->count();
 
-            foreach ($students as $student) {
-                $obtained = 0.0;
-                $possible = 0.0;
-                $hasGraded = false;
-
-                foreach ($items as $type => $item) {
+            foreach ($items as $type => $item) {
+                foreach ($students as $student) {
                     $mark = $class->marks->first(fn ($m) => (int) $m->student_id === $student->id && $m->assessment_type === $type);
-                    if (!$mark || $mark->marks === null || !$item['max_marks']) {
+                    if (!$mark || $mark->marks === null) {
+                        if ($mark && $mark->isSubmitted()) {
+                            $lessonPending++;
+                            $pendingSubmissions[] = ['student' => $student, 'class' => $class, 'itemTitle' => $item['title'], 'mark' => $mark];
+                            $recentActivity[] = ['type' => 'submitted', 'at' => $mark->submitted_at, 'student' => $student, 'class' => $class, 'itemTitle' => $item['title'], 'mark' => $mark];
+                        }
                         continue;
                     }
-                    $obtained += $mark->marks;
-                    $possible += $item['max_marks'];
-                    $hasGraded = true;
-                }
 
-                if ($hasGraded && $possible > 0) {
-                    $lessonObtained += $obtained;
-                    $lessonPossible += $possible;
                     $lessonGraded++;
-                    $series[$student->id][] = ['label' => $label, 'pct' => round($obtained / $possible * 100, 1)];
+                    $totalGraded++;
+                    $studentTotals[$student->id]['graded']++;
+
+                    if ($mark->graded_at) {
+                        $recentActivity[] = ['type' => 'graded', 'at' => $mark->graded_at, 'student' => $student, 'class' => $class, 'itemTitle' => $item['title'], 'marks' => $mark->marks, 'maxMarks' => $item['max_marks']];
+                    }
+
+                    if ($item['max_marks']) {
+                        $lessonObtained += $mark->marks;
+                        $lessonPossible += $item['max_marks'];
+                        $studentTotals[$student->id]['obtained'] += $mark->marks;
+                        $studentTotals[$student->id]['possible'] += $item['max_marks'];
+                        $series[$student->id][] = ['label' => $label, 'pct' => round($mark->marks / $item['max_marks'] * 100, 1)];
+                    }
+                }
+            }
+
+            $totalSlots += $lessonSlots;
+
+            $lessonStatus = 'not_started';
+            if ($lessonSlots > 0) {
+                if ($lessonGraded === $lessonSlots) {
+                    $lessonStatus = 'completed';
+                } elseif ($lessonGraded > 0 || $lessonPending > 0) {
+                    $lessonStatus = 'in_progress';
                 }
             }
 
             $lessonRows[] = [
                 'class'  => $class,
                 'items'  => $items,
-                'label'  => $label,
-                'avgPct' => $lessonPossible > 0 ? round($lessonObtained / $lessonPossible * 100, 1) : null,
                 'graded' => $lessonGraded,
-                'total'  => $students->count(),
+                'total'  => $lessonSlots,
+                'avgPct' => $lessonPossible > 0 ? round($lessonObtained / $lessonPossible * 100, 1) : null,
+                'status' => $lessonStatus,
+                'label'  => $label,
             ];
         }
 
         if ($onlyStudent) {
-            $own       = $series[$onlyStudent->id] ?? [];
-            $scores    = array_column($own, 'pct');
-            $labels    = array_column($own, 'label');
+            $own        = $series[$onlyStudent->id] ?? [];
+            // A student can have more than one gradable item per lesson
+            // (e.g. both a Quiz and a Worksheet) when $taskType is empty -
+            // collapse those down to one point per lesson label (its own
+            // average) so the trend chart doesn't plot two x values at "L3".
+            $byLabel    = collect($own)->groupBy('label');
+            $labels     = $byLabel->keys()->values()->all();
+            $scores     = $byLabel->map(fn ($g) => round($g->avg('pct'), 1))->values()->all();
             $classified = $this->classifySeries($scores);
 
             return [
@@ -570,7 +608,8 @@ class ProgramClassMarkRepository
         $deltas        = [];
 
         foreach ($students as $student) {
-            $scores     = array_column($series[$student->id] ?? [], 'pct');
+            $byLabel    = collect($series[$student->id] ?? [])->groupBy('label');
+            $scores     = $byLabel->map(fn ($g) => round($g->avg('pct'), 1))->values()->all();
             $classified = $this->classifySeries($scores);
             $counts[$classified['status']]++;
             $studentStatus[$student->id] = $classified['status'];
@@ -579,13 +618,43 @@ class ProgramClassMarkRepository
             }
         }
 
+        $studentRows = $students->map(function ($student) use ($studentTotals) {
+            $t = $studentTotals[$student->id];
+            return [
+                'student' => $student,
+                'graded'  => $t['graded'],
+                'pct'     => $t['possible'] > 0 ? round($t['obtained'] / $t['possible'] * 100, 1) : null,
+            ];
+        })->values();
+
+        $lessonPcts  = collect($lessonRows)->pluck('avgPct')->filter(fn ($v) => $v !== null);
+        $classAvgPct = $lessonPcts->isNotEmpty() ? round($lessonPcts->avg(), 1) : null;
+        $statusCounts = collect($lessonRows)->countBy('status');
+
+        usort($recentActivity, fn ($a, $b) => $b['at'] <=> $a['at']);
+        $recentActivity = array_slice($recentActivity, 0, 8);
+
         return [
-            'mode'           => 'class',
-            'students'       => $students,
-            'studentStatus'  => $studentStatus,
-            'counts'         => $counts,
-            'lessonRows'     => $lessonRows,
-            'avgImprovement' => $deltas ? round(array_sum($deltas) / count($deltas), 1) : null,
+            'mode'               => 'class',
+            'students'           => $students,
+            'studentStatus'      => $studentStatus,
+            'counts'             => $counts,
+            'lessonRows'         => $lessonRows,
+            'studentRows'        => $studentRows,
+            'avgImprovement'     => $deltas ? round(array_sum($deltas) / count($deltas), 1) : null,
+            'totalGraded'        => $totalGraded,
+            'totalSlots'         => $totalSlots,
+            'classAvgPct'        => $classAvgPct,
+            'lessonsWithItems'   => count($lessonRows),
+            'approvedLessons'    => $classes->where('review_status', ProgramClass::APPROVED)->count(),
+            'totalLessons'       => $classes->count(),
+            'pendingSubmissions' => $pendingSubmissions,
+            'recentActivity'     => $recentActivity,
+            'statusCounts'       => [
+                'completed'   => (int) ($statusCounts['completed'] ?? 0),
+                'in_progress' => (int) ($statusCounts['in_progress'] ?? 0),
+                'not_started' => (int) ($statusCounts['not_started'] ?? 0),
+            ],
         ];
     }
 }

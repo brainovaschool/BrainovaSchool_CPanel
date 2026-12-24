@@ -423,11 +423,13 @@
                                 <li class="sidebar-menu-item {{ set_menu(['program-courses*']) }}">
                                     <a href="{{ route('program-course-hub.index') }}">Courses</a>
                                 </li>
-                                <li class="sidebar-menu-item {{ set_menu(['program-class-grading*']) }}">
-                                    <a href="{{ route('program-class-grading.index') }}">Grading</a>
-                                </li>
-                                <li class="sidebar-menu-item {{ set_menu(['program-class-progress*']) }}">
-                                    <a href="{{ route('program-class-progress.index') }}">Progress Reports</a>
+                                {{-- Grading (entering marks) is no longer its own sidebar
+                                     item - every "Grade" link on the Progress tab already
+                                     goes straight to program-class-grading.index, and
+                                     keeping it highlighted there (via set_menu below) means
+                                     nothing is actually lost, just one fewer top-level entry. --}}
+                                <li class="sidebar-menu-item {{ set_menu(['program-class-progress*', 'program-class-grading*']) }}">
+                                    <a href="{{ route('program-class-progress.index') }}">Progress</a>
                                 </li>
                             @endif
                             @if (hasPermission('class_content_coordinator_review'))
