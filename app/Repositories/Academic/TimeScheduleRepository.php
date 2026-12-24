@@ -31,9 +31,21 @@ class TimeScheduleRepository implements TimeScheduleInterface
         return $this->time->active()->where('type', 2)->get();
     }
 
+    /** Eager-loads what the index page's "Used in" column needs: every
+     *  class/section/subject currently booked against each time slot - via
+     *  Class Routine for type=Class rows, Exam Routine for type=Exam rows.
+     *  A single slot is a shared bell-schedule entry, so this can be many
+     *  rows (or none, if it isn't in any routine yet). */
     public function getAll()
     {
-        return $this->time->latest()->paginate(Settings::PAGINATE);
+        return $this->time->with([
+            'classRoutineChildrens.subject',
+            'classRoutineChildrens.classRoutine.class',
+            'classRoutineChildrens.classRoutine.section',
+            'examRoutineChildrens.subject',
+            'examRoutineChildrens.class',
+            'examRoutineChildrens.section',
+        ])->latest()->paginate(Settings::PAGINATE);
     }
 
     public function store($request)

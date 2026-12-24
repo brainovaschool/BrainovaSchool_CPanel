@@ -46,6 +46,7 @@
                                     <th class="purchase">{{ ___('academic.type') }}</th>
                                     <th class="purchase">{{ ___('academic.start_time') }}</th>
                                     <th class="purchase">{{ ___('academic.end_time') }}</th>
+                                    <th class="purchase">Used in</th>
                                     <th class="purchase">{{ ___('common.status') }}</th>
                                     @if (hasPermission('time_schedule_update') || hasPermission('time_schedule_delete'))
                                         <th class="action">{{ ___('common.action') }}</th>
@@ -68,6 +69,17 @@
                                     </td>
                                     <td>{{ formatTimeAMPM($row->start_time) }}</td>
                                     <td>{{ formatTimeAMPM($row->end_time) }}</td>
+                                    <td>
+                                        @php $usedIn = $row->usedIn(); @endphp
+                                        @forelse ($usedIn as $use)
+                                            <span class="d-block" style="font-size:.85rem;">
+                                                {{ $use['class'] }}@if($use['section']) - {{ $use['section'] }}@endif
+                                                @if($use['subject']) <span class="text-secondary">({{ $use['subject'] }})</span>@endif
+                                            </span>
+                                        @empty
+                                            <span class="text-secondary" style="font-size:.85rem;">Not yet scheduled</span>
+                                        @endforelse
+                                    </td>
                                     <td>
                                         @if ($row->status == App\Enums\Status::ACTIVE)
                                             <span class="badge-basic-success-text">{{ ___('common.active') }}</span>
