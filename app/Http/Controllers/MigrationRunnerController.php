@@ -4607,6 +4607,85 @@ class MigrationRunnerController extends Controller
         return response('<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">' . e(implode("\n", $lines)) . '</pre>');
     }
 
+    /** School-wide usage check for the 3 legacy Class/Section/Subject-keyed
+     *  systems under Learning Hub (Class Content, Homeworks, Exam/Online
+     *  Exam) - inspectClassContentState() above only answers one class at a
+     *  time. Read-only, nothing here changes any data - run before ever
+     *  retiring/folding any of these 3 into the newer Program/Unit/Module
+     *  system, since the one class sampled during the Learning Hub audit
+     *  (AB_M_M_1/maths) had 0 Class Content lessons, but that's not proof
+     *  every class/section/subject in the school is the same. */
+    public function inspectLegacyContentUsage(string $key)
+    {
+        if (!hash_equals(self::KEY, $key)) {
+            abort(404);
+        }
+
+        if (!Auth::check() || (int) Auth::user()->role_id !== 1) {
+            abort(403, 'Log in as the main administrator first, then reload this page.');
+        }
+
+        $lines = [];
+        $resolveCsc = function ($classesId, $sectionId, $subjectId) {
+            $className   = Classes::find($classesId)->name ?? "class#{$classesId}";
+            $sectionName = $sectionId ? (Section::find($sectionId)->name ?? "section#{$sectionId}") : '(no section)';
+            $subjectName = Subject::find($subjectId)->name ?? "subject#{$subjectId}";
+            return "{$className} / {$sectionName} / {$subjectName}";
+        };
+
+        $lines[] = '=== Class Content (Units & Modules -> Lessons) ===';
+        $modules = \App\Models\ClassContent\ClassContentModule::withCount('lessons')->get();
+        $lines[] = 'Total modules: ' . $modules->count() . ', total lessons: ' . $modules->sum('lessons_count');
+        if ($modules->isEmpty()) {
+            $lines[] = '  No modules anywhere in the school - confirmed unused school-wide.';
+        } else {
+            foreach ($modules->groupBy(fn ($m) => $m->classes_id . '-' . $m->section_id . '-' . $m->subject_id) as $group) {
+                $m = $group->first();
+                $lessonsWithContent = \App\Models\ClassContent\ClassContentLesson::whereIn('module_id', $group->pluck('id'))
+                    ->where(function ($q) {
+                        $q->whereNotNull('project_title')->orWhereNotNull('quiz_title')
+                          ->orWhereHas('materials')->orWhereHas('activities')->orWhereHas('outcomes');
+                    })->count();
+                $lines[] = '  ' . $resolveCsc($m->classes_id, $m->section_id, $m->subject_id)
+                    . ' — ' . $group->count() . ' module(s), ' . $group->sum('lessons_count') . ' lesson(s), '
+                    . $lessonsWithContent . ' with real content (project/quiz/materials/activities/outcomes)';
+            }
+        }
+
+        $lines[] = "\n=== Homeworks ===";
+        $hwTotal = \App\Models\Homework::count();
+        $lines[] = "Total homework rows: {$hwTotal}";
+        if ($hwTotal === 0) {
+            $lines[] = '  None anywhere in the school - confirmed unused school-wide.';
+        } else {
+            foreach (\App\Models\Homework::select('classes_id', 'section_id', 'subject_id')->get()
+                ->groupBy(fn ($h) => $h->classes_id . '-' . $h->section_id . '-' . $h->subject_id) as $group) {
+                $h = $group->first();
+                $lines[] = '  ' . $resolveCsc($h->classes_id, $h->section_id, $h->subject_id) . ' — ' . $group->count() . ' homework(s)';
+            }
+            $linkedToClassContent = \App\Models\Homework::whereNotNull('class_content_lesson_id')->count();
+            $lines[] = "  ({$linkedToClassContent} of these are linked to a Class Content lesson via \"Link to a class\" - the rest stand alone)";
+        }
+
+        $lines[] = "\n=== Examination / Online Examination ===";
+        $examAssignTotal = \App\Models\Examination\ExamAssign::count();
+        $onlineExamTotal = OnlineExam::count();
+        $lines[] = "ExamAssign rows (offline exam schedules): {$examAssignTotal}";
+        $lines[] = "OnlineExam rows: {$onlineExamTotal}";
+        if ($onlineExamTotal > 0) {
+            foreach (OnlineExam::select('classes_id', 'section_id', 'subject_id')->get()
+                ->groupBy(fn ($o) => $o->classes_id . '-' . $o->section_id . '-' . $o->subject_id) as $group) {
+                $o = $group->first();
+                $lines[] = '  ' . $resolveCsc($o->classes_id, $o->section_id, $o->subject_id) . ' — ' . $group->count() . ' online exam(s)';
+            }
+        }
+        if ($examAssignTotal === 0 && $onlineExamTotal === 0) {
+            $lines[] = '  Neither anywhere in the school - confirmed unused school-wide.';
+        }
+
+        return response('<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">' . e(implode("\n", $lines)) . '</pre>');
+    }
+
     /** One-off: splits the old island-only visibility setting into the
      *  new per-feature FeatureAccess system (Avatar / Learning Island /
      *  AI Helper), with no change in who can currently see what:

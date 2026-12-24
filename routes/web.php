@@ -261,6 +261,7 @@ Route::middleware(saasMiddleware())->group(function () {
             Route::get('/db/inspect-student-programs/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectStudentPrograms']);
             Route::get('/db/inspect-my-sidebar-check/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectMySidebarCheck']);
             Route::get('/db/inspect-class-content-state/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectClassContentState']);
+            Route::get('/db/inspect-legacy-content-usage/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectLegacyContentUsage']);
             Route::get('/db/seed-hr-role/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'seedHrRole']);
             Route::get('/db/seed-portal-duties/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'seedPortalDuties']);
             Route::get('/db/seed-payout-expense-head/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'seedPayoutExpenseHead']);
