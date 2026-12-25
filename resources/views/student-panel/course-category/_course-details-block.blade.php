@@ -575,8 +575,10 @@
         document.addEventListener('change', function (e) {
             if (!e.target.matches('.ot_fileUploader input[type="file"]')) return;
             var placeholder = e.target.closest('.ot_fileUploader')?.querySelector('input[type="text"]');
-            if (placeholder && e.target.files && e.target.files[0]) {
-                placeholder.value = e.target.files[0].name;
+            if (placeholder && e.target.files && e.target.files.length) {
+                placeholder.value = e.target.files.length === 1
+                    ? e.target.files[0].name
+                    : e.target.files.length + ' files chosen';
             }
         });
     })();

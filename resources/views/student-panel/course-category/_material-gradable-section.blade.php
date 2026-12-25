@@ -57,7 +57,11 @@
                 <div class="cc-cd-submit-row">
                     <input type="text" name="link_url" class="form-control form-control-sm" placeholder="Paste a link to your work">
                     <span class="cc-cd-submit-or">or</span>
-                    <input type="file" name="files[]" class="form-control form-control-sm" multiple accept="image/*,.pdf,.doc,.docx">
+                    <div class="ot_fileUploader left-side mb-0">
+                        <input class="form-control form-control-sm" type="text" value="" placeholder="No file chosen" readonly>
+                        <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>
+                        <input type="file" class="d-none" name="files[]" multiple accept="image/*,.pdf,.doc,.docx">
+                    </div>
                 </div>
                 <textarea name="note" class="form-control form-control-sm mt-2" rows="2" placeholder="Anything you want to tell your teacher? (optional)">{{ $sp_mMark->submission_note ?? '' }}</textarea>
                 <button type="submit" class="btn btn-sm ot-btn-primary mt-2">{{ $sp_mMark && $sp_mMark->isSubmitted() ? 'Replace submission' : 'Submit' }}</button>
