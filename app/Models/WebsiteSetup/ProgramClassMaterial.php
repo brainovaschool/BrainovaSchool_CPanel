@@ -14,6 +14,7 @@ class ProgramClassMaterial extends BaseModel
         'is_visible'              => 'boolean',
         'visible_to_staff'        => 'boolean',
         'allow_download'          => 'boolean',
+        'allow_download_staff'    => 'boolean',
         'pending_submitted_at'    => 'datetime',
         'pending_coordinator_reviewed_at' => 'datetime',
     ];

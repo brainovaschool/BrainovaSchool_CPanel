@@ -120,14 +120,14 @@
                                                     @if ($m->hasPendingRevision())
                                                         <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
                                                     @endif
-                                                    @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download))
+                                                    @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download_staff))
                                                         <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener" title="Download"><i class="fa-solid fa-circle-down"></i></a>
                                                     @endif
                                                     @if ($cd_can_manage && $pc->isApproved())
                                                         <label class="cc-cd-release-switch" title="Release to students">
                                                             <input type="checkbox" class="cc-cd-release-toggle" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" data-toggle-field="students" {{ $m->is_visible ? 'checked' : '' }}>
                                                             <span class="cc-cd-release-track"></span>
-                                                            <span class="cc-cd-release-label">{{ $m->is_visible ? 'Visible to students' : 'Hidden from students' }}</span>
+                                                            <span class="cc-cd-release-label">{{ $m->is_visible ? 'Show' : 'Hide' }}</span>
                                                         </label>
                                                     @endif
                                                 </div>
@@ -197,7 +197,7 @@
                                                     <label class="cc-cd-release-switch" title="Release to students">
                                                         <input type="checkbox" class="cc-cd-release-toggle" data-toggle-url="{{ route('program-class-file.toggle-visibility', [$pc->id, $cd_type]) }}" {{ $pc->{"{$cd_type}_visible"} ? 'checked' : '' }}>
                                                         <span class="cc-cd-release-track"></span>
-                                                        <span class="cc-cd-release-label">{{ $pc->{"{$cd_type}_visible"} ? 'Visible to students' : 'Hidden from students' }}</span>
+                                                        <span class="cc-cd-release-label">{{ $pc->{"{$cd_type}_visible"} ? 'Show' : 'Hide' }}</span>
                                                     </label>
                                                 @endif
                                             </div>

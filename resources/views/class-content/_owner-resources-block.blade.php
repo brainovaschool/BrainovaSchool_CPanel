@@ -30,7 +30,7 @@
                                         <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
                                         <span class="cc-cd-res-name">{{ \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($m->label) }}</span>
                                     </button>
-                                    @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download))
+                                    @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download_staff))
                                         <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener" title="Download"><i class="fa-solid fa-circle-down"></i></a>
                                     @endif
                                 </li>

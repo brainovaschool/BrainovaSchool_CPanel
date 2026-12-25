@@ -22,7 +22,7 @@
         <label class="cc-cd-release-switch" title="Release to students">
             <input type="checkbox" class="cc-cd-release-toggle" data-toggle-url="{{ route('program-class-file.toggle-visibility', [$pc->id, 'quiz']) }}" {{ $pc->quiz_visible ? 'checked' : '' }}>
             <span class="cc-cd-release-track"></span>
-            <span class="cc-cd-release-label">{{ $pc->quiz_visible ? 'Visible to students' : 'Hidden from students' }}</span>
+            <span class="cc-cd-release-label">{{ $pc->quiz_visible ? 'Show' : 'Hide' }}</span>
         </label>
     @endif
 </div>

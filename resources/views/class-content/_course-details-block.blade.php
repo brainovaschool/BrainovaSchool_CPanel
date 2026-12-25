@@ -239,7 +239,19 @@
             .then(function (data) {
                 var visible = data.visible !== undefined ? data.visible : data.is_visible;
                 cb.checked = !!visible;
-                if (label) label.textContent = cb.checked ? 'Visible to students' : 'Hidden from students';
+                if (label) {
+                    label.textContent = cb.checked ? 'Show' : 'Hide';
+                    // This saves instantly on every click - there's no
+                    // separate "Save" button - but a checkbox flipping alone
+                    // is easy to miss, so say so plainly right next to it.
+                    var note = document.createElement('span');
+                    note.textContent = ' Saved';
+                    note.style.color = '#16a34a';
+                    note.style.fontWeight = '700';
+                    var switchEl = cb.closest('.cc-cd-release-switch');
+                    (switchEl || label).appendChild(note);
+                    setTimeout(function () { note.remove(); }, 1500);
+                }
                 cb.disabled = false;
             })
             .catch(function () {
@@ -443,7 +455,7 @@
                                         <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
                                         <span class="cc-cd-res-name">{{ \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($m->label) }}</span>
                                     </button>
-                                    @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download))
+                                    @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download_staff))
                                         <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener" title="Download"><i class="fa-solid fa-circle-down"></i></a>
                                     @endif
                                 </div>

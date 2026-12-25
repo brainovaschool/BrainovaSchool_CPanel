@@ -33,9 +33,13 @@
                     <input type="checkbox" class="visibility-toggle-checkbox" data-field="staff" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->visible_to_staff ? 'checked' : '' }}>
                     <span style="font-size: 11px;">Staff</span>
                 </label>
-                <label class="d-flex align-items-center gap-1 mb-0" title="Shows a Download link/button - off still allows previewing">
+                <label class="d-flex align-items-center gap-1 mb-0" title="Shows a Download link/button to students - off still allows previewing">
                     <input type="checkbox" class="visibility-toggle-checkbox" data-field="download" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->allow_download ? 'checked' : '' }}>
-                    <span style="font-size: 11px;">Download</span>
+                    <span style="font-size: 11px;">Download (students)</span>
+                </label>
+                <label class="d-flex align-items-center gap-1 mb-0" title="Shows a Download link/button to teacher & coordinator - off still allows previewing">
+                    <input type="checkbox" class="visibility-toggle-checkbox" data-field="download_staff" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->allow_download_staff ? 'checked' : '' }}>
+                    <span style="font-size: 11px;">Download (staff)</span>
                 </label>
                 @if ($m->storage_key || $m->url)
                     <a href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>

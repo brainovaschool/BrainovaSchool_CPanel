@@ -133,8 +133,12 @@ class ProgramClassMaterialController extends Controller
             // Separate from visibility - a resource can still be
             // previewable while its Download link is switched off (e.g.
             // Classwork answers), checked here too since the signed URL
-            // this generates is otherwise retrievable on its own.
-            if (!$row->allow_download) {
+            // this generates is otherwise retrievable on its own. Same
+            // split as is_visible/visible_to_staff above: allow_download is
+            // the student-facing switch, allow_download_staff is the
+            // staff-facing one - independent of each other.
+            $allowedDownload = $user->student ? $row->allow_download : $row->allow_download_staff;
+            if (!$allowedDownload) {
                 abort(403, 'Downloads are turned off for this resource.');
             }
         }
@@ -244,20 +248,24 @@ class ProgramClassMaterialController extends Controller
         return redirect()->back()->with('success', 'Resource removed.');
     }
 
-    /** Maps the 3 independent switches a Resource has to their column:
+    /** Maps the 4 independent switches a Resource has to their column:
      *  'students' (is_visible), 'staff' (visible_to_staff - teacher &
-     *  coordinator), or 'download' (allow_download - the Download link/
-     *  button, independent of whether it's visible/previewable at all). */
+     *  coordinator), 'download' (allow_download - the student-facing
+     *  Download link/button), or 'download_staff' (allow_download_staff -
+     *  the same link/button, but for staff viewing Course Details) - see
+     *  download() for where each is actually enforced. Independent of
+     *  whether a resource is visible/previewable at all. */
     private function visibilityColumn(?string $field): string
     {
         return match ($field) {
-            'staff'    => 'visible_to_staff',
-            'download' => 'allow_download',
-            default    => 'is_visible',
+            'staff'          => 'visible_to_staff',
+            'download'       => 'allow_download',
+            'download_staff' => 'allow_download_staff',
+            default          => 'is_visible',
         };
     }
 
-    /** Flips one of a Resource's 3 switches without deleting it - see
+    /** Flips one of a Resource's 4 switches without deleting it - see
      *  visibilityColumn(). Called via fetch() so the checkbox can save
      *  instantly without a full page reload. */
     public function toggleVisibility(Request $request, $material)
@@ -273,13 +281,14 @@ class ProgramClassMaterialController extends Controller
         $row->save();
 
         return response()->json([
-            'is_visible'       => $row->is_visible,
-            'visible_to_staff' => $row->visible_to_staff,
-            'allow_download'   => $row->allow_download,
+            'is_visible'           => $row->is_visible,
+            'visible_to_staff'     => $row->visible_to_staff,
+            'allow_download'       => $row->allow_download,
+            'allow_download_staff' => $row->allow_download_staff,
         ]);
     }
 
-    /** Sets one of those 3 switches for every Resource under either a
+    /** Sets one of those 4 switches for every Resource under either a
      *  whole lesson or a whole Module at once - the alternative to
      *  toggling each Resource one by one, which gets tedious once a
      *  lesson has 5-6 of them. Called via fetch() from the "Show/Hide/
@@ -289,7 +298,7 @@ class ProgramClassMaterialController extends Controller
         $request->validate([
             'scope' => 'required|in:lesson,module',
             'id'    => 'required|integer',
-            'field' => 'required|in:students,staff,download',
+            'field' => 'required|in:students,staff,download,download_staff',
             'value' => 'required|boolean',
         ]);
 

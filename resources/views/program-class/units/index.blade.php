@@ -97,8 +97,8 @@
 
         var field = btn.getAttribute('data-field');
         var showing = btn.getAttribute('data-value') === '1';
-        var confirmMsg = field === 'download'
-            ? ((showing ? 'Allow' : 'Block') + ' downloading every resource here?')
+        var confirmMsg = (field === 'download' || field === 'download_staff')
+            ? ((showing ? 'Allow' : 'Block') + ' downloading every resource here for ' + (field === 'download_staff' ? 'staff' : 'students') + '?')
             : ((showing ? 'Show' : 'Hide') + ' all resources here ' + (showing ? 'to' : 'from') + ' ' + (field === 'staff' ? 'staff' : 'students') + '?');
         if (!confirm(confirmMsg)) return;
 
