@@ -898,7 +898,7 @@
             border: 1px solid #e2e8f0; border-radius: 10px;
             background: #f8fafc; padding: 0.6rem;
         }
-        .cc-cd-res-list-col { flex: 0 1 260px; min-width: 200px; }
+        .cc-cd-res-list-col { flex: 0 1 320px; min-width: 240px; }
         .cc-cd-res-preview-col { flex: 1 1 480px; min-width: 280px; }
         .cc-cd-res-item { display: flex; align-items: center; gap: 0.4rem; }
         .cc-cd-res-btn {
@@ -955,6 +955,14 @@
         .cc-cd-res-item-wrap { display: block; }
         .cc-cd-mod-badge {
             flex-shrink: 0; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;
+            border-radius: 999px; font-size: 0.72rem; font-weight: 700; padding: 1px 8px;
+        }
+        {{-- Flags a Resource a teacher has flipped to is_gradable (see
+             ProgramClassMaterial::isGradable()) - students submit work for
+             it and it shows up on the Grade page, same as Project/Quiz/
+             Worksheet/Assignment. --}}
+        .cc-cd-gradable-badge {
+            flex-shrink: 0; background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe;
             border-radius: 999px; font-size: 0.72rem; font-weight: 700; padding: 1px 8px;
         }
         .cc-cd-upload-details { margin-top: 0.3rem; }

@@ -343,6 +343,45 @@ class ProgramClassMaterialController extends Controller
         return response()->json(['message' => 'Order updated.']);
     }
 
+    /** Turns this Resource into a gradable item (or back off, or just
+     *  updates its max marks) - see ProgramClassMaterial::isGradable()/
+     *  gradableKey() and ProgramClass::gradableItems(), which is where a
+     *  gradable Material actually joins the same marks/submission/grading
+     *  system Project/Quiz/Worksheet/Assignment already use. Only a
+     *  lesson's own Resource can be made gradable - gradableItems() only
+     *  ever looks at $programClass->materials, which a Module's/Unit's own
+     *  Resource (program_module_id/program_unit_id set instead) never is. */
+    public function setGradable(Request $request, $material)
+    {
+        $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
+        if (!$row) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+        $this->authorizeMaterial($row);
+
+        if (!$row->program_class_id) {
+            return response()->json(['message' => "A Module's/Unit's own Resource can't be made gradable - only a lesson's own."], 422);
+        }
+
+        // The max-marks field is always posted (even left blank, as '')
+        // since it shares a change handler with the checkbox - treat that
+        // the same as "no cap" rather than failing numeric validation on it.
+        if ($request->input('max_marks') === '') {
+            $request->merge(['max_marks' => null]);
+        }
+
+        $request->validate([
+            'is_gradable' => 'required|boolean',
+            'max_marks'   => 'nullable|numeric|min:0',
+        ]);
+
+        $row->is_gradable = (bool) $request->boolean('is_gradable');
+        $row->max_marks   = $row->is_gradable ? $request->input('max_marks') : $row->max_marks;
+        $row->save();
+
+        return response()->json(['is_gradable' => $row->is_gradable, 'max_marks' => $row->max_marks]);
+    }
+
     /** Teacher (or admin) uploads a replacement file/link for a Resource -
      *  this never touches the live storage_key/url/description, so the
      *  original stays exactly what students (and everyone else) see until

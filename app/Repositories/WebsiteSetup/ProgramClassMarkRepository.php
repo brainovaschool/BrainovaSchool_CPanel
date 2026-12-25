@@ -39,7 +39,7 @@ class ProgramClassMarkRepository
     {
         $input = (array) $request->input('marks', []);
 
-        $classes = $program->programClasses()->whereIn('id', array_keys($input))->get();
+        $classes = $program->programClasses()->whereIn('id', array_keys($input))->with('materials')->get();
 
         foreach ($classes as $class) {
             $validTypes  = array_keys($class->gradableItems());
@@ -80,7 +80,7 @@ class ProgramClassMarkRepository
     public function progressForProgram(Program $program): array
     {
         $students = $program->students()->orderBy('first_name')->get();
-        $classes  = $program->programClasses()->with('marks')->orderBy('sort_order')->get();
+        $classes  = $program->programClasses()->with('marks', 'materials')->orderBy('sort_order')->get();
 
         // A plain array, not a Collection - the loop below does nested
         // increments like $studentTotals[$id]['graded']++, which throws
@@ -252,7 +252,7 @@ class ProgramClassMarkRepository
     {
         $classes = $program->programClasses()
             ->when($approvedOnly, fn ($q) => $q->approved())
-            ->with(['marks' => fn ($q) => $q->where('student_id', $student->id)])
+            ->with(['marks' => fn ($q) => $q->where('student_id', $student->id), 'materials'])
             ->orderBy('sort_order')
             ->get();
 
@@ -297,18 +297,20 @@ class ProgramClassMarkRepository
     }
 
     /** A student submitting their own work for one gradable item on a
-     *  lesson - a link or an uploaded file, same file-or-link convention
-     *  as teacher materials. Only ever touches submission_* columns;
-     *  marks/graded_by/graded_at are left exactly as they were; grading
-     *  is the teacher's separate action via save() above. */
+     *  lesson. The 4 fixed Quiz/Project/Worksheet/Assignment types keep
+     *  their original single file-or-link convention (submission_
+     *  storage_key/link_url columns); a 'material_{id}' type (a teacher-
+     *  made-gradable Material - see ProgramClassMaterial::isGradable())
+     *  instead accepts SEVERAL files/a link at once, stored in
+     *  submission_files - a student attaching 2-3 photos of handwritten
+     *  work doesn't have to pick just one. Only ever touches submission_*
+     *  columns; marks/graded_by/graded_at are left exactly as they were;
+     *  grading is the teacher's separate action via save() above. */
     public function submitForStudent(ProgramClass $class, Student $student, string $type, $request): array
     {
         if (!array_key_exists($type, $class->gradableItems())) {
             return $this->responseWithError(___('alert.not_found'), []);
         }
-
-        $linkUrl = trim((string) $request->input('link_url'));
-        $file    = $request->file('file');
 
         $mark = ProgramClassMark::firstOrNew([
             'program_class_id' => $class->id,
@@ -324,28 +326,68 @@ class ProgramClassMarkRepository
             return $this->responseWithError('This has already been graded - ask your teacher if you need to change it.', []);
         }
 
-        if ($file) {
-            if (!$file->isValid()) {
-                if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-                    return $this->responseWithError('That file is too large for this server to accept right now - try a smaller photo, or paste a link instead.', []);
+        if (str_starts_with($type, 'material_')) {
+            $linkUrl = trim((string) $request->input('link_url'));
+            $files   = (array) $request->file('files', []);
+
+            $entries = [];
+            foreach ($files as $file) {
+                if (!$file) {
+                    continue;
                 }
-                return $this->responseWithError("The file didn't upload properly (code {$file->getError()}) - try again.", []);
+                if (!$file->isValid()) {
+                    if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+                        return $this->responseWithError('One of those files is too large for this server to accept right now - try a smaller photo, or paste a link instead.', []);
+                    }
+                    return $this->responseWithError("A file didn't upload properly (code {$file->getError()}) - try again.", []);
+                }
+
+                $uploaded = $this->storage->upload($file, 'program-class-submissions');
+                if (!$uploaded['ok']) {
+                    return $this->responseWithError($uploaded['message'], []);
+                }
+
+                $entries[] = ['storage_key' => $uploaded['storage_key'], 'original_filename' => $uploaded['original_filename']];
+            }
+            if ($linkUrl !== '') {
+                $entries[] = ['link_url' => $linkUrl];
             }
 
-            $uploaded = $this->storage->upload($file, 'program-class-submissions');
-            if (!$uploaded['ok']) {
-                return $this->responseWithError($uploaded['message'], []);
+            if (empty($entries)) {
+                return $this->responseWithError('Add a link or choose at least one file before submitting.', []);
             }
 
-            $mark->submission_storage_key       = $uploaded['storage_key'];
-            $mark->submission_original_filename = $uploaded['original_filename'];
+            $mark->submission_files             = $entries;
             $mark->submission_link_url          = null;
-        } elseif ($linkUrl !== '') {
-            $mark->submission_link_url          = $linkUrl;
             $mark->submission_storage_key       = null;
             $mark->submission_original_filename = null;
         } else {
-            return $this->responseWithError('Add a link or choose a file before submitting.', []);
+            $linkUrl = trim((string) $request->input('link_url'));
+            $file    = $request->file('file');
+
+            if ($file) {
+                if (!$file->isValid()) {
+                    if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+                        return $this->responseWithError('That file is too large for this server to accept right now - try a smaller photo, or paste a link instead.', []);
+                    }
+                    return $this->responseWithError("The file didn't upload properly (code {$file->getError()}) - try again.", []);
+                }
+
+                $uploaded = $this->storage->upload($file, 'program-class-submissions');
+                if (!$uploaded['ok']) {
+                    return $this->responseWithError($uploaded['message'], []);
+                }
+
+                $mark->submission_storage_key       = $uploaded['storage_key'];
+                $mark->submission_original_filename = $uploaded['original_filename'];
+                $mark->submission_link_url          = null;
+            } elseif ($linkUrl !== '') {
+                $mark->submission_link_url          = $linkUrl;
+                $mark->submission_storage_key       = null;
+                $mark->submission_original_filename = null;
+            } else {
+                return $this->responseWithError('Add a link or choose a file before submitting.', []);
+            }
         }
 
         $mark->submission_note = trim((string) $request->input('note')) ?: null;
@@ -391,7 +433,7 @@ class ProgramClassMarkRepository
      *  replicate here. */
     public function gradingOverview(array $programIds, ?int $selectedProgramId): array
     {
-        $classes = ProgramClass::with(['program.students', 'marks'])
+        $classes = ProgramClass::with(['program.students', 'marks', 'materials'])
             ->whereIn('program_id', $programIds)
             ->when($selectedProgramId, fn ($q) => $q->where('program_id', $selectedProgramId))
             ->orderByDesc('id')
@@ -486,8 +528,9 @@ class ProgramClassMarkRepository
     /** The single "Progress" tab's data for one program - the whole class
      *  (when $onlyStudent is null) or one student's own growth series
      *  (when given), optionally narrowed to a single gradable type
-     *  (quiz/project/worksheet/assignment - Materials carry no marks, so
-     *  they're not an option here). Same per-lesson loop shape
+     *  (quiz/project/worksheet/assignment - a gradable Material's own
+     *  'material_{id}' key isn't one of this filter's options, it just
+     *  shows up when nothing narrows the list). Same per-lesson loop shape
      *  progressForProgram() uses (lessonRows/studentRows/recentActivity/
      *  statusCounts etc. - see class-content/_progress-report-block.blade.php,
      *  the clearer of the app's two former Progress Reports builds, kept
@@ -502,7 +545,7 @@ class ProgramClassMarkRepository
     public function progressReport(Program $program, ?Student $onlyStudent, ?string $taskType): array
     {
         $students = $program->students()->orderBy('first_name')->get();
-        $classes  = $program->programClasses()->with('marks')->orderBy('sort_order')->get();
+        $classes  = $program->programClasses()->with('marks', 'materials')->orderBy('sort_order')->get();
 
         $studentTotals = $students->mapWithKeys(fn ($s) => [$s->id => ['obtained' => 0.0, 'possible' => 0.0, 'graded' => 0]])->all();
         $series        = $students->mapWithKeys(fn ($s) => [$s->id => []])->all();

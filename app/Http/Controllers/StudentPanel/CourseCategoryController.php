@@ -166,9 +166,22 @@ class CourseCategoryController extends Controller
 
         $request->validate([
             'program_class_id' => 'required|integer',
-            'assessment_type'  => 'required|string|in:quiz,project,worksheet,assignment',
+            // Either one of the 4 fixed types, or 'material_{id}' - a
+            // teacher-made-gradable Material (see ProgramClass::
+            // gradableItems()/ProgramClassMaterial::isGradable()); the
+            // repository re-checks this against the lesson's own real
+            // gradable items either way, so a tampered id just 404s there.
+            'assessment_type'  => ['required', 'string', function ($attr, $value, $fail) {
+                if (!in_array($value, ['quiz', 'project', 'worksheet', 'assignment'], true) && !preg_match('/^material_\d+$/', $value)) {
+                    $fail('Invalid assessment type.');
+                }
+            }],
             'link_url'         => 'nullable|string|max:500',
             'file'             => 'nullable|file|max:51200',
+            // Only a 'material_{id}' submission can have several - see
+            // ProgramClassMarkRepository::submitForStudent().
+            'files'            => 'nullable|array|max:5',
+            'files.*'          => 'file|max:51200',
             'note'             => 'nullable|string|max:1000',
             'category'         => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(CourseCategoryRepository::CATEGORIES))],
             'program_id'       => 'required|integer',

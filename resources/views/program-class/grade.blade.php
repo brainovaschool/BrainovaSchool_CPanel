@@ -45,7 +45,7 @@
             <div class="card ot-card">
                 <div class="card-body">
                     @if (empty($data['breakdown']['lessonRows']))
-                        <p class="text-secondary mb-0">No lesson in this course has a quiz, project, worksheet, or assignment to grade yet.</p>
+                        <p class="text-secondary mb-0">No lesson in this course has a quiz, project, worksheet, assignment, or gradable resource to grade yet.</p>
                     @else
                         <form action="{{ route('program-class.grade.update', $data['program']->id) }}" method="post">
                             @csrf
@@ -68,9 +68,11 @@
                                                     <td>{{ $item['title'] }}</td>
                                                     <td style="min-width:160px;">
                                                         @if ($item['mark'] && $item['mark']->isSubmitted())
-                                                            <a href="{{ $item['mark']->downloadUrl() }}" target="_blank" rel="noopener" class="d-block mb-1" style="font-size:12px;">
-                                                                <i class="fa-solid fa-paperclip"></i> {{ $item['mark']->submission_original_filename ?: 'View submission' }}
-                                                            </a>
+                                                            @foreach ($item['mark']->submissionEntries() as $gradeFileIndex => $gradeEntry)
+                                                                <a href="{{ $item['mark']->submissionFileUrl($gradeFileIndex) }}" target="_blank" rel="noopener" class="d-block mb-1" style="font-size:12px;">
+                                                                    <i class="fa-solid fa-paperclip"></i> {{ $gradeEntry['original_filename'] ?? ($gradeEntry['link_url'] ?? 'View submission') }}
+                                                                </a>
+                                                            @endforeach
                                                             <span class="text-secondary d-block" style="font-size:11px;">{{ $item['mark']->submitted_at->diffForHumans() }}</span>
                                                             @if ($item['mark']->submission_note)
                                                                 <span class="d-block mt-1" style="font-size:11px; font-style:italic; color:#475569;">

@@ -87,6 +87,51 @@
         }
     });
 
+    // "Gradable" checkbox + its max-marks number, right next to the
+    // Students/Staff/Download checkboxes above - both save together via
+    // fetch() (there's no separate Save button here either), since a max
+    // marks value only means anything once the checkbox is ticked. See
+    // ProgramClassMaterialController::setGradable().
+    document.addEventListener('change', function (e) {
+        if (!e.target.classList.contains('gradable-toggle-checkbox') && !e.target.classList.contains('gradable-max-marks-input')) return;
+
+        var csrf = document.querySelector('meta[name="csrf-token"]').content;
+        var row = e.target.closest('.cc-res-row');
+        var checkbox = row ? row.querySelector('.gradable-toggle-checkbox') : null;
+        var maxMarksInput = row ? row.querySelector('.gradable-max-marks-input') : null;
+        var url = e.target.getAttribute('data-gradable-url');
+        if (!checkbox || !url) return;
+
+        if (maxMarksInput) {
+            maxMarksInput.style.display = checkbox.checked ? 'inline-block' : 'none';
+        }
+
+        var body = new URLSearchParams();
+        body.append('is_gradable', checkbox.checked ? '1' : '0');
+        body.append('max_marks', maxMarksInput ? (maxMarksInput.value || '') : '');
+
+        fetch(url, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString(),
+        }).then(function (r) {
+            if (!r.ok) { throw new Error('Request failed'); }
+            return r.json();
+        }).then(function () {
+            var label = checkbox.closest('label');
+            if (label) {
+                var note = document.createElement('span');
+                note.textContent = ' Saved';
+                note.style.color = '#16a34a';
+                note.style.fontWeight = '700';
+                label.appendChild(note);
+                setTimeout(function () { note.remove(); }, 1500);
+            }
+        }).catch(function () {
+            alert("Couldn't save that change. Please try again.");
+        });
+    });
+
     // Bulk "Show/Hide all to/from students/staff" buttons, one per lesson
     // and one per module - see ProgramClassMaterialController::
     // bulkSetVisibility(). Reloads afterwards so every affected checkbox

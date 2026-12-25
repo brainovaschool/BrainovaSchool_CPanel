@@ -38,8 +38,11 @@ Route::middleware(saasMiddleware())->group(function () {
 
             // A student needs this too (to open what they submitted), so
             // it sits outside AdminPanel the same way - the signed URL
-            // itself is the access control.
-            Route::get('/program-class/mark-submissions/{mark}/download', [ProgramClassMarkSubmissionController::class, 'download'])
+            // itself is the access control. {index} is only given for a
+            // 'material_{id}' mark's submission_files (possibly several
+            // attachments) - omitted, this resolves the old single
+            // submission_link_url/submission_storage_key pair instead.
+            Route::get('/program-class/mark-submissions/{mark}/download/{index?}', [ProgramClassMarkSubmissionController::class, 'download'])
                 ->name('program-class-mark-submission.download')
                 ->middleware('signed');
 
@@ -136,6 +139,8 @@ Route::middleware(saasMiddleware())->group(function () {
                     ->name('program-class-material.bulk-visibility')->middleware('DemoCheck');
                 Route::post('/program-class/materials/{material}/order', [ProgramClassMaterialController::class, 'updateOrder'])
                     ->name('program-class-material.update-order')->middleware('DemoCheck');
+                Route::post('/program-class/materials/{material}/gradable', [ProgramClassMaterialController::class, 'setGradable'])
+                    ->name('program-class-material.set-gradable')->middleware('DemoCheck');
 
                 // Teacher uploads a replacement file/link for a Resource (stays
                 // pending - the live one keeps serving students) - Coordinator

@@ -15,6 +15,8 @@ class ProgramClassMaterial extends BaseModel
         'visible_to_staff'        => 'boolean',
         'allow_download'          => 'boolean',
         'allow_download_staff'    => 'boolean',
+        'is_gradable'             => 'boolean',
+        'max_marks'               => 'float',
         'pending_submitted_at'    => 'datetime',
         'pending_coordinator_reviewed_at' => 'datetime',
     ];
@@ -123,5 +125,25 @@ class ProgramClassMaterial extends BaseModel
     public function pendingAwaitingAdminOnly(): bool
     {
         return $this->pending_status === self::PENDING_COORDINATOR_REVIEWED;
+    }
+
+    /** Whether a teacher has turned this specific resource into a gradable
+     *  one - see ProgramClass::gradableItems(), which folds this in under
+     *  gradableKey() alongside the 4 fixed Project/Quiz/Worksheet/
+     *  Assignment slots. Independent of is_visible/visible_to_staff - a
+     *  resource can be made gradable before it's released to students. */
+    public function isGradable(): bool
+    {
+        return (bool) $this->is_gradable;
+    }
+
+    /** This resource's key in ProgramClass::gradableItems() and every
+     *  ProgramClassMark row for it (assessment_type) - 'material_{id}'
+     *  rather than one of the 4 fixed type strings, so an arbitrary
+     *  Material can be graded the same way without a dedicated column
+     *  per resource. */
+    public function gradableKey(): string
+    {
+        return 'material_' . $this->id;
     }
 }

@@ -116,6 +116,13 @@
             @include('student-panel.course-category._gradable-section')
         @endforeach
 
+        {{-- Any Resource above a teacher has flipped to is_gradable - see
+             ProgramClassMaterial::isGradable()/gradableKey(). --}}
+        @foreach ($sp_visibleMaterials as $sp_gm)
+            @continue(!$sp_gm->isGradable())
+            @include('student-panel.course-category._material-gradable-section', ['m' => $sp_gm])
+        @endforeach
+
         @if ($pc->activities->isNotEmpty())
             <details class="cc-cd-sub" data-section="activities" open>
                 <summary>

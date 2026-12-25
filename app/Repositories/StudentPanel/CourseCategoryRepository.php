@@ -234,7 +234,7 @@ class CourseCategoryRepository
      *  the posted ids alone. */
     public function submit(Student $student, $request): array
     {
-        $class = ProgramClass::with('program')->find($request->input('program_class_id'));
+        $class = ProgramClass::with('program', 'materials')->find($request->input('program_class_id'));
         if (!$class || !$class->isApproved()) {
             return $this->responseWithError(___('alert.not_found'), []);
         }

@@ -219,9 +219,16 @@ class ProgramClass extends BaseModel
     }
 
     /** Every gradable item this lesson actually has, keyed by
-     *  ProgramClassMark::TYPE - title + max marks for whichever of
-     *  Quiz/Project/Worksheet/Assignment were filled in. Empty array if
-     *  the lesson has none (nothing for Progress & Report to grade). */
+     *  ProgramClassMark::TYPE (or a Material's own gradableKey()) - title
+     *  + max marks for whichever of Quiz/Project/Worksheet/Assignment
+     *  were filled in, PLUS any of this lesson's own Materials a teacher
+     *  has flipped to is_gradable (see ProgramClassMaterial::isGradable())
+     *  - a teacher can grade Classwork, Homework, or anything else they've
+     *  uploaded, not just the 4 fixed slots. Grading (this method) must
+     *  keep seeing every item regardless of release state, same as the 4
+     *  fixed ones - see isGradableVisible() for the student-facing gate.
+     *  Empty array if the lesson has none (nothing for Progress & Report
+     *  to grade). */
     public function gradableItems(): array
     {
         $items = [];
@@ -236,6 +243,11 @@ class ProgramClass extends BaseModel
         }
         if ($this->hasAssignment()) {
             $items[ProgramClassMark::ASSIGNMENT] = ['title' => $this->assignment_title, 'max_marks' => $this->assignment_max_marks];
+        }
+        foreach ($this->materials as $material) {
+            if ($material->isGradable()) {
+                $items[$material->gradableKey()] = ['title' => ProgramClassMaterial::displayLabel($material->label), 'max_marks' => $material->max_marks];
+            }
         }
         return $items;
     }

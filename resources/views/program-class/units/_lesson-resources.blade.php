@@ -58,6 +58,17 @@
                     <input type="checkbox" class="visibility-toggle-checkbox" data-field="download_staff" data-toggle-url="{{ route('program-class-material.toggle-visibility', $m->id) }}" {{ $m->allow_download_staff ? 'checked' : '' }}>
                     <span style="font-size: 11px;">Download (staff)</span>
                 </label>
+                {{-- Turns this Resource into something students submit
+                     work for and get graded on - see ProgramClass::
+                     gradableItems()/ProgramClassMaterial::isGradable().
+                     Only a lesson's own Resource can be made gradable
+                     (this partial is only ever used for those, never a
+                     Module's/Unit's own). --}}
+                <label class="d-flex align-items-center gap-1 mb-0" title="Students submit work for this; you grade it on the Progress tab's Grade page">
+                    <input type="checkbox" class="gradable-toggle-checkbox" data-gradable-url="{{ route('program-class-material.set-gradable', $m->id) }}" {{ $m->is_gradable ? 'checked' : '' }}>
+                    <span style="font-size: 11px;">Gradable</span>
+                </label>
+                <input type="number" min="0" step="0.01" class="form-control form-control-sm gradable-max-marks-input" data-gradable-url="{{ route('program-class-material.set-gradable', $m->id) }}" placeholder="Max marks" style="width:85px; display:{{ $m->is_gradable ? 'inline-block' : 'none' }};" value="{{ $m->max_marks }}">
                 {{-- No allow_download gate here - this page is already
                      management-only (authorizeProgram()), and whoever
                      maintains this content needs to be able to download it
