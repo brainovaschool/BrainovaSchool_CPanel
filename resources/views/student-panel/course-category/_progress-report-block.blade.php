@@ -9,14 +9,28 @@
     ProgramClassMarkRepository::progressForStudent()).
 --}}
 @php
+    $spr_options  = $data['courseOptions'] ?? collect();
     $spr_selected = $data['selectedProgram'] ?? null;
     $spr_progress = $data['progress'] ?? null;
 @endphp
 
 <div class="cc-pr">
+    @if ($spr_options->isNotEmpty())
+        <div class="cc-cd-card">
+            <p class="cc-cd-label">Course</p>
+            <form method="GET" class="cc-cd-select-form">
+                <select name="program" class="cc-cd-select" onchange="this.form.submit()">
+                    @foreach ($spr_options as $spr_opt)
+                        <option value="{{ $spr_opt->id }}" {{ $spr_selected && (int) $spr_selected->id === (int) $spr_opt->id ? 'selected' : '' }}>{{ $spr_opt->title }}</option>
+                    @endforeach
+                </select>
+            </form>
+        </div>
+    @endif
+
     @if (!$spr_selected)
         <div class="cc-cd-card">
-            <p class="text-secondary mb-0" style="font-size: 13px;">Pick a course above (under Course Details) to see your progress &amp; report.</p>
+            <p class="text-secondary mb-0" style="font-size: 13px;">You're not enrolled in any course in this category yet.</p>
         </div>
     @else
         <div class="cc-pr-cards">
@@ -109,6 +123,22 @@
         .cc-pr-table td { padding: 0.65rem 0.6rem; border-bottom: 1px solid #e4e7ec; color: #334155; }
         .cc-pr-table tbody tr:last-child td { border-bottom: none; }
         .cc-pr-table tbody tr:nth-child(even) { background: #f8f9fb; }
+        .cc-cd-select {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 100%;
+            max-width: 420px;
+            font: inherit;
+            font-size: 1.12rem;
+            font-weight: 600;
+            color: #0f172a;
+            background: #f8f9fb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%235e17eb' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 1rem center;
+            border: 1px solid var(--ot-border-basic-table, #e4e7ec);
+            border-radius: 12px;
+            padding: 0.7rem 2.5rem 0.7rem 1rem;
+            cursor: pointer;
+        }
+        .cc-cd-select:focus { outline: none; border-color: #5e17eb; box-shadow: 0 0 0 3px rgba(94, 23, 235, .12); }
     </style>
     @endpush
 @endonce

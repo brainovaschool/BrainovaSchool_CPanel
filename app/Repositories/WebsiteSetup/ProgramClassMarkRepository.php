@@ -436,7 +436,8 @@ class ProgramClassMarkRepository
         $classes = ProgramClass::with(['program.students', 'marks', 'materials'])
             ->whereIn('program_id', $programIds)
             ->when($selectedProgramId, fn ($q) => $q->where('program_id', $selectedProgramId))
-            ->orderByDesc('id')
+            ->orderBy('program_id')
+            ->orderBy('sort_order')
             ->get()
             ->filter(fn ($c) => !empty($c->gradableItems()))
             ->values();
