@@ -87,15 +87,15 @@
                                         <td>{{ $pc->title }}</td>
                                         <td>
                                             <div class="cc-pr-item-bullets">
-                                                @foreach ($spr_row as $spr_i => $spr_item)
-                                                    <span class="cc-pr-bullet {{ $spr_i % 2 === 0 ? 'cc-pr-bullet-p' : 'cc-pr-bullet-s' }}"><i></i>{{ $spr_item['title'] }}</span>
+                                                @foreach ($spr_row as $spr_item)
+                                                    <span class="cc-pr-bullet {{ $loop->index % 2 === 0 ? 'cc-pr-bullet-p' : 'cc-pr-bullet-s' }}"><i></i>{{ $spr_item['title'] }}</span>
                                                 @endforeach
                                             </div>
                                         </td>
                                         <td>
-                                            @foreach ($spr_row as $spr_i => $spr_item)
+                                            @foreach ($spr_row as $spr_item)
                                                 <div class="cc-pr-score-row">
-                                                    <i class="cc-pr-dot {{ $spr_i % 2 === 0 ? 'cc-pr-bullet-p' : 'cc-pr-bullet-s' }}"></i>
+                                                    <i class="cc-pr-dot {{ $loop->index % 2 === 0 ? 'cc-pr-bullet-p' : 'cc-pr-bullet-s' }}"></i>
                                                     {{ $spr_item['title'] }}:
                                                     @if ($spr_item['marks'] !== null)
                                                         {{ $spr_item['marks'] }}{{ $spr_item['max_marks'] ? ' / ' . $spr_item['max_marks'] : '' }}
