@@ -48,6 +48,23 @@
             </div>
         </div>
 
+        @if (!empty($spr_progress['scores']))
+            <div class="cc-cd-card">
+                <p class="cc-cd-label">Your score trend</p>
+                <div style="height: 220px;"><canvas id="spr-chart"></canvas></div>
+                <div class="cc-pr-chart-legend">
+                    <span><i style="background:#0097b2;"></i>Score per lesson</span>
+                    @if ($spr_progress['band'])<span><i style="background:rgba(0,151,178,.18);"></i>Your own expected range</span>@endif
+                </div>
+                @if ($spr_progress['delta'] !== null)
+                    <p class="mt-2 mb-0" style="font-size: 13px; color: #5b6472;">
+                        Started at {{ $spr_progress['scores'][0] }}%, now at {{ end($spr_progress['scores']) }}%
+                        &mdash; {{ $spr_progress['delta'] >= 0 ? 'up' : 'down' }} {{ abs($spr_progress['delta']) }} points since your first graded lesson here.
+                    </p>
+                @endif
+            </div>
+        @endif
+
         <div class="cc-cd-card">
             <p class="cc-cd-label">Lesson-wise progress</p>
             @if ($spr_selected->programClasses->isEmpty())
@@ -91,6 +108,36 @@
         </div>
     @endif
 </div>
+
+@if (!empty($spr_progress['scores']))
+    @push('script')
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+    (function () {
+        var canvas = document.getElementById('spr-chart');
+        if (!canvas || typeof Chart === 'undefined') return;
+        var labels = @json($spr_progress['labels']);
+        var scores = @json($spr_progress['scores']);
+        var band   = @json($spr_progress['band']);
+        var datasets = [];
+        if (band) {
+            datasets.push({ data: labels.map(function(){return band[0];}), borderWidth: 0, pointRadius: 0, fill: false });
+            datasets.push({ data: labels.map(function(){return band[1];}), borderWidth: 0, pointRadius: 0, backgroundColor: 'rgba(0,151,178,0.12)', fill: '-1' });
+        }
+        datasets.push({ data: scores, borderColor: '#0097b2', backgroundColor: '#0097b2', pointRadius: 4, borderWidth: 3, tension: .3, fill: false });
+        new Chart(canvas.getContext('2d'), {
+            type: 'line',
+            data: { labels: labels, datasets: datasets },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, max: 100, ticks: { callback: function(v){return v+'%';} } }, x: { grid: { display: false } } }
+            }
+        });
+    })();
+    </script>
+    @endpush
+@endif
 
 @once
     @push('css')
@@ -139,6 +186,8 @@
             cursor: pointer;
         }
         .cc-cd-select:focus { outline: none; border-color: #5e17eb; box-shadow: 0 0 0 3px rgba(94, 23, 235, .12); }
+        .cc-pr-chart-legend { display: flex; gap: 16px; font-size: 11px; color: #5b6472; margin-top: 8px; }
+        .cc-pr-chart-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 4px; }
     </style>
     @endpush
 @endonce

@@ -256,11 +256,12 @@ class ProgramClassMarkRepository
             ->orderBy('sort_order')
             ->get();
 
-        $lessonRows = [];
-        $obtained   = 0.0;
-        $possible   = 0.0;
-        $graded     = 0;
-        $totalSlots = 0;
+        $lessonRows  = [];
+        $obtained    = 0.0;
+        $possible    = 0.0;
+        $graded      = 0;
+        $totalSlots  = 0;
+        $lessonPcts  = [];
 
         foreach ($classes as $class) {
             $items = $class->gradableItems();
@@ -268,7 +269,9 @@ class ProgramClassMarkRepository
                 continue;
             }
 
-            $itemRows = [];
+            $itemRows       = [];
+            $lessonObtained = 0.0;
+            $lessonPossible = 0.0;
             foreach ($items as $type => $item) {
                 $mark  = $class->marks->firstWhere('assessment_type', $type);
                 $value = $mark?->marks;
@@ -278,6 +281,8 @@ class ProgramClassMarkRepository
                     if ($item['max_marks']) {
                         $obtained += $value;
                         $possible += $item['max_marks'];
+                        $lessonObtained += $value;
+                        $lessonPossible += $item['max_marks'];
                     }
                 }
 
@@ -286,13 +291,30 @@ class ProgramClassMarkRepository
 
             $totalSlots += count($items);
             $lessonRows[$class->id] = ['class' => $class, 'items' => $itemRows];
+
+            // One point per lesson (its own average, if it has more than one
+            // graded item) - the same L1/L2/... trend series progressReport()
+            // builds for the teacher-facing individual view, kept here too so
+            // a student's own Progress & Report can plot the same chart.
+            if ($lessonPossible > 0) {
+                $lessonPcts[] = ['label' => 'L' . (count($lessonRows)), 'pct' => round($lessonObtained / $lessonPossible * 100, 1)];
+            }
         }
+
+        $labels     = array_column($lessonPcts, 'label');
+        $scores     = array_column($lessonPcts, 'pct');
+        $classified = $this->classifySeries($scores);
 
         return [
             'lessonRows' => $lessonRows,
             'graded'     => $graded,
             'totalSlots' => $totalSlots,
             'pct'        => $possible > 0 ? round($obtained / $possible * 100, 1) : null,
+            'labels'     => $labels,
+            'scores'     => $scores,
+            'band'       => $classified['band'],
+            'status'     => $classified['status'],
+            'delta'      => count($scores) >= 2 ? round(end($scores) - $scores[0], 1) : null,
         ];
     }
 
