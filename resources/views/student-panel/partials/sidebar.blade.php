@@ -39,6 +39,9 @@
                         <li class="sidebar-menu-item {{ set_menu(['student-panel-course/learning-hub/courses']) }}">
                             <a href="{{ route('student-panel-course.learning-hub-courses') }}">Courses</a>
                         </li>
+                        <li class="sidebar-menu-item {{ set_menu(['student-panel-course/learning-hub/progress', 'student-panel-course/*/progress-report']) }}">
+                            <a href="{{ route('student-panel-course.learning-hub-progress') }}">Progress &amp; Report</a>
+                        </li>
                     </ul>
                 </li>
 

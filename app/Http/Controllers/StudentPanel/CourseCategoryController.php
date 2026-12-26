@@ -86,6 +86,28 @@ class CourseCategoryController extends Controller
         return view('student-panel.course-category.learning-hub-courses', compact('data'));
     }
 
+    /** Learning Hub > Progress & Report sidebar link - there's no single
+     *  cross-category report page (each category's own progress-report
+     *  route needs one Program), so this just jumps straight to the
+     *  first course this student is enrolled in, same page the "Progress
+     *  & Report" button on their own Courses page opens for it. Picking
+     *  a different enrolled course from there still works exactly as
+     *  before - this only gives the sidebar somewhere sensible to land
+     *  on first, instead of making a student open Courses every time. */
+    public function learningHubProgress()
+    {
+        $student = Auth::user()->student;
+        $program = $student
+            ? $student->programs()->active()->orderBy('sort_order')->first()
+            : null;
+
+        if (!$program) {
+            return redirect()->route('student-panel-course.learning-hub-courses');
+        }
+
+        return redirect($this->repo->progressReportUrl($program));
+    }
+
     public function overview(string $category)
     {
         $this->assertCategory($category);
