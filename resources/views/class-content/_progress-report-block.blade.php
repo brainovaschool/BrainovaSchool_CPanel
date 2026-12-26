@@ -191,7 +191,7 @@
                                         <span class="cc-pr-activity-icon cc-pr-activity-icon--neutral"><i class="fa-solid fa-paper-plane"></i></span>
                                         <span class="cc-pr-activity-text">
                                             <strong>{{ $event['student']->full_name }}</strong> submitted <em>{{ $event['itemTitle'] }}</em> ({{ $pr_labelByClassId[$event['class']->id] ?? $event['class']->title }})
-                                            <a href="{{ $event['mark']->downloadUrl() }}" target="_blank" rel="noopener">View &rarr;</a>
+                                            <a href="{{ $event['mark']->submissionFileUrl(0) }}" target="_blank" rel="noopener">View &rarr;</a>
                                         </span>
                                     @endif
                                     <span class="cc-pr-activity-time">{{ $event['at']->diffForHumans() }}</span>
