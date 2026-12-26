@@ -11,6 +11,11 @@
     @include('backend.partials.learning-engine-charts')
     @include('backend.partials.dashboard-v2-styles')
 
+    <style>
+        .bn-uc-soon { background: var(--bn-primary-soft, #e7f5ee); border-radius: 10px; margin-inline: -8px; padding-inline: 8px !important; }
+        .bn-uc-soon-badge { display: inline-block; margin-left: 6px; font-size: 0.72rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--bn-primary-strong, #0f7a37); }
+    </style>
+
     @php
         $keaSpeakText = null;
         if (!empty($data['learning_home'])) {
@@ -493,17 +498,22 @@
             </div>
         @endif
 
-        @if (!empty($data['upcoming_live_classes']) && count($data['upcoming_live_classes']))
+        @if (!empty($data['upcoming_classes']) && count($data['upcoming_classes']))
             <div class="bn-dv2-card">
                 <div class="bn-dv2-card-label"><i class="fa-solid fa-video"></i>Upcoming Class</div>
-                @foreach ($data['upcoming_live_classes'] as $liveClass)
-                    <div class="bn-dv2-hw-row" style="padding-block:6px;">
+                @foreach ($data['upcoming_classes'] as $uc)
+                    <div class="bn-dv2-hw-row {{ $uc['starting_soon'] ? 'bn-uc-soon' : '' }}" style="padding-block:6px;">
                         <div class="icn"><i class="fa-solid fa-video"></i></div>
                         <div>
-                            <div class="t">{{ $liveClass->title ?: ($liveClass->program->title ?? 'Live class') }}</div>
-                            <div class="m">{{ $liveClass->program->title ?? '' }} | {{ $liveClass->starts_at->isToday() ? ___('common.today') : $liveClass->starts_at->format('D, d M Y') }} | {{ $liveClass->starts_at->format('g:i A') }}</div>
+                            <div class="t">{{ $uc['title'] }}</div>
+                            <div class="m">
+                                {{ $uc['subtitle'] }} | {{ $uc['at']->isToday() ? ___('common.today') : $uc['at']->format('D, d M Y') }} | {{ $uc['at']->format('g:i A') }}
+                                @if ($uc['starting_soon'])<span class="bn-uc-soon-badge">Starting soon</span>@endif
+                            </div>
                         </div>
-                        <a href="{{ $liveClass->meeting_link }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary" style="margin-left:auto;flex-shrink:0;">Join</a>
+                        @if ($uc['join_url'])
+                            <a href="{{ $uc['join_url'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary" style="margin-left:auto;flex-shrink:0;">Join</a>
+                        @endif
                     </div>
                 @endforeach
             </div>

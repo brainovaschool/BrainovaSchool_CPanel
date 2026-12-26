@@ -57,6 +57,23 @@ class DashboardRepository implements DashboardInterface
             $data['teacher_assigned_subjects'] = $this->teacherAssignedSubjectsForStaff($staffId, $sessionId);
         }
 
+        // "Upcoming Class" for whichever Programs this staff member teaches
+        // (Program::teachers(), the Website Setup > Programs assignment -
+        // separate from the role_id==5/subject-assign teacher check above,
+        // since a Coordinator or Admin can also be listed as a program's
+        // teacher) - same next-24-hours/starting-soon rule as the student
+        // dashboard's own card, see StudentPanel\DashboardRepository::
+        // upcomingClasses() and App\Support\ProgramSchedule.
+        $data['upcoming_classes'] = collect();
+        if (Auth::check() && Auth::user()->staff) {
+            $teacherPrograms = \App\Models\WebsiteSetup\Program::active()
+                ->whereHas('teachers', fn ($q) => $q->where('staff.id', Auth::user()->staff->id))
+                ->get();
+            if ($teacherPrograms->isNotEmpty()) {
+                $data['upcoming_classes'] = $this->upcomingClasses($teacherPrograms);
+            }
+        }
+
         // Same list the header bell shows — read notifications stay here
         // too (styled differently), rather than vanishing once opened.
         // Capped at 10 for the card itself; the bell's own badge counts
@@ -70,6 +87,53 @@ class DashboardRepository implements DashboardInterface
         $data['unreadNotificationsCount'] = Auth::check() ? (int) Auth::user()->unreadNotifications()->count() : 0;
 
         return $data;
+    }
+
+    /** Same merge (real ProgramLiveClass rows + each Program's own weekly
+     *  class_days/class_time) and 24-hour/1-hour-highlight window as
+     *  StudentPanel\DashboardRepository::upcomingClasses() - kept as its
+     *  own copy rather than a shared trait since the two repositories
+     *  don't otherwise share a base class, and this is the only method
+     *  that would move. */
+    private function upcomingClasses($programs): \Illuminate\Support\Collection
+    {
+        $now       = \Carbon\Carbon::now();
+        $windowEnd = $now->copy()->addDay();
+        $entries   = collect();
+
+        $minutesUntil = fn (\Carbon\Carbon $at) => ($at->getTimestamp() - $now->getTimestamp()) / 60;
+
+        \App\Models\WebsiteSetup\ProgramLiveClass::whereIn('program_id', $programs->pluck('id'))
+            ->upcoming()
+            ->with('program')
+            ->get()
+            ->each(function ($liveClass) use (&$entries, $now, $windowEnd, $minutesUntil) {
+                if (!$liveClass->starts_at->between($now, $windowEnd)) {
+                    return;
+                }
+                $entries->push([
+                    'title'         => $liveClass->title ?: ($liveClass->program->title ?? 'Live class'),
+                    'subtitle'      => $liveClass->program->title ?? '',
+                    'at'            => $liveClass->starts_at,
+                    'join_url'      => $liveClass->meeting_link,
+                    'starting_soon' => $minutesUntil($liveClass->starts_at) <= 60,
+                ]);
+            });
+
+        foreach ($programs as $program) {
+            $next = \App\Support\ProgramSchedule::nextOccurrence($program, $now);
+            if ($next && $next->between($now, $windowEnd)) {
+                $entries->push([
+                    'title'         => $program->title,
+                    'subtitle'      => $program->class_days,
+                    'at'            => $next,
+                    'join_url'      => null,
+                    'starting_soon' => $minutesUntil($next) <= 60,
+                ]);
+            }
+        }
+
+        return $entries->sortBy('at')->take(3)->values();
     }
 
     /**

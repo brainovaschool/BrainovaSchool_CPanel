@@ -41,6 +41,8 @@ class ProgramClassMarkRepository
 
         $classes = $program->programClasses()->whereIn('id', array_keys($input))->with('materials')->get();
 
+        $newlyGraded = 0;
+
         foreach ($classes as $class) {
             $validTypes  = array_keys($class->gradableItems());
             $postedTypes = (array) ($input[$class->id] ?? []);
@@ -52,7 +54,7 @@ class ProgramClassMarkRepository
 
                 $value = ($raw === null || $raw === '') ? null : (float) $raw;
 
-                ProgramClassMark::updateOrCreate(
+                $mark = ProgramClassMark::updateOrCreate(
                     [
                         'program_class_id' => $class->id,
                         'assessment_type'  => $type,
@@ -64,10 +66,37 @@ class ProgramClassMarkRepository
                         'graded_at' => $value === null ? null : now(),
                     ]
                 );
+
+                if ($value !== null && $mark->wasChanged('marks')) {
+                    $newlyGraded++;
+                }
             }
         }
 
+        if ($newlyGraded > 0) {
+            $this->notifyGraded($program, $student, $newlyGraded);
+        }
+
         return $this->responseWithSuccess('Marks saved.', []);
+    }
+
+    /** One notification per save, not per item - a teacher grading a
+     *  whole lesson's worth of work in one go shouldn't spam the student
+     *  with a dozen separate bell entries. Uses PortalNotifier/
+     *  SystemNotification, same as notifySubmission() above. */
+    private function notifyGraded(Program $program, Student $student, int $count): void
+    {
+        if (!$student->user_id) {
+            return;
+        }
+
+        $title   = 'Graded: ' . $program->title;
+        $message = $count === 1
+            ? 'Your teacher graded 1 item in ' . $program->title . '.'
+            : 'Your teacher graded ' . $count . ' items in ' . $program->title . '.';
+        $url     = app(\App\Repositories\StudentPanel\CourseCategoryRepository::class)->progressReportUrl($program);
+
+        \App\Services\Portal\PortalNotifier::send($student->user_id, $title, $message, $url);
     }
 
     /** Everything Progress & Report shows for one program: a lesson-wise
@@ -416,7 +445,26 @@ class ProgramClassMarkRepository
         $mark->submitted_at    = now();
         $mark->save();
 
+        $this->notifySubmission($class, $student, $type);
+
         return $this->responseWithSuccess('Submitted.', []);
+    }
+
+    /** Tells every teacher assigned to this program (Program::teachers(),
+     *  same roster ProgramLiveClassController already notifies students
+     *  from) that a student handed something in, via the existing
+     *  SystemNotification bell/dashboard card - no new table, see
+     *  PortalNotifier. */
+    private function notifySubmission(ProgramClass $class, Student $student, string $type): void
+    {
+        $itemTitle = $class->gradableItems()[$type]['title'] ?? 'an item';
+        $title     = 'New submission: ' . ($class->program->title ?? 'Course');
+        $message   = $student->full_name . ' submitted ' . $itemTitle . ' for ' . $class->title . '.';
+        $url       = route('program-class-grading.index', ['program' => $class->program_id]);
+
+        foreach ($class->program->teachers as $teacher) {
+            \App\Services\Portal\PortalNotifier::send($teacher->user_id, $title, $message, $url);
+        }
     }
 
     /** The auto-graded counterpart to submitForStudent() - a CSV-backed

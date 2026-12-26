@@ -240,6 +240,45 @@
             </div>
         @endif
 
+        <!-- Upcoming Class (from Program schedules this staff member teaches) -->
+        @if (!empty($data['upcoming_classes']) && count($data['upcoming_classes']))
+            <div class="col-xxl-4 col-xl-6">
+                <div class="ot-card chart-card2 ot_heightFull mb-24">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap_10 card_header_border">
+                        <div class="card-title">
+                            <h4>Upcoming Class</h4>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="event_upcoming_list">
+                            @foreach ($data['upcoming_classes'] as $uc)
+                                <div class="event_upcoming_single d-flex align-items-center gap_20 flex-wrap {{ $uc['starting_soon'] ? 'bn-uc-soon' : '' }}">
+                                    <div class="icon d-flex align-items-center flex-column justify-content-center">
+                                        <h4>{{ $uc['at']->format('d') }}</h4>
+                                        <h5>{{ $uc['at']->format('D') }}</h5>
+                                    </div>
+                                    <div class="event_content_info">
+                                        <h4>{{ $uc['title'] }}</h4>
+                                        <p class="d-flex align-items-center gap-2">
+                                            <span>{{ $uc['subtitle'] }} | {{ $uc['at']->isToday() ? 'Today' : $uc['at']->format('D, d M') }} | {{ $uc['at']->format('g:i A') }}</span>
+                                            @if ($uc['starting_soon'])<span class="bn-uc-soon-badge">Starting soon</span>@endif
+                                        </p>
+                                    </div>
+                                    @if ($uc['join_url'])
+                                        <a href="{{ $uc['join_url'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary ms-auto">Join</a>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <style>
+                .bn-uc-soon { background: rgba(var(--bn-turquoise-rgb, 0, 151, 178), .1); border-radius: 10px; }
+                .bn-uc-soon-badge { display: inline-block; margin-left: 4px; font-size: 0.7rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--bn-turquoise-text, #007585); }
+            </style>
+        @endif
+
         <!-- Upcoming Events -->
         @if (hasPermission('upcoming_events_read'))
             <div class="col-xxl-4 col-xl-6">

@@ -63,6 +63,9 @@
                             @if(!empty($course['duration']))
                                 <li><strong>Duration:</strong> {{ $course['duration'] }}</li>
                             @endif
+                            @if(!empty($course['class_days']) || !empty($course['class_time']))
+                                <li><strong>Schedule:</strong> {{ trim(($course['class_days'] ?? '') . (!empty($course['class_days']) && !empty($course['class_time']) ? ', ' : '') . ($course['class_time'] ?? '')) }}</li>
+                            @endif
                             @if(!empty($course['enrolled']))
                                 <li><strong>Enrollment:</strong> {{ $course['enrolled'] }}</li>
                             @endif

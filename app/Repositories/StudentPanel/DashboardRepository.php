@@ -78,15 +78,14 @@ class DashboardRepository implements DashboardInterface
             // Only classes scheduled against a Program this student is
             // actually enrolled in (same roster as $data['programs'] above) -
             // see ProgramLiveClassController::store() for how these get
-            // created and notified.
-            $data['upcoming_live_classes'] = $data['programs']->isNotEmpty()
-                ? ProgramLiveClass::whereIn('program_id', $data['programs']->pluck('id'))
-                    ->upcoming()
-                    ->with('program')
-                    ->orderBy('starts_at')
-                    ->take(3)
-                    ->get()
-                : collect();
+            // created and notified. Combined with each enrolled Program's
+            // own weekly class_days/class_time (set on the Program edit
+            // form) via ProgramSchedule::nextOccurrence() - a program
+            // doesn't need an explicit ProgramLiveClass row scheduled just
+            // to show up here. Only occurrences starting within the next
+            // 24 hours are included at all; 'starting_soon' flags the
+            // last hour of that window for the card to highlight.
+            $data['upcoming_classes'] = $this->upcomingClasses($data['programs']);
 
             $data['homework_total_marks'] = null;
             if ($student) {
@@ -116,5 +115,55 @@ class DashboardRepository implements DashboardInterface
         } catch (\Throwable $th) {
             return false;
         }
+    }
+
+    /** Next-24-hours "Upcoming Class" entries, from two sources: real
+     *  ProgramLiveClass rows (an actual meeting link for one specific
+     *  session) and each enrolled Program's own recurring weekly
+     *  class_days/class_time, merged and sorted by start time. Timestamps
+     *  (not Carbon's diffInMinutes, whose signed-vs-absolute behaviour
+     *  isn't worth relying on here) decide 'starting_soon' so it's
+     *  unambiguous either way. */
+    private function upcomingClasses($programs): \Illuminate\Support\Collection
+    {
+        $now       = \Carbon\Carbon::now();
+        $windowEnd = $now->copy()->addDay();
+        $entries   = collect();
+
+        $minutesUntil = fn (\Carbon\Carbon $at) => ($at->getTimestamp() - $now->getTimestamp()) / 60;
+
+        if ($programs->isNotEmpty()) {
+            ProgramLiveClass::whereIn('program_id', $programs->pluck('id'))
+                ->upcoming()
+                ->with('program')
+                ->get()
+                ->each(function ($liveClass) use (&$entries, $now, $windowEnd, $minutesUntil) {
+                    if (!$liveClass->starts_at->between($now, $windowEnd)) {
+                        return;
+                    }
+                    $entries->push([
+                        'title'         => $liveClass->title ?: ($liveClass->program->title ?? 'Live class'),
+                        'subtitle'      => $liveClass->program->title ?? '',
+                        'at'            => $liveClass->starts_at,
+                        'join_url'      => $liveClass->meeting_link,
+                        'starting_soon' => $minutesUntil($liveClass->starts_at) <= 60,
+                    ]);
+                });
+        }
+
+        foreach ($programs as $program) {
+            $next = \App\Support\ProgramSchedule::nextOccurrence($program, $now);
+            if ($next && $next->between($now, $windowEnd)) {
+                $entries->push([
+                    'title'         => $program->title,
+                    'subtitle'      => $program->class_days,
+                    'at'            => $next,
+                    'join_url'      => null,
+                    'starting_soon' => $minutesUntil($next) <= 60,
+                ]);
+            }
+        }
+
+        return $entries->sortBy('at')->take(3)->values();
     }
 }
