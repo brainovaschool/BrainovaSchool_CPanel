@@ -53,8 +53,8 @@
                 <p class="cc-cd-label">Your score trend</p>
                 <div style="height: 220px;"><canvas id="spr-chart"></canvas></div>
                 <div class="cc-pr-chart-legend">
-                    <span><i style="background:#0097b2;"></i>Score per lesson</span>
-                    @if ($spr_progress['band'])<span><i style="background:rgba(0,151,178,.18);"></i>Your own expected range</span>@endif
+                    <span><i style="background:var(--bn-turquoise,#0097b2);"></i>Score per lesson</span>
+                    @if ($spr_progress['band'])<span><i style="background:rgba(var(--bn-turquoise-rgb,0,151,178),.18);"></i>Your own expected range</span>@endif
                 </div>
                 @if ($spr_progress['delta'] !== null)
                     <p class="mt-2 mb-0" style="font-size: 13px; color: #5b6472;">
@@ -85,10 +85,17 @@
                                 @if ($spr_row)
                                     <tr>
                                         <td>{{ $pc->title }}</td>
-                                        <td>{{ implode(', ', array_map(fn ($i) => $i['title'], $spr_row)) }}</td>
                                         <td>
-                                            @foreach ($spr_row as $spr_item)
-                                                <div>
+                                            <div class="cc-pr-item-bullets">
+                                                @foreach ($spr_row as $spr_i => $spr_item)
+                                                    <span class="cc-pr-bullet {{ $spr_i % 2 === 0 ? 'cc-pr-bullet-p' : 'cc-pr-bullet-s' }}"><i></i>{{ $spr_item['title'] }}</span>
+                                                @endforeach
+                                            </div>
+                                        </td>
+                                        <td>
+                                            @foreach ($spr_row as $spr_i => $spr_item)
+                                                <div class="cc-pr-score-row">
+                                                    <i class="cc-pr-dot {{ $spr_i % 2 === 0 ? 'cc-pr-bullet-p' : 'cc-pr-bullet-s' }}"></i>
                                                     {{ $spr_item['title'] }}:
                                                     @if ($spr_item['marks'] !== null)
                                                         {{ $spr_item['marks'] }}{{ $spr_item['max_marks'] ? ' / ' . $spr_item['max_marks'] : '' }}
@@ -119,12 +126,15 @@
         var labels = @json($spr_progress['labels']);
         var scores = @json($spr_progress['scores']);
         var band   = @json($spr_progress['band']);
+        var bodyStyle = getComputedStyle(document.body);
+        var primary = (bodyStyle.getPropertyValue('--bn-turquoise') || '#0097b2').trim();
+        var primaryRgb = (bodyStyle.getPropertyValue('--bn-turquoise-rgb') || '0,151,178').trim();
         var datasets = [];
         if (band) {
             datasets.push({ data: labels.map(function(){return band[0];}), borderWidth: 0, pointRadius: 0, fill: false });
-            datasets.push({ data: labels.map(function(){return band[1];}), borderWidth: 0, pointRadius: 0, backgroundColor: 'rgba(0,151,178,0.12)', fill: '-1' });
+            datasets.push({ data: labels.map(function(){return band[1];}), borderWidth: 0, pointRadius: 0, backgroundColor: 'rgba(' + primaryRgb + ',0.12)', fill: '-1' });
         }
-        datasets.push({ data: scores, borderColor: '#0097b2', backgroundColor: '#0097b2', pointRadius: 4, borderWidth: 3, tension: .3, fill: false });
+        datasets.push({ data: scores, borderColor: primary, backgroundColor: primary, pointRadius: 4, borderWidth: 3, tension: .3, fill: false });
         new Chart(canvas.getContext('2d'), {
             type: 'line',
             data: { labels: labels, datasets: datasets },
@@ -165,6 +175,17 @@
         }
         .cc-pr-stat-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #8b93a3; margin: 0 0 0.35rem; }
         .cc-pr-stat-value { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
+        .cc-pr-stat:nth-child(2) { border-top: 3px solid var(--bn-purple, #8b7bf0); }
+        .cc-pr-stat:nth-child(2) .cc-pr-stat-value { color: var(--bn-purple, #8b7bf0); }
+        .cc-pr-stat:nth-child(3) { border-top: 3px solid var(--bn-turquoise, #0097b2); }
+        .cc-pr-stat:nth-child(3) .cc-pr-stat-value { color: var(--bn-turquoise-text, #007585); }
+        .cc-pr-item-bullets { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+        .cc-pr-bullet { display: inline-flex; align-items: center; font-size: 0.8rem; font-weight: 600; color: #334155; white-space: nowrap; }
+        .cc-pr-bullet i, .cc-pr-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; flex: none; }
+        .cc-pr-bullet-p i, i.cc-pr-dot.cc-pr-bullet-p { background: var(--bn-turquoise, #0097b2); }
+        .cc-pr-bullet-s i, i.cc-pr-dot.cc-pr-bullet-s { background: var(--bn-purple, #8b7bf0); }
+        .cc-pr-score-row { display: flex; align-items: center; margin-bottom: 4px; }
+        .cc-pr-score-row:last-child { margin-bottom: 0; }
         .cc-pr-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
         .cc-pr-table th { text-align: left; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #8b93a3; padding: 0.6rem; border-bottom: 2px solid var(--ot-border-basic-table, #e4e7ec); }
         .cc-pr-table td { padding: 0.65rem 0.6rem; border-bottom: 1px solid #e4e7ec; color: #334155; }

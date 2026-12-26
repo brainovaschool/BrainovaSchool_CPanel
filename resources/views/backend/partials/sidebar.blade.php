@@ -423,13 +423,15 @@
                                 <li class="sidebar-menu-item {{ set_menu(['program-courses*']) }}">
                                     <a href="{{ route('program-course-hub.index') }}">Courses</a>
                                 </li>
-                                <li class="sidebar-menu-item {{ set_menu(['program-class-progress*']) }}">
-                                    <a href="{{ route('program-class-progress.index') }}">Progress</a>
-                                </li>
                             @endif
                             @if (auth()->user()?->role_id == 1 || isTeachingStaff() || hasPermission('class_content_coordinator_review'))
                                 <li class="sidebar-menu-item {{ set_menu(['program-class-grading*']) }}">
                                     <a href="{{ route('program-class-grading.index') }}">Grade</a>
+                                </li>
+                            @endif
+                            @if (auth()->user()?->role_id == 1 || isTeachingStaff())
+                                <li class="sidebar-menu-item {{ set_menu(['program-class-progress*']) }}">
+                                    <a href="{{ route('program-class-progress.index') }}">Progress</a>
                                 </li>
                             @endif
                             @if (hasPermission('class_content_coordinator_review'))
