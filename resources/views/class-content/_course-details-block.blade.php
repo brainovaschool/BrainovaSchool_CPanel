@@ -273,6 +273,15 @@
     @push('script')
     <script>
     (function () {
+        // Digits only, as the user types - a max-marks value is always a
+        // whole number here, so strip anything else (decimal point
+        // included) rather than rejecting the keystroke after the fact.
+        document.addEventListener('input', function (e) {
+            if (!e.target.classList.contains('cc-cd-gradable-marks')) return;
+            var digitsOnly = e.target.value.replace(/[^0-9]/g, '');
+            if (digitsOnly !== e.target.value) { e.target.value = digitsOnly; }
+        });
+
         document.addEventListener('change', function (e) {
             if (!e.target.classList.contains('cc-cd-gradable-toggle') && !e.target.classList.contains('cc-cd-gradable-marks')) return;
 
@@ -1029,7 +1038,7 @@
             display: inline-flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0;
             font-size: 0.72rem; font-weight: 700; color: #5b21b6; white-space: nowrap;
         }
-        .cc-cd-gradable-marks { width: 72px; flex-shrink: 0; font-size: 0.78rem; padding: 2px 6px; }
+        .cc-cd-gradable-marks { width: 42px; flex-shrink: 0; font-size: 0.78rem; padding: 2px 4px; }
         .cc-cd-upload-details { margin-top: 0.3rem; }
         {{-- Icon-only now (was "Upload a replacement" text) - same reason
              as .cc-cd-download-btn above. list-style/marker suppressed

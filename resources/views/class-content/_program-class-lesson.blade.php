@@ -125,7 +125,7 @@
                                                             <input type="checkbox" class="cc-cd-gradable-toggle" data-gradable-url="{{ route('program-class-material.set-gradable', $m->id) }}" {{ $m->is_gradable ? 'checked' : '' }}>
                                                             <span>Grade</span>
                                                         </label>
-                                                        <input type="number" min="0" step="0.01" class="form-control form-control-sm cc-cd-gradable-marks" data-gradable-url="{{ route('program-class-material.set-gradable', $m->id) }}" placeholder="Marks" style="display:{{ $m->is_gradable ? 'inline-block' : 'none' }};" value="{{ $m->max_marks }}">
+                                                        <input type="number" min="0" step="1" inputmode="numeric" title="Max marks" class="form-control form-control-sm cc-cd-gradable-marks" data-gradable-url="{{ route('program-class-material.set-gradable', $m->id) }}" style="display:{{ $m->is_gradable ? 'inline-block' : 'none' }};" value="{{ $m->max_marks !== null ? (int) round($m->max_marks) : '' }}">
                                                     @elseif ($m->isGradable())
                                                         <span class="cc-cd-gradable-badge" title="Students submit work for this; grade it on the Progress tab's Grade page">🎓 Gradable</span>
                                                     @endif
