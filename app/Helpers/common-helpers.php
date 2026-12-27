@@ -1604,20 +1604,31 @@ if (!function_exists('permission_category_map')) {
             // Planning Board
             'planning_board' => 'Planning Board',
 
-            // Teacher Zone (Class Content, Homework, Exam, AI/analytics tools)
-            'class_content' => 'Teacher Zone',
-            'homework' => 'Teacher Zone',
-            'ai_help_teacher' => 'Teacher Zone',
-            'skill_mastery_report' => 'Teacher Zone',
-            'exam_type' => 'Teacher Zone',
-            'marks_grade' => 'Teacher Zone',
-            'exam_assign' => 'Teacher Zone',
-            'marks_register' => 'Teacher Zone',
-            'exam_setting' => 'Teacher Zone',
-            'online_exam_type' => 'Teacher Zone',
-            'question_group' => 'Teacher Zone',
-            'question_bank' => 'Teacher Zone',
-            'online_exam' => 'Teacher Zone',
+            // Learning Hub (was "Teacher Zone" - renamed in the sidebar to
+            // match Overview/Courses/Grade/Progress/Pending Reviews/AI Help/
+            // Skill Mastery Report; see the sidebar's own "was Teacher Zone"
+            // comment above its menu block). class_content's own
+            // coordinator_review/approve keywords are what Pending Reviews
+            // actually checks - its read/create/update/delete/submit
+            // keywords, plus homework/exam_type/marks_grade/exam_assign/
+            // marks_register/exam_setting/online_exam_type/question_group/
+            // question_bank/online_exam, are the old Class/Section/Subject
+            // LMS layer no longer linked from any menu (see
+            // [[class-content-release-toggle]] memory) - left grantable here
+            // since their routes/controllers still exist.
+            'class_content' => 'Learning Hub',
+            'homework' => 'Learning Hub',
+            'ai_help_teacher' => 'Learning Hub',
+            'skill_mastery_report' => 'Learning Hub',
+            'exam_type' => 'Learning Hub',
+            'marks_grade' => 'Learning Hub',
+            'exam_assign' => 'Learning Hub',
+            'marks_register' => 'Learning Hub',
+            'exam_setting' => 'Learning Hub',
+            'online_exam_type' => 'Learning Hub',
+            'question_group' => 'Learning Hub',
+            'question_bank' => 'Learning Hub',
+            'online_exam' => 'Learning Hub',
 
             // Admin Zone (Online Admission, Attendance, Fees, Id Cards,
             // Certificates, Language, Report, Accounts + Bonus)
@@ -1672,9 +1683,11 @@ if (!function_exists('permission_category_map')) {
             'department' => 'Staff Manage',
             'designation' => 'Staff Manage',
 
-            // Subscribers & Messages
-            'subscribe' => 'Subscribers & Messages',
-            'contact_message' => 'Subscribers & Messages',
+            // Subscribers and Contact Message are two separate flat
+            // top-level sidebar items (not a shared sub-menu), so they get
+            // their own categories here to match.
+            'subscribe' => 'Subscribers',
+            'contact_message' => 'Contact Message',
 
             // Course Catalogue
             'program_category' => 'Course Catalogue',
@@ -1720,6 +1733,11 @@ if (!function_exists('permission_category_map')) {
 
             // Memories
             'memories' => 'Memories',
+
+            // Assessment (sidebar's own "Assessment" section, gated by
+            // assessment_manage - was missing here entirely, so it used to
+            // fall into the catch-all "Other" bucket).
+            'assessment' => 'Assessment',
 
             // General Settings
             'general_settings' => 'General Settings',
