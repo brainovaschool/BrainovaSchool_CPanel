@@ -963,8 +963,12 @@
             border: 1px solid #e2e8f0; border-radius: 10px;
             background: #f8fafc; padding: 0.6rem;
         }
-        .cc-cd-res-list-col { flex: 0 1 320px; min-width: 240px; }
-        .cc-cd-res-preview-col { flex: 1 1 480px; min-width: 280px; }
+        {{-- Widened from 320px - once a Resource carries the Grade
+             checkbox + marks box alongside its Show switch, 320px squeezed
+             the name down to almost nothing, wrapping it one letter per
+             line (see .cc-cd-res-name below). --}}
+        .cc-cd-res-list-col { flex: 1 1 560px; min-width: 420px; }
+        .cc-cd-res-preview-col { flex: 1 1 300px; min-width: 220px; }
         .cc-cd-res-item { display: flex; align-items: center; gap: 0.4rem; }
         .cc-cd-res-btn {
             flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem;
