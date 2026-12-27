@@ -24,12 +24,20 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h4 class="mb-0">{{ ___('users_roles.roles') }}</h4>
-                    @if (hasPermission('role_create'))
-                        <a href="{{ route('roles.create') }}" class="btn btn-lg ot-btn-primary">
-                            <span><i class="fa-solid fa-plus"></i> </span>
-                            <span class="">{{ ___('users_roles.add_role') }}</span>
-                        </a>
-                    @endif
+                    <div class="d-flex gap-2">
+                        @if (hasPermission('role_update'))
+                            <a href="{{ route('roles.matrix') }}" class="btn btn-lg btn-outline-secondary">
+                                <span><i class="fa-solid fa-table-cells"></i> </span>
+                                <span class="">{{ ___('users_roles.permission_matrix') }}</span>
+                            </a>
+                        @endif
+                        @if (hasPermission('role_create'))
+                            <a href="{{ route('roles.create') }}" class="btn btn-lg ot-btn-primary">
+                                <span><i class="fa-solid fa-plus"></i> </span>
+                                <span class="">{{ ___('users_roles.add_role') }}</span>
+                            </a>
+                        @endif
+                    </div>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">

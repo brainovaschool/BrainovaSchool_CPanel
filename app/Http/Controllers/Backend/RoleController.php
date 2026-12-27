@@ -74,6 +74,37 @@ class RoleController extends Controller
         return redirect()->route('roles.index')->with('danger', ___('alert.something_went_wrong_please_try_again'));
     }
 
+    /** One table, every active role as a column (Super Admin excluded - it
+     *  always has full access and can't be edited, see RoleRepository::update()),
+     *  so permissions can be reviewed/changed across all roles at once instead
+     *  of opening each role's edit page separately. Adding a role still goes
+     *  through the normal create page; it then simply appears here as a new
+     *  column. */
+    public function matrix()
+    {
+        $data['title']            = ___('users_roles.permission_matrix');
+        $data['permissionGroups'] = group_permissions_by_category($this->permission->all());
+        $data['roles']            = $this->role->all()->reject(fn ($role) => (int) $role->id === \App\Enums\RoleEnum::SUPERADMIN)->values();
+        return view('backend.roles.matrix', compact('data'));
+    }
+
+    public function matrixUpdate(Request $request)
+    {
+        $roleIds = array_filter(array_map('intval', explode(',', (string) $request->input('role_ids'))));
+        $incoming = (array) $request->input('permissions', []);
+
+        $rolePermissions = [];
+        foreach ($roleIds as $roleId) {
+            $rolePermissions[$roleId] = is_array($incoming[$roleId] ?? null) ? $incoming[$roleId] : [];
+        }
+
+        $result = $this->role->updateMatrix($rolePermissions);
+        if ($result) {
+            return redirect()->route('roles.matrix')->with('success', ___('alert.role_updated_successfully'));
+        }
+        return redirect()->route('roles.matrix')->with('danger', ___('alert.something_went_wrong_please_try_again'));
+    }
+
     public function delete($id)
     {
         if($this->role->destroy($id)):

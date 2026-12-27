@@ -15,5 +15,7 @@ interface RoleInterface
 
     public function update($request, $id);
 
+    public function updateMatrix(array $rolePermissions);
+
     public function destroy($id);
 }

@@ -79,6 +79,42 @@ class RoleRepository implements RoleInterface
         }
     }
 
+    /** Saves every role's permissions in one pass from the permission-matrix
+     *  screen, keyed by role id -> array of permission keywords. Mirrors
+     *  update()'s own-permissions + users.permissions sync per role, but
+     *  skips id 1 (Super Admin) since it is never editable (see update()
+     *  above and index.blade's own id != 1 guard). */
+    public function updateMatrix(array $rolePermissions)
+    {
+        try {
+            foreach ($rolePermissions as $roleId => $permissions) {
+                $roleId = (int) $roleId;
+                if ($roleId === 1) {
+                    continue;
+                }
+
+                $role = $this->model->find($roleId);
+                if (!$role) {
+                    continue;
+                }
+
+                $role->permissions = is_array($permissions) ? array_values($permissions) : [];
+                $role->save();
+
+                $permPayload = $role->permissions ?? [];
+                User::where('role_id', $roleId)->chunkById(200, function ($users) use ($permPayload) {
+                    foreach ($users as $user) {
+                        $user->permissions = $permPayload;
+                        $user->saveQuietly();
+                    }
+                });
+            }
+            return true;
+        } catch (\Throwable $th) {
+            return false;
+        }
+    }
+
     public function destroy($id)
     {
         try {

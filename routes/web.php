@@ -413,6 +413,8 @@ Route::middleware(saasMiddleware())->group(function () {
                         Route::get('/edit/{id}',        'edit')->name('roles.edit')->middleware('PermissionCheck:role_update');
                         Route::put('/update/{id}',      'update')->name('roles.update')->middleware('PermissionCheck:role_update', 'DemoCheck');
                         Route::delete('/delete/{id}',   'delete')->name('roles.delete')->middleware('PermissionCheck:role_delete', 'DemoCheck');
+                        Route::get('/matrix',           'matrix')->name('roles.matrix')->middleware('PermissionCheck:role_update');
+                        Route::post('/matrix/update',   'matrixUpdate')->name('roles.matrix.update')->middleware('PermissionCheck:role_update', 'DemoCheck');
                     });
 
                     Route::controller(GenderController::class)->prefix('genders')->group(function () {
