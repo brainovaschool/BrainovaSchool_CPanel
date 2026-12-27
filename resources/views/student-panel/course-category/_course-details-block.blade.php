@@ -16,12 +16,6 @@
     $sp_options  = $data['courseOptions'] ?? collect();
     $sp_selected = $data['selectedProgram'] ?? null;
     $sp_progress = $data['progress'] ?? null;
-    $sp_gradable = [
-        'quiz'       => ['label' => 'Quiz',       'open_label' => 'Open quiz'],
-        'project'    => ['label' => 'Project',    'open_label' => 'Open project'],
-        'worksheet'  => ['label' => 'Worksheet',  'open_label' => 'Open worksheet'],
-        'assignment' => ['label' => 'Assignment', 'open_label' => 'Open assignment'],
-    ];
 @endphp
 
 <div class="cc-cd">
@@ -372,9 +366,19 @@
             border: 1px solid #e2e8f0; border-radius: 10px;
             background: #f8fafc; padding: 0.6rem;
         }
-        .cc-cd-res-list-col { flex: 0 1 320px; min-width: 240px; }
-        .cc-cd-res-preview-col { flex: 1 1 480px; min-width: 280px; display: flex; }
+        {{-- Widened from 320px, same fix as the admin/teacher Course
+             Details page - once a row also carries a score/badge, a
+             Download link and the submit-work icon, 320px squeezed the
+             name down to almost nothing. --}}
+        .cc-cd-res-list-col { flex: 1 1 560px; min-width: 420px; }
+        .cc-cd-res-preview-col { flex: 1 1 300px; min-width: 220px; display: flex; }
         .cc-cd-res-item { display: flex; align-items: center; gap: 0.4rem; }
+        {{-- A Resource row that also carries the submit-work <details> and/or
+             a "Submitted ..." note needs to stack those below its own row,
+             instead of the plain single-row <li> every other Resource still
+             is - block instead of flex, same as .cc-cd-sub. --}}
+        .cc-cd-res-item-wrap { display: block; }
+        .cc-cd-submitted-note { margin-top: 0.2rem; }
         .cc-cd-res-btn {
             flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem;
             min-width: 0; cursor: pointer; text-align: left;
