@@ -243,13 +243,15 @@ class CourseCategoryRepository
      *  for the stat cards, plus each course's own Lesson-wise progress
      *  table underneath its own heading (courseBlocks, one per program -
      *  _progress-report-block.blade.php renders a heading above each only
-     *  when there's more than one). No single score-trend chart makes
-     *  sense across courses with different lesson counts/sequences, so
-     *  the combined 'progress' here carries no labels/scores - the
-     *  chart's own @if (!empty(...scores)) already hides it when empty. */
+     *  when there's more than one). One combined line per course on the
+     *  same score-trend chart, not one merged line - each course's own
+     *  lesson sequence/count is unrelated to another's, so only
+     *  'courseSeries' (one labels/scores pair per course) is filled in;
+     *  the single-course 'labels'/'scores'/'band' stay empty here. */
     private function progressReportDataForAll(Student $student, $programs): array
     {
         $courseBlocks = [];
+        $courseSeries = [];
         $obtained     = 0.0;
         $possible     = 0.0;
         $graded       = 0;
@@ -264,6 +266,14 @@ class CourseCategoryRepository
             $progress = $this->markRepo->progressForStudent($program, $student);
             $courseBlocks[] = ['program' => $program, 'progress' => $progress];
 
+            if (!empty($progress['scores'])) {
+                $courseSeries[] = [
+                    'title'  => $program->title,
+                    'labels' => $progress['labels'],
+                    'scores' => $progress['scores'],
+                ];
+            }
+
             $obtained   += $progress['obtained'];
             $possible   += $progress['possible'];
             $graded     += $progress['graded'];
@@ -271,16 +281,17 @@ class CourseCategoryRepository
         }
 
         $overall = [
-            'graded'     => $graded,
-            'totalSlots' => $totalSlots,
-            'obtained'   => $obtained,
-            'possible'   => $possible,
-            'pct'        => $possible > 0 ? round($obtained / $possible * 100, 1) : null,
-            'labels'     => [],
-            'scores'     => [],
-            'band'       => null,
-            'status'     => null,
-            'delta'      => null,
+            'graded'       => $graded,
+            'totalSlots'   => $totalSlots,
+            'obtained'     => $obtained,
+            'possible'     => $possible,
+            'pct'          => $possible > 0 ? round($obtained / $possible * 100, 1) : null,
+            'labels'       => [],
+            'scores'       => [],
+            'band'         => null,
+            'status'       => null,
+            'delta'        => null,
+            'courseSeries' => $courseSeries,
         ];
 
         return [

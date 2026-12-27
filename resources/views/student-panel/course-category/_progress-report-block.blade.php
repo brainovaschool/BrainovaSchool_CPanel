@@ -15,6 +15,7 @@
     $spr_allMode       = $data['allMode'] ?? false;
     $spr_blocks        = $data['courseBlocks'] ?? [];
     $spr_selectedParam = $data['selectedProgramParam'] ?? null;
+    $spr_courseSeries  = $spr_progress['courseSeries'] ?? [];
 @endphp
 
 <div class="cc-pr">
@@ -52,19 +53,21 @@
             </div>
         </div>
 
-        @if (!empty($spr_progress['scores']))
+        @if (!empty($spr_progress['scores']) || !empty($spr_courseSeries))
             <div class="cc-cd-card">
                 <p class="cc-cd-label">Your score trend</p>
                 <div style="height: 220px;"><canvas id="spr-chart"></canvas></div>
-                <div class="cc-pr-chart-legend">
-                    <span><i style="background:var(--bn-turquoise,#0097b2);"></i>Score per lesson</span>
-                    @if ($spr_progress['band'])<span><i style="background:rgba(var(--bn-turquoise-rgb,0,151,178),.18);"></i>Your own expected range</span>@endif
-                </div>
-                @if ($spr_progress['delta'] !== null)
-                    <p class="mt-2 mb-0" style="font-size: 13px; color: #5b6472;">
-                        Started at {{ $spr_progress['scores'][0] }}%, now at {{ end($spr_progress['scores']) }}%
-                        &mdash; {{ $spr_progress['delta'] >= 0 ? 'up' : 'down' }} {{ abs($spr_progress['delta']) }} points since your first graded lesson here.
-                    </p>
+                @if (!$spr_allMode)
+                    <div class="cc-pr-chart-legend">
+                        <span><i style="background:var(--bn-turquoise,#0097b2);"></i>Score per lesson</span>
+                        @if ($spr_progress['band'])<span><i style="background:rgba(var(--bn-turquoise-rgb,0,151,178),.18);"></i>Your own expected range</span>@endif
+                    </div>
+                    @if ($spr_progress['delta'] !== null)
+                        <p class="mt-2 mb-0" style="font-size: 13px; color: #5b6472;">
+                            Started at {{ $spr_progress['scores'][0] }}%, now at {{ end($spr_progress['scores']) }}%
+                            &mdash; {{ $spr_progress['delta'] >= 0 ? 'up' : 'down' }} {{ abs($spr_progress['delta']) }} points since your first graded lesson here.
+                        </p>
+                    @endif
                 @endif
             </div>
         @endif
@@ -118,19 +121,52 @@
     @endif
 </div>
 
-@if (!empty($spr_progress['scores']))
+@if (!empty($spr_progress['scores']) || !empty($spr_courseSeries))
     @push('script')
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script>
     (function () {
         var canvas = document.getElementById('spr-chart');
         if (!canvas || typeof Chart === 'undefined') return;
+        var bodyStyle  = getComputedStyle(document.body);
+        var primary    = (bodyStyle.getPropertyValue('--bn-turquoise') || '#0097b2').trim();
+        var primaryRgb = (bodyStyle.getPropertyValue('--bn-turquoise-rgb') || '0,151,178').trim();
+        var allMode    = @json($spr_allMode);
+
+        if (allMode) {
+            // One line per course rather than one merged line - each
+            // course's own lesson count/sequence is unrelated to another's,
+            // so there's no single x-axis that would mean the same thing
+            // for both. The x-axis here is just "how many lessons in", not
+            // a shared calendar - padded with null past a shorter course's
+            // own last lesson so Chart.js leaves that line's series there.
+            var courseSeries = @json($spr_courseSeries);
+            var palette = [primary, (bodyStyle.getPropertyValue('--bn-purple') || '#8b7bf0').trim(), '#f59e0b', '#ec4899', '#10b981', '#ef4444'];
+            var maxLessons = courseSeries.reduce(function (m, c) { return Math.max(m, c.scores.length); }, 0);
+            var labels = [];
+            for (var i = 1; i <= maxLessons; i++) { labels.push('L' + i); }
+
+            var datasets = courseSeries.map(function (c, i) {
+                var color = palette[i % palette.length];
+                var data = labels.map(function (_, idx) { return idx < c.scores.length ? c.scores[idx] : null; });
+                return { label: c.title, data: data, borderColor: color, backgroundColor: color, pointRadius: 4, borderWidth: 3, tension: .3, fill: false, spanGaps: false };
+            });
+
+            new Chart(canvas.getContext('2d'), {
+                type: 'line',
+                data: { labels: labels, datasets: datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: true, position: 'bottom' } },
+                    scales: { y: { beginAtZero: true, max: 100, ticks: { callback: function(v){return v+'%';} } }, x: { grid: { display: false } } }
+                }
+            });
+            return;
+        }
+
         var labels = @json($spr_progress['labels']);
         var scores = @json($spr_progress['scores']);
         var band   = @json($spr_progress['band']);
-        var bodyStyle = getComputedStyle(document.body);
-        var primary = (bodyStyle.getPropertyValue('--bn-turquoise') || '#0097b2').trim();
-        var primaryRgb = (bodyStyle.getPropertyValue('--bn-turquoise-rgb') || '0,151,178').trim();
         var datasets = [];
         if (band) {
             datasets.push({ data: labels.map(function(){return band[0];}), borderWidth: 0, pointRadius: 0, fill: false });
