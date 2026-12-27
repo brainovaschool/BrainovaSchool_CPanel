@@ -182,7 +182,7 @@
                                                     <i class="fa-solid fa-circle-check" style="color:#16a34a;"></i> Submitted {{ $sp_r['mark']->submitted_at->diffForHumans() }}
                                                     @if (!$sp_r['mark']->isGraded()) &mdash; waiting to be graded. @endif
                                                     @foreach ($sp_r['mark']->submissionEntries() as $sp_i => $sp_entry)
-                                                        <a href="{{ $sp_r['mark']->submissionFileUrl($sp_i) }}" target="_blank" rel="noopener" class="d-inline-block ms-2"><i class="fa-solid fa-paperclip"></i> {{ $sp_entry['original_filename'] ?? ($sp_entry['link_url'] ?? 'View') }}</a>
+                                                        <a href="{{ $sp_r['mark']->submissionFileUrl($sp_i) }}" target="_blank" rel="noopener" class="d-inline-block ms-2"><i class="fa-solid fa-paperclip"></i> {{ $sp_entry['original_filename'] ?? 'View what you submitted' }}</a>
                                                     @endforeach
                                                 </p>
                                             @endif

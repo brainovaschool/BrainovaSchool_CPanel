@@ -376,8 +376,12 @@
         {{-- A Resource row that also carries the submit-work <details> and/or
              a "Submitted ..." note needs to stack those below its own row,
              instead of the plain single-row <li> every other Resource still
-             is - block instead of flex, same as .cc-cd-sub. --}}
-        .cc-cd-res-item-wrap { display: block; }
+             is - block instead of flex, same as .cc-cd-sub. Written as
+             "li.cc-cd-res-item-wrap", matching .cc-cd-res-list li's own
+             specificity (one class + one element each), so this one - the
+             later rule - is the one that actually wins; a bare class
+             selector here loses the tie and silently does nothing. --}}
+        li.cc-cd-res-item-wrap { display: block; }
         .cc-cd-submitted-note { margin-top: 0.2rem; }
         .cc-cd-res-btn {
             flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem;

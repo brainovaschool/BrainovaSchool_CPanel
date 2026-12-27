@@ -1058,8 +1058,16 @@
              and/or a pending-revision review box (see
              _program-class-lesson.blade.php) needs to stack those below its
              own row, instead of the plain single-row <li> every other
-             Resource still is - block instead of flex, same as .cc-cd-sub. --}}
-        .cc-cd-res-item-wrap { display: block; }
+             Resource still is - block instead of flex, same as .cc-cd-sub.
+             Written as "li.cc-cd-res-item-wrap", matching .cc-cd-res-list
+             li's own specificity (one class + one element each), so this
+             one - the later rule - is the one that actually wins; a bare
+             class selector here loses the tie and silently does nothing
+             (harmless today since the collapsed icon it stacks is small
+             enough to look fine either way, but see the student-facing
+             Course Details page's own copy of this rule for where it
+             isn't). --}}
+        li.cc-cd-res-item-wrap { display: block; }
         .cc-cd-rename-btn {
             flex-shrink: 0; border: 0; background: transparent; cursor: pointer;
             font-size: 0.85rem; line-height: 1; padding: 2px; opacity: .7;
