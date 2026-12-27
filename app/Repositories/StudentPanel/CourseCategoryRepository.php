@@ -212,9 +212,13 @@ class CourseCategoryRepository
         return $this->preview->resolve($fileUrl, $row->original_filename ?: $row->label, $row->description);
     }
 
-    public function progressReportData(Student $student, string $slug, ?int $programId): array
+    public function progressReportData(Student $student, string $slug, ?int $programId, bool $all = false): array
     {
         $programs = $this->enrolledPrograms($student, $slug, $this->category($slug));
+
+        if ($all) {
+            return $this->progressReportDataForAll($student, $programs);
+        }
 
         $selectedOption = $programId ? $programs->firstWhere('id', $programId) : null;
         $selectedOption = $selectedOption ?? $programs->first();
@@ -225,7 +229,67 @@ class CourseCategoryRepository
 
         $progress = $selectedProgram ? $this->markRepo->progressForStudent($selectedProgram, $student) : null;
 
-        return ['programs' => $programs, 'selectedProgram' => $selectedProgram, 'progress' => $progress];
+        return [
+            'programs'        => $programs,
+            'selectedProgram' => $selectedProgram,
+            'progress'        => $progress,
+            'allMode'         => false,
+            'courseBlocks'    => $selectedProgram ? [['program' => $selectedProgram, 'progress' => $progress]] : [],
+        ];
+    }
+
+    /** "All courses" Progress & Report: every course the student is
+     *  enrolled in within this category, combined into one overall total
+     *  for the stat cards, plus each course's own Lesson-wise progress
+     *  table underneath its own heading (courseBlocks, one per program -
+     *  _progress-report-block.blade.php renders a heading above each only
+     *  when there's more than one). No single score-trend chart makes
+     *  sense across courses with different lesson counts/sequences, so
+     *  the combined 'progress' here carries no labels/scores - the
+     *  chart's own @if (!empty(...scores)) already hides it when empty. */
+    private function progressReportDataForAll(Student $student, $programs): array
+    {
+        $courseBlocks = [];
+        $obtained     = 0.0;
+        $possible     = 0.0;
+        $graded       = 0;
+        $totalSlots   = 0;
+
+        foreach ($programs as $option) {
+            $program = Program::with(['programClasses.marks'])->find($option->id);
+            if (!$program) {
+                continue;
+            }
+
+            $progress = $this->markRepo->progressForStudent($program, $student);
+            $courseBlocks[] = ['program' => $program, 'progress' => $progress];
+
+            $obtained   += $progress['obtained'];
+            $possible   += $progress['possible'];
+            $graded     += $progress['graded'];
+            $totalSlots += $progress['totalSlots'];
+        }
+
+        $overall = [
+            'graded'     => $graded,
+            'totalSlots' => $totalSlots,
+            'obtained'   => $obtained,
+            'possible'   => $possible,
+            'pct'        => $possible > 0 ? round($obtained / $possible * 100, 1) : null,
+            'labels'     => [],
+            'scores'     => [],
+            'band'       => null,
+            'status'     => null,
+            'delta'      => null,
+        ];
+
+        return [
+            'programs'        => $programs,
+            'selectedProgram' => null,
+            'progress'        => $overall,
+            'allMode'         => true,
+            'courseBlocks'    => $courseBlocks,
+        ];
     }
 
     /** A student submitting their own work for one gradable item - re-

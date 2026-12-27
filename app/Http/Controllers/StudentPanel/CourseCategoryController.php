@@ -162,19 +162,24 @@ class CourseCategoryController extends Controller
     {
         $this->assertCategory($category);
 
-        $student   = Auth::user()->student;
-        $programId = (int) $request->query('program') ?: null;
+        $student      = Auth::user()->student;
+        $programParam = $request->query('program');
+        $all          = $programParam === 'all';
+        $programId    = (!$all && $programParam) ? (int) $programParam : null;
 
         $result = $student
-            ? $this->repo->progressReportData($student, $category, $programId)
-            : ['programs' => collect(), 'selectedProgram' => null, 'progress' => null];
+            ? $this->repo->progressReportData($student, $category, $programId, $all)
+            : ['programs' => collect(), 'selectedProgram' => null, 'progress' => null, 'allMode' => false, 'courseBlocks' => []];
 
-        $data['categorySlug']    = $category;
-        $data['categoryTitle']   = CourseCategoryRepository::CATEGORIES[$category];
-        $data['courseOptions']   = $result['programs'];
-        $data['selectedProgram'] = $result['selectedProgram'];
-        $data['progress']        = $result['progress'];
-        $data['title']           = $data['categoryTitle'] . ' — Progress & Report';
+        $data['categorySlug']       = $category;
+        $data['categoryTitle']      = CourseCategoryRepository::CATEGORIES[$category];
+        $data['courseOptions']      = $result['programs'];
+        $data['selectedProgram']    = $result['selectedProgram'];
+        $data['selectedProgramParam'] = $all ? 'all' : $programId;
+        $data['progress']           = $result['progress'];
+        $data['allMode']            = $result['allMode'];
+        $data['courseBlocks']       = $result['courseBlocks'];
+        $data['title']              = $data['categoryTitle'] . ' — Progress & Report';
 
         return view('student-panel.course-category.progress-report', compact('data'));
     }

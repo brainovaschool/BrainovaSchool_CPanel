@@ -9,9 +9,12 @@
     ProgramClassMarkRepository::progressForStudent()).
 --}}
 @php
-    $spr_options  = $data['courseOptions'] ?? collect();
-    $spr_selected = $data['selectedProgram'] ?? null;
-    $spr_progress = $data['progress'] ?? null;
+    $spr_options       = $data['courseOptions'] ?? collect();
+    $spr_selected      = $data['selectedProgram'] ?? null;
+    $spr_progress      = $data['progress'] ?? null;
+    $spr_allMode       = $data['allMode'] ?? false;
+    $spr_blocks        = $data['courseBlocks'] ?? [];
+    $spr_selectedParam = $data['selectedProgramParam'] ?? null;
 @endphp
 
 <div class="cc-pr">
@@ -20,15 +23,16 @@
             <p class="cc-cd-label">Course</p>
             <form method="GET" class="cc-cd-select-form">
                 <select name="program" class="cc-cd-select" onchange="this.form.submit()">
+                    <option value="all" {{ $spr_allMode ? 'selected' : '' }}>All courses</option>
                     @foreach ($spr_options as $spr_opt)
-                        <option value="{{ $spr_opt->id }}" {{ $spr_selected && (int) $spr_selected->id === (int) $spr_opt->id ? 'selected' : '' }}>{{ $spr_opt->title }}</option>
+                        <option value="{{ $spr_opt->id }}" {{ !$spr_allMode && $spr_selected && (int) $spr_selected->id === (int) $spr_opt->id ? 'selected' : '' }}>{{ $spr_opt->title }}</option>
                     @endforeach
                 </select>
             </form>
         </div>
     @endif
 
-    @if (!$spr_selected)
+    @if (!$spr_allMode && !$spr_selected)
         <div class="cc-cd-card">
             <p class="text-secondary mb-0" style="font-size: 13px;">You're not enrolled in any course in this category yet.</p>
         </div>
@@ -36,7 +40,7 @@
         <div class="cc-pr-cards">
             <div class="cc-pr-stat">
                 <p class="cc-pr-stat-label">Lessons</p>
-                <p class="cc-pr-stat-value">{{ $spr_selected->programClasses->count() }}</p>
+                <p class="cc-pr-stat-value">{{ collect($spr_blocks)->sum(fn ($spr_b) => $spr_b['program']->programClasses->count()) }}</p>
             </div>
             <div class="cc-pr-stat">
                 <p class="cc-pr-stat-label">Items Graded</p>
@@ -65,54 +69,52 @@
             </div>
         @endif
 
-        <div class="cc-cd-card">
-            <p class="cc-cd-label">Lesson-wise progress</p>
-            @if ($spr_selected->programClasses->isEmpty())
-                <p class="text-secondary mb-0" style="font-size: 13px;">No lessons published for this course yet.</p>
-            @else
-                <div class="table-responsive">
-                    <table class="cc-pr-table">
-                        <thead>
-                            <tr>
-                                <th>Lesson</th>
-                                <th>Gradable items</th>
-                                <th>Your score</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($spr_selected->programClasses as $pc)
-                                @php $spr_row = $spr_progress['lessonRows'][$pc->id]['items'] ?? null; @endphp
-                                @if ($spr_row)
-                                    <tr>
-                                        <td>{{ $pc->title }}</td>
-                                        <td>
-                                            <div class="cc-pr-item-bullets">
-                                                @foreach ($spr_row as $spr_item)
-                                                    <span class="cc-pr-bullet {{ $loop->index % 2 === 0 ? 'cc-pr-bullet-p' : 'cc-pr-bullet-s' }}"><i></i>{{ $spr_item['title'] }}</span>
-                                                @endforeach
-                                            </div>
-                                        </td>
-                                        <td>
-                                            @foreach ($spr_row as $spr_item)
-                                                <div class="cc-pr-score-row">
-                                                    <i class="cc-pr-dot {{ $loop->index % 2 === 0 ? 'cc-pr-bullet-p' : 'cc-pr-bullet-s' }}"></i>
-                                                    {{ $spr_item['title'] }}:
-                                                    @if ($spr_item['marks'] !== null)
-                                                        {{ $spr_item['marks'] }}{{ $spr_item['max_marks'] ? ' / ' . $spr_item['max_marks'] : '' }}
-                                                    @else
-                                                        <span class="text-secondary">—</span>
-                                                    @endif
-                                                </div>
-                                            @endforeach
-                                        </td>
-                                    </tr>
-                                @endif
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </div>
+        @foreach ($spr_blocks as $spr_block)
+            @php
+                $spr_block_program  = $spr_block['program'];
+                $spr_block_progress = $spr_block['progress'];
+            @endphp
+            <div class="cc-cd-card">
+                <p class="cc-cd-label">{{ count($spr_blocks) > 1 ? $spr_block_program->title . ' — Lesson-wise progress' : 'Lesson-wise progress' }}</p>
+                @if ($spr_block_program->programClasses->isEmpty())
+                    <p class="text-secondary mb-0" style="font-size: 13px;">No lessons published for this course yet.</p>
+                @else
+                    <div class="table-responsive">
+                        <table class="cc-pr-table">
+                            <thead>
+                                <tr>
+                                    <th>Lesson</th>
+                                    <th>Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($spr_block_program->programClasses as $pc)
+                                    @php $spr_totals = $spr_block_progress['lessonRows'][$pc->id]['totals'] ?? null; @endphp
+                                    @if ($spr_totals)
+                                        <tr>
+                                            <td>{{ $pc->title }}</td>
+                                            <td>
+                                                @if ($spr_totals['graded'] === 0)
+                                                    <span class="text-secondary">—</span>
+                                                @elseif ($spr_totals['possible'] > 0)
+                                                    <span class="cc-pr-total">{{ $spr_totals['obtained'] }} / {{ $spr_totals['possible'] }}</span>
+                                                    <span class="cc-pr-total-pct">{{ round($spr_totals['obtained'] / $spr_totals['possible'] * 100) }}%</span>
+                                                @else
+                                                    <span class="cc-pr-total">{{ $spr_totals['obtained'] }} marks</span>
+                                                @endif
+                                                @if ($spr_totals['graded'] > 0 && $spr_totals['graded'] < $spr_totals['count'])
+                                                    <span class="cc-pr-total-partial">{{ $spr_totals['graded'] }}/{{ $spr_totals['count'] }} graded</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endif
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        @endforeach
     @endif
 </div>
 
@@ -179,13 +181,9 @@
         .cc-pr-stat:nth-child(2) .cc-pr-stat-value { color: var(--bn-purple, #8b7bf0); }
         .cc-pr-stat:nth-child(3) { border-top: 3px solid var(--bn-turquoise, #0097b2); }
         .cc-pr-stat:nth-child(3) .cc-pr-stat-value { color: var(--bn-turquoise-text, #007585); }
-        .cc-pr-item-bullets { display: flex; flex-wrap: wrap; gap: 8px 14px; }
-        .cc-pr-bullet { display: inline-flex; align-items: center; font-size: 0.8rem; font-weight: 600; color: #334155; white-space: nowrap; }
-        .cc-pr-bullet i, .cc-pr-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; flex: none; }
-        .cc-pr-bullet-p i, i.cc-pr-dot.cc-pr-bullet-p { background: var(--bn-turquoise, #0097b2); }
-        .cc-pr-bullet-s i, i.cc-pr-dot.cc-pr-bullet-s { background: var(--bn-purple, #8b7bf0); }
-        .cc-pr-score-row { display: flex; align-items: center; margin-bottom: 4px; }
-        .cc-pr-score-row:last-child { margin-bottom: 0; }
+        .cc-pr-total { font-weight: 700; color: #0f172a; }
+        .cc-pr-total-pct { margin-left: 6px; font-weight: 700; color: var(--bn-turquoise-text, #007585); background: rgba(var(--bn-turquoise-rgb, 0, 151, 178), .12); border-radius: 999px; padding: 2px 9px; font-size: 0.78rem; }
+        .cc-pr-total-partial { display: block; margin-top: 2px; font-size: 0.72rem; color: #8b93a3; }
         .cc-pr-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
         .cc-pr-table th { text-align: left; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #8b93a3; padding: 0.6rem; border-bottom: 2px solid var(--ot-border-basic-table, #e4e7ec); }
         .cc-pr-table td { padding: 0.65rem 0.6rem; border-bottom: 1px solid #e4e7ec; color: #334155; }

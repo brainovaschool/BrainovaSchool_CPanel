@@ -301,12 +301,14 @@ class ProgramClassMarkRepository
             $itemRows       = [];
             $lessonObtained = 0.0;
             $lessonPossible = 0.0;
+            $lessonGraded   = 0;
             foreach ($items as $type => $item) {
                 $mark  = $class->marks->firstWhere('assessment_type', $type);
                 $value = $mark?->marks;
 
                 if ($value !== null) {
                     $graded++;
+                    $lessonGraded++;
                     if ($item['max_marks']) {
                         $obtained += $value;
                         $possible += $item['max_marks'];
@@ -319,7 +321,19 @@ class ProgramClassMarkRepository
             }
 
             $totalSlots += count($items);
-            $lessonRows[$class->id] = ['class' => $class, 'items' => $itemRows];
+            $lessonRows[$class->id] = [
+                'class' => $class,
+                'items' => $itemRows,
+                // The Lesson-wise progress table shows one total per lesson
+                // rather than every item's own mark (see Progress & Report's
+                // 'Score' column) - this is what it reads.
+                'totals' => [
+                    'obtained' => $lessonObtained,
+                    'possible' => $lessonPossible,
+                    'graded'   => $lessonGraded,
+                    'count'    => count($items),
+                ],
+            ];
 
             // One point per lesson (its own average, if it has more than one
             // graded item) - the same L1/L2/... trend series progressReport()
@@ -338,6 +352,12 @@ class ProgramClassMarkRepository
             'lessonRows' => $lessonRows,
             'graded'     => $graded,
             'totalSlots' => $totalSlots,
+            // Raw sums, not just the rounded 'pct' below - so a caller
+            // combining several programs' breakdowns (Progress & Report's
+            // "All courses" view) can total them accurately instead of
+            // averaging already-rounded percentages.
+            'obtained'   => $obtained,
+            'possible'   => $possible,
             'pct'        => $possible > 0 ? round($obtained / $possible * 100, 1) : null,
             'labels'     => $labels,
             'scores'     => $scores,
