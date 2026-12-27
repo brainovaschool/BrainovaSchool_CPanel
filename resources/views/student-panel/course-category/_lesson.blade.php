@@ -142,6 +142,11 @@
                                                 @if ($sp_r['mark'] && $sp_r['mark']->isSubmitted() && !$sp_r['mark']->isGraded())
                                                     <span class="cc-cd-pending-badge" title="Waiting to be graded">Submitted</span>
                                                 @endif
+                                                @if ($sp_r['mark'] && $sp_r['mark']->isSubmitted())
+                                                    @foreach ($sp_r['mark']->submissionEntries() as $sp_i => $sp_entry)
+                                                        <a href="{{ $sp_r['mark']->submissionFileUrl($sp_i) }}" target="_blank" rel="noopener" class="cc-cd-view-link"><i class="fa-solid fa-link"></i> View</a>
+                                                    @endforeach
+                                                @endif
                                                 @if ($sp_r['download_url'])
                                                     <a class="cc-cd-download-btn" href="{{ $sp_r['download_url'] }}" target="_blank" rel="noopener">Download</a>
                                                 @endif
@@ -180,13 +185,6 @@
                                                     </details>
                                                 @endif
                                             </div>
-                                            @if ($sp_r['mark'] && $sp_r['mark']->isSubmitted())
-                                                <p class="cc-cd-desc cc-cd-desc--sm cc-cd-submitted-note">
-                                                    @foreach ($sp_r['mark']->submissionEntries() as $sp_i => $sp_entry)
-                                                        <a href="{{ $sp_r['mark']->submissionFileUrl($sp_i) }}" target="_blank" rel="noopener" class="cc-cd-view-link"><i class="fa-solid fa-link"></i> View</a>
-                                                    @endforeach
-                                                </p>
-                                            @endif
                                         </li>
                                     @endforeach
                                 </ul>

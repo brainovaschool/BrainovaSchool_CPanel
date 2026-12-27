@@ -387,8 +387,10 @@
              later rule - is the one that actually wins; a bare class
              selector here loses the tie and silently does nothing. --}}
         li.cc-cd-res-item-wrap { display: block; }
-        .cc-cd-submitted-note { margin-top: 0.2rem; }
-        .cc-cd-view-link { font-size: 0.82rem; font-weight: 700; color: #0097b2; text-decoration: none; margin-right: 0.6rem; }
+        {{-- Same row as the resource's name/score/badge, not a line below it -
+             a student's "what did I submit" link sits right next to
+             everything else about that resource. --}}
+        .cc-cd-view-link { flex-shrink: 0; font-size: 0.82rem; font-weight: 700; color: #0097b2; text-decoration: none; }
         .cc-cd-view-link:hover { text-decoration: underline; }
         .cc-cd-res-btn {
             flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem;
