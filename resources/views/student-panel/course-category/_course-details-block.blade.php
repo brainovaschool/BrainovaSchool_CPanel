@@ -344,6 +344,11 @@
         }
         .cc-cd-activity-links { display: flex; gap: 1rem; margin-top: 0.25rem; }
         .cc-cd-score { font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0.5rem 0 0; }
+        {{-- Shown from the moment a resource is made gradable, before any
+             submission exists - a dash over whatever max_marks the teacher
+             set, so a student always sees what it's out of even with
+             nothing graded yet. Same .cc-cd-score box, just muted. --}}
+        .cc-cd-score--pending { color: #94a3b8; }
         {{-- Submitting/replacing work sits behind this icon now, collapsed
              by default - same pattern as the admin/teacher Course Details
              page's own "Upload a replacement" control, instead of the
@@ -383,6 +388,8 @@
              selector here loses the tie and silently does nothing. --}}
         li.cc-cd-res-item-wrap { display: block; }
         .cc-cd-submitted-note { margin-top: 0.2rem; }
+        .cc-cd-view-link { font-size: 0.82rem; font-weight: 700; color: #0097b2; text-decoration: none; margin-right: 0.6rem; }
+        .cc-cd-view-link:hover { text-decoration: underline; }
         .cc-cd-res-btn {
             flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem;
             min-width: 0; cursor: pointer; text-align: left;

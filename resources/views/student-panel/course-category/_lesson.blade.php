@@ -136,7 +136,10 @@
                                                 @endif
                                                 @if ($sp_r['mark'] && $sp_r['mark']->isGraded())
                                                     <span class="cc-cd-score">{{ $sp_r['mark']->marks }}{{ $sp_r['max_marks'] ? ' / ' . $sp_r['max_marks'] : '' }}</span>
-                                                @elseif ($sp_r['mark'] && $sp_r['mark']->isSubmitted())
+                                                @elseif ($sp_r['gradable'])
+                                                    <span class="cc-cd-score cc-cd-score--pending">&mdash;{{ $sp_r['max_marks'] ? ' / ' . $sp_r['max_marks'] : '' }}</span>
+                                                @endif
+                                                @if ($sp_r['mark'] && $sp_r['mark']->isSubmitted() && !$sp_r['mark']->isGraded())
                                                     <span class="cc-cd-pending-badge" title="Waiting to be graded">Submitted</span>
                                                 @endif
                                                 @if ($sp_r['download_url'])
@@ -179,10 +182,8 @@
                                             </div>
                                             @if ($sp_r['mark'] && $sp_r['mark']->isSubmitted())
                                                 <p class="cc-cd-desc cc-cd-desc--sm cc-cd-submitted-note">
-                                                    <i class="fa-solid fa-circle-check" style="color:#16a34a;"></i> Submitted {{ $sp_r['mark']->submitted_at->diffForHumans() }}
-                                                    @if (!$sp_r['mark']->isGraded()) &mdash; waiting to be graded. @endif
                                                     @foreach ($sp_r['mark']->submissionEntries() as $sp_i => $sp_entry)
-                                                        <a href="{{ $sp_r['mark']->submissionFileUrl($sp_i) }}" target="_blank" rel="noopener" class="d-inline-block ms-2"><i class="fa-solid fa-paperclip"></i> {{ $sp_entry['original_filename'] ?? 'View what you submitted' }}</a>
+                                                        <a href="{{ $sp_r['mark']->submissionFileUrl($sp_i) }}" target="_blank" rel="noopener" class="cc-cd-view-link"><i class="fa-solid fa-link"></i> View</a>
                                                     @endforeach
                                                 </p>
                                             @endif
@@ -193,8 +194,12 @@
                             @if ($sp_quizVisible)
                                 <div class="cc-cd-res-quiz-link">
                                     <a href="{{ $pc->quiz_link_url }}" target="_blank" rel="noopener">❓ Open quiz &rarr;</a>
-                                    @if ($sp_quizIsCsv && $sp_quizMark && $sp_quizMark->isGraded())
-                                        <span class="cc-cd-score">{{ $sp_quizMark->marks }}{{ $pc->quiz_max_marks ? ' / ' . $pc->quiz_max_marks : '' }}</span>
+                                    @if ($sp_quizIsCsv)
+                                        @if ($sp_quizMark && $sp_quizMark->isGraded())
+                                            <span class="cc-cd-score">{{ $sp_quizMark->marks }}{{ $pc->quiz_max_marks ? ' / ' . $pc->quiz_max_marks : '' }}</span>
+                                        @else
+                                            <span class="cc-cd-score cc-cd-score--pending">&mdash;{{ $pc->quiz_max_marks ? ' / ' . $pc->quiz_max_marks : '' }}</span>
+                                        @endif
                                     @endif
                                 </div>
                             @endif

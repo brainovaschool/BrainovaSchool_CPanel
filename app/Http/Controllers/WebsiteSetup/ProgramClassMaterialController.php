@@ -86,6 +86,9 @@ class ProgramClassMaterialController extends Controller
             // wants to hold it back can still flip the "Students" switch off
             // right here or on Units & Modules.
             'is_visible'        => true,
+            // Download is off by default - a teacher who wants students to
+            // be able to save the file/link has to turn it on explicitly.
+            'allow_download'    => false,
         ]));
 
         return redirect()->back()->with('success', 'Resource added.');
