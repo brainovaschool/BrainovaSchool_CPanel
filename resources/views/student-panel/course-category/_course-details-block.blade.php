@@ -350,6 +350,14 @@
         }
         .cc-cd-activity-links { display: flex; gap: 1rem; margin-top: 0.25rem; }
         .cc-cd-score { font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0.5rem 0 0; }
+        {{-- Submitting/replacing work sits behind this icon now, collapsed
+             by default - same pattern as the admin/teacher Course Details
+             page's own "Upload a replacement" control, instead of the
+             paste-a-link-or-browse row always sitting open at the bottom. --}}
+        .cc-cd-upload-details { margin-top: 0.3rem; }
+        .cc-cd-upload-summary { cursor: pointer; font-size: 1.05rem; color: #0097b2; line-height: 1; padding: 2px; list-style: none; }
+        .cc-cd-upload-summary::-webkit-details-marker { display: none; }
+        .cc-cd-upload-summary:hover { color: #065f73; }
         .cc-cd-submit-form { margin-top: 0.5rem; background: #f8f9fb; border: 1px dashed var(--ot-border-basic-table, #e4e7ec); border-radius: 10px; padding: 0.75rem; }
         .cc-cd-submit-label { font-size: 0.92rem; font-weight: 600; color: #475569; margin: 0 0 0.5rem; }
         .cc-cd-submit-row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }

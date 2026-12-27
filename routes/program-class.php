@@ -141,6 +141,8 @@ Route::middleware(saasMiddleware())->group(function () {
                     ->name('program-class-material.update-order')->middleware('DemoCheck');
                 Route::post('/program-class/materials/{material}/gradable', [ProgramClassMaterialController::class, 'setGradable'])
                     ->name('program-class-material.set-gradable')->middleware('DemoCheck');
+                Route::post('/program-class/materials/{material}/label', [ProgramClassMaterialController::class, 'updateLabel'])
+                    ->name('program-class-material.update-label')->middleware('DemoCheck');
 
                 // Teacher uploads a replacement file/link for a Resource (stays
                 // pending - the live one keeps serving students) - Coordinator

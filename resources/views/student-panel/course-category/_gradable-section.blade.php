@@ -54,45 +54,51 @@
                 <i class="fa-solid fa-circle-check" style="color:#16a34a;"></i> Submitted {{ $sp_mark->submitted_at->diffForHumans() }} &mdash; waiting to be graded.
                 <a href="{{ $sp_mark->downloadUrl() }}" target="_blank" rel="noopener">View what you submitted &rarr;</a>
             </p>
-            <form action="{{ route('student-panel-course.submit') }}" method="post" enctype="multipart/form-data" class="cc-cd-submit-form">
-                @csrf
-                <input type="hidden" name="program_class_id" value="{{ $pc->id }}">
-                <input type="hidden" name="assessment_type" value="{{ $sp_type }}">
-                <input type="hidden" name="category" value="{{ $data['categorySlug'] }}">
-                <input type="hidden" name="program_id" value="{{ $sp_selected->id }}">
-                <p class="cc-cd-submit-label">Submitted the wrong thing? Paste a new link, or upload a new photo/file to replace it:</p>
-                <div class="cc-cd-submit-row">
-                    <input type="text" name="link_url" class="form-control form-control-sm" placeholder="Paste a link to your work" value="{{ $sp_mark->submission_link_url }}">
-                    <span class="cc-cd-submit-or">or</span>
-                    <div class="ot_fileUploader left-side mb-0">
-                        <input class="form-control form-control-sm" type="text" value="{{ $sp_mark->submission_original_filename }}" placeholder="No file chosen" readonly>
-                        <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>
-                        <input type="file" class="d-none" name="file" accept="image/*,.pdf,.doc,.docx">
+            <details class="cc-cd-upload-details">
+                <summary class="cc-cd-upload-summary" title="Replace your submission"><i class="fa-solid fa-circle-up"></i></summary>
+                <form action="{{ route('student-panel-course.submit') }}" method="post" enctype="multipart/form-data" class="cc-cd-submit-form">
+                    @csrf
+                    <input type="hidden" name="program_class_id" value="{{ $pc->id }}">
+                    <input type="hidden" name="assessment_type" value="{{ $sp_type }}">
+                    <input type="hidden" name="category" value="{{ $data['categorySlug'] }}">
+                    <input type="hidden" name="program_id" value="{{ $sp_selected->id }}">
+                    <p class="cc-cd-submit-label">Submitted the wrong thing? Paste a new link, or upload a new photo/file to replace it:</p>
+                    <div class="cc-cd-submit-row">
+                        <input type="text" name="link_url" class="form-control form-control-sm" placeholder="Paste a link to your work" value="{{ $sp_mark->submission_link_url }}">
+                        <span class="cc-cd-submit-or">or</span>
+                        <div class="ot_fileUploader left-side mb-0">
+                            <input class="form-control form-control-sm" type="text" value="{{ $sp_mark->submission_original_filename }}" placeholder="No file chosen" readonly>
+                            <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>
+                            <input type="file" class="d-none" name="file" accept="image/*,.pdf,.doc,.docx">
+                        </div>
                     </div>
-                </div>
-                <textarea name="note" class="form-control form-control-sm mt-2" rows="2" placeholder="Anything you want to tell your teacher? (optional)">{{ $sp_mark->submission_note }}</textarea>
-                <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Replace submission</button>
-            </form>
+                    <textarea name="note" class="form-control form-control-sm mt-2" rows="2" placeholder="Anything you want to tell your teacher? (optional)">{{ $sp_mark->submission_note }}</textarea>
+                    <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Replace submission</button>
+                </form>
+            </details>
         @else
-            <form action="{{ route('student-panel-course.submit') }}" method="post" enctype="multipart/form-data" class="cc-cd-submit-form">
-                @csrf
-                <input type="hidden" name="program_class_id" value="{{ $pc->id }}">
-                <input type="hidden" name="assessment_type" value="{{ $sp_type }}">
-                <input type="hidden" name="category" value="{{ $data['categorySlug'] }}">
-                <input type="hidden" name="program_id" value="{{ $sp_selected->id }}">
-                <p class="cc-cd-submit-label">Submit your work &mdash; paste a link, or upload a photo/file:</p>
-                <div class="cc-cd-submit-row">
-                    <input type="text" name="link_url" class="form-control form-control-sm" placeholder="Paste a link to your work">
-                    <span class="cc-cd-submit-or">or</span>
-                    <div class="ot_fileUploader left-side mb-0">
-                        <input class="form-control form-control-sm" type="text" value="" placeholder="No file chosen" readonly>
-                        <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>
-                        <input type="file" class="d-none" name="file" accept="image/*,.pdf,.doc,.docx">
+            <details class="cc-cd-upload-details">
+                <summary class="cc-cd-upload-summary" title="Submit your work"><i class="fa-solid fa-circle-up"></i></summary>
+                <form action="{{ route('student-panel-course.submit') }}" method="post" enctype="multipart/form-data" class="cc-cd-submit-form">
+                    @csrf
+                    <input type="hidden" name="program_class_id" value="{{ $pc->id }}">
+                    <input type="hidden" name="assessment_type" value="{{ $sp_type }}">
+                    <input type="hidden" name="category" value="{{ $data['categorySlug'] }}">
+                    <input type="hidden" name="program_id" value="{{ $sp_selected->id }}">
+                    <p class="cc-cd-submit-label">Submit your work &mdash; paste a link, or upload a photo/file:</p>
+                    <div class="cc-cd-submit-row">
+                        <input type="text" name="link_url" class="form-control form-control-sm" placeholder="Paste a link to your work">
+                        <span class="cc-cd-submit-or">or</span>
+                        <div class="ot_fileUploader left-side mb-0">
+                            <input class="form-control form-control-sm" type="text" value="" placeholder="No file chosen" readonly>
+                            <button class="primary-btn-small-input ot-browse-btn" type="button"><span class="btn btn-sm ot-btn-primary">Browse</span></button>
+                            <input type="file" class="d-none" name="file" accept="image/*,.pdf,.doc,.docx">
+                        </div>
                     </div>
-                </div>
-                <textarea name="note" class="form-control form-control-sm mt-2" rows="2" placeholder="Anything you want to tell your teacher? (optional)"></textarea>
-                <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Submit</button>
-            </form>
+                    <textarea name="note" class="form-control form-control-sm mt-2" rows="2" placeholder="Anything you want to tell your teacher? (optional)"></textarea>
+                    <button type="submit" class="btn btn-sm ot-btn-primary mt-2">Submit</button>
+                </form>
+            </details>
         @endif
     </div>
     </details>

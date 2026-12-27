@@ -287,6 +287,26 @@ class ProgramClassMaterialController extends Controller
         ]);
     }
 
+    /** Fixes a typo or renames a Resource without touching its file/link -
+     *  unlike uploadRevision(), this never goes through pending review
+     *  (it's metadata, not content students are already relying on), so it
+     *  saves and shows immediately. Called via fetch() from the pencil icon
+     *  next to a Resource's name on Course Details. */
+    public function updateLabel(Request $request, $material)
+    {
+        $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
+        if (!$row) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+        $this->authorizeMaterial($row);
+
+        $request->validate(['label' => 'required|string|max:150']);
+        $row->label = $request->label;
+        $row->save();
+
+        return response()->json(['label' => $row->label]);
+    }
+
     /** Sets one of those 4 switches for every Resource under either a
      *  whole lesson or a whole Module at once - the alternative to
      *  toggling each Resource one by one, which gets tedious once a

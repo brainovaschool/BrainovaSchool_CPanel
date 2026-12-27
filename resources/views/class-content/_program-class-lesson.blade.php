@@ -121,6 +121,9 @@
                                                         <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
                                                     @endif
                                                     @if ($cd_can_manage)
+                                                        <button type="button" class="cc-cd-rename-btn" title="Rename" data-rename-url="{{ route('program-class-material.update-label', $m->id) }}">✏️</button>
+                                                    @endif
+                                                    @if ($cd_can_manage)
                                                         <label class="cc-cd-gradable-check" title="Students submit work for this; grade it on the Progress tab's Grade page">
                                                             <input type="checkbox" class="cc-cd-gradable-toggle" data-gradable-url="{{ route('program-class-material.set-gradable', $m->id) }}" {{ $m->is_gradable ? 'checked' : '' }}>
                                                             <span>Grade</span>

@@ -265,6 +265,44 @@
     @endpush
 @endonce
 
+{{-- Pencil icon next to a Resource's name - fixes a typo or renames it
+     without going through the Upload-a-replacement review queue (see
+     ProgramClassMaterialController::updateLabel()). window.prompt() keeps
+     this simple - same precedent as the plain confirm() this page already
+     uses for Delete. --}}
+@once
+    @push('script')
+    <script>
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.cc-cd-rename-btn');
+        if (!btn) return;
+        var row = btn.closest('.cc-cd-res-item');
+        var nameEl = row ? row.querySelector('.cc-cd-res-name') : null;
+        if (!nameEl) return;
+
+        var current = nameEl.textContent.trim();
+        var next = window.prompt('Rename this resource:', current);
+        if (next === null) return;
+        next = next.trim();
+        if (!next || next === current) return;
+
+        var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        fetch(btn.getAttribute('data-rename-url'), {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': csrfMeta ? csrfMeta.getAttribute('content') : '',
+                'Accept': 'application/json',
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: 'label=' + encodeURIComponent(next),
+        }).then(function (r) { if (!r.ok) throw new Error('rename failed'); return r.json(); })
+          .then(function (data) { nameEl.textContent = data.label; })
+          .catch(function () { alert('Could not rename - please try again.'); });
+    });
+    </script>
+    @endpush
+@endonce
+
 {{-- "Grade" checkbox + its max-marks number, right next to a Resource's
      name - turns it into a gradable item students submit work for (see
      ProgramClassMaterialController::setGradable()). Same fetch-on-change
@@ -1022,6 +1060,11 @@
              own row, instead of the plain single-row <li> every other
              Resource still is - block instead of flex, same as .cc-cd-sub. --}}
         .cc-cd-res-item-wrap { display: block; }
+        .cc-cd-rename-btn {
+            flex-shrink: 0; border: 0; background: transparent; cursor: pointer;
+            font-size: 0.85rem; line-height: 1; padding: 2px; opacity: .7;
+        }
+        .cc-cd-rename-btn:hover { opacity: 1; }
         .cc-cd-mod-badge {
             flex-shrink: 0; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;
             border-radius: 999px; font-size: 0.72rem; font-weight: 700; padding: 1px 8px;
