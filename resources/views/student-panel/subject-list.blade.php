@@ -26,21 +26,23 @@
                             </tr>
                         </thead>
                         <tbody class="tbody">
-                            @if($subjectTeacher)
-                                @foreach ($subjectTeacher->subjectTeacher as $key => $row)
-                                    <tr id="row_{{ $row->id }}">
+                            @if($subjectTeacher && $subjectTeacher->isNotEmpty())
+                                @foreach ($subjectTeacher as $key => $row)
+                                    <tr>
                                         <td class="serial">{{ ++$key }}</td>
-                                        <td>{{ $row->subject->name }}</td>
-                                        <td>{{ $row->subject->code }}</td>
+                                        <td>{{ $row['name'] }}</td>
+                                        <td>{{ $row['code'] ?? '—' }}</td>
                                         <td>
-                                            @if ($row->subject->type == App\Enums\SubjectType::THEORY)
+                                            @if ($row['type'] == App\Enums\SubjectType::THEORY)
                                             {{ ___('academic.theory') }}
-                                            @elseif ($row->subject->type == App\Enums\SubjectType::PRACTICAL)
+                                            @elseif ($row['type'] == App\Enums\SubjectType::PRACTICAL)
                                             {{ ___('academic.practical') }}
+                                            @else
+                                            —
                                             @endif
                                         </td>
-                                        <td>{{ $row->teacher->first_name }} {{ $row->teacher->last_name }} <br> <small>{{ $row->teacher->email }}</small></td>
-                                        
+                                        <td>{{ $row['teacherName'] ?: '—' }} @if ($row['teacherEmail'])<br><small>{{ $row['teacherEmail'] }}</small>@endif</td>
+
                                     </tr>
                                 @endforeach
                             @else
