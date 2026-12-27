@@ -80,11 +80,19 @@
                             @if ($sp_visibleMaterials->isNotEmpty())
                                 <ul class="cc-cd-res-list">
                                     @foreach ($sp_visibleMaterials as $m)
+                                        @php
+                                            $sp_mGradableMark = $m->isGradable() ? ($sp_row[$m->gradableKey()]['mark'] ?? null) : null;
+                                        @endphp
                                         <li class="cc-cd-res-item">
                                             <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('student-panel-course.material-preview-url', $m->id) }}">
                                                 <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
                                                 <span class="cc-cd-res-name">{{ \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($m->label) }}</span>
                                             </button>
+                                            @if ($sp_mGradableMark && $sp_mGradableMark->isGraded())
+                                                <span class="cc-cd-score">{{ $sp_mGradableMark->marks }}{{ $m->max_marks ? ' / ' . $m->max_marks : '' }}</span>
+                                            @elseif ($sp_mGradableMark && $sp_mGradableMark->isSubmitted())
+                                                <span class="cc-cd-pending-badge" title="Waiting to be graded">Submitted</span>
+                                            @endif
                                             @if (($m->storage_key || $m->url) && $m->allow_download)
                                                 <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
                                             @endif

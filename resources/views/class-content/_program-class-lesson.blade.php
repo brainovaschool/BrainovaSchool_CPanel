@@ -120,7 +120,13 @@
                                                     @if ($m->hasPendingRevision())
                                                         <span class="cc-cd-mod-badge" title="A teacher's update is waiting for review">Mod pending</span>
                                                     @endif
-                                                    @if ($m->isGradable())
+                                                    @if ($cd_can_manage)
+                                                        <label class="cc-cd-gradable-check" title="Students submit work for this; grade it on the Progress tab's Grade page">
+                                                            <input type="checkbox" class="cc-cd-gradable-toggle" data-gradable-url="{{ route('program-class-material.set-gradable', $m->id) }}" {{ $m->is_gradable ? 'checked' : '' }}>
+                                                            <span>Grade</span>
+                                                        </label>
+                                                        <input type="number" min="0" step="0.01" class="form-control form-control-sm cc-cd-gradable-marks" data-gradable-url="{{ route('program-class-material.set-gradable', $m->id) }}" placeholder="Marks" style="display:{{ $m->is_gradable ? 'inline-block' : 'none' }};" value="{{ $m->max_marks }}">
+                                                    @elseif ($m->isGradable())
                                                         <span class="cc-cd-gradable-badge" title="Students submit work for this; grade it on the Progress tab's Grade page">🎓 Gradable</span>
                                                     @endif
                                                     @if (($m->storage_key || $m->url) && ($cd_is_admin || $m->allow_download_staff))

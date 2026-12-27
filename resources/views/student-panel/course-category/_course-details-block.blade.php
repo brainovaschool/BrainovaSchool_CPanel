@@ -383,6 +383,15 @@
         }
         .cc-cd-download-btn { flex-shrink: 0; font-weight: 700; font-size: 0.82rem; color: #0097b2; text-decoration: none; }
         .cc-cd-download-btn:hover { text-decoration: underline; }
+        {{-- A gradable Resource's own score, inline next to its name in the
+             Resources list (same .cc-cd-score the quiz line and the
+             submission box below already use) - stacked spacing doesn't fit
+             here, so this one row overrides it back to inline. --}}
+        .cc-cd-res-item .cc-cd-score { margin: 0; font-size: 0.85rem; flex-shrink: 0; }
+        .cc-cd-pending-badge {
+            flex-shrink: 0; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;
+            border-radius: 999px; font-size: 0.72rem; font-weight: 700; padding: 1px 8px;
+        }
         .cc-cd-preview-panel {
             width: 100%; min-height: 320px; border-radius: 8px; overflow: hidden;
             background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;

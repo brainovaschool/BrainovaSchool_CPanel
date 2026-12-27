@@ -82,11 +82,10 @@ class ProgramClassMaterialController extends Controller
             'storage_key'       => $storageKey,
             'original_filename' => $originalFilename,
             'sort_order'        => $owner->materials()->count(),
-            // Hidden from students until the teacher deliberately ticks it on
-            // (after the class, once they've decided what to share) - the
-            // "Students" checkbox on Units & Modules, or the bulk "Show all
-            // to students" button there.
-            'is_visible'        => false,
+            // Visible to students as soon as it's added - a teacher who
+            // wants to hold it back can still flip the "Students" switch off
+            // right here or on Units & Modules.
+            'is_visible'        => true,
         ]));
 
         return redirect()->back()->with('success', 'Resource added.');

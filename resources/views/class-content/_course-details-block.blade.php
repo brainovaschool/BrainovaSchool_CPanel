@@ -265,6 +265,62 @@
     @endpush
 @endonce
 
+{{-- "Grade" checkbox + its max-marks number, right next to a Resource's
+     name - turns it into a gradable item students submit work for (see
+     ProgramClassMaterialController::setGradable()). Same fetch-on-change
+     pattern as Units & Modules' own gradable-toggle-checkbox. --}}
+@once
+    @push('script')
+    <script>
+    (function () {
+        document.addEventListener('change', function (e) {
+            if (!e.target.classList.contains('cc-cd-gradable-toggle') && !e.target.classList.contains('cc-cd-gradable-marks')) return;
+
+            var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            var row = e.target.closest('.cc-cd-res-item');
+            var checkbox = row ? row.querySelector('.cc-cd-gradable-toggle') : null;
+            var marksInput = row ? row.querySelector('.cc-cd-gradable-marks') : null;
+            var url = e.target.getAttribute('data-gradable-url');
+            if (!checkbox || !url) return;
+
+            if (marksInput) {
+                marksInput.style.display = checkbox.checked ? 'inline-block' : 'none';
+            }
+
+            var body = new URLSearchParams();
+            body.append('is_gradable', checkbox.checked ? '1' : '0');
+            body.append('max_marks', marksInput ? (marksInput.value || '') : '');
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfMeta ? csrfMeta.getAttribute('content') : '',
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: body.toString(),
+            }).then(function (r) {
+                if (!r.ok) { throw new Error('Request failed'); }
+                return r.json();
+            }).then(function () {
+                var label = checkbox.closest('.cc-cd-gradable-check');
+                if (label) {
+                    var note = document.createElement('span');
+                    note.textContent = ' Saved';
+                    note.style.color = '#16a34a';
+                    note.style.fontWeight = '700';
+                    label.appendChild(note);
+                    setTimeout(function () { note.remove(); }, 1500);
+                }
+            }).catch(function () {
+                alert("Couldn't save that change. Please try again.");
+            });
+        });
+    })();
+    </script>
+    @endpush
+@endonce
+
 @php
     // The 4 parent Overview controllers put everything into $data (e.g.
     // $data['courseOptions']) rather than passing bare variables, and
@@ -965,6 +1021,15 @@
             flex-shrink: 0; background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe;
             border-radius: 999px; font-size: 0.72rem; font-weight: 700; padding: 1px 8px;
         }
+        {{-- Interactive version of the badge above, for whoever manages this
+             lesson - a checkbox instead of a read-only pill, plus the
+             max-marks number it reveals (see ProgramClassMaterialController::
+             setGradable()). --}}
+        .cc-cd-gradable-check {
+            display: inline-flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0;
+            font-size: 0.72rem; font-weight: 700; color: #5b21b6; white-space: nowrap;
+        }
+        .cc-cd-gradable-marks { width: 72px; flex-shrink: 0; font-size: 0.78rem; padding: 2px 6px; }
         .cc-cd-upload-details { margin-top: 0.3rem; }
         {{-- Icon-only now (was "Upload a replacement" text) - same reason
              as .cc-cd-download-btn above. list-style/marker suppressed
