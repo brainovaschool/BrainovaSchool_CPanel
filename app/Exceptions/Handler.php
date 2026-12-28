@@ -53,7 +53,7 @@ class Handler extends ExceptionHandler
 
             if ($exception->getStatusCode() == 404) {
 
-                return response()->view('errors.404');
+                return response()->view('errors.404', [], 404);
 
             } elseif ($exception->getStatusCode() == 403) {
 

@@ -171,11 +171,6 @@ Route::middleware(saasMiddleware())->group(function () {
 
         Route::group(['middleware' => ['CheckSubscription']], function () {
 
-            Route::get('/migrate-seed', function () {
-                \Artisan::call('migrate:fresh --seed');
-                dd('success');
-            });
-
             Route::get('/optimize', function () {
                 \Artisan::call('optimize:clear');
                 // optimize:clear only clears Laravel's own caches (route,
