@@ -1,11 +1,22 @@
 @extends('frontend.master')
 
-@section('title')
-    {{ ___('frontend.Courses') }}
+@php
+    $seoCategory = $data['active_category_model'] ?? null;
+@endphp
+@section('title_full')
+    {{ $seoCategory ? $seoCategory->name . ' Courses' : 'Online Courses & Tuition' }} | Brainova School
 @endsection
 @section('meta_description')
-    Explore Brainova's programs — Homeschooling, Academic Support, Electives & Enrichment (coding, AI, Canva) and Social Clubs, for students aged 5 to 16.
+    @if ($seoCategory)
+        {{ \App\Support\Seo::limit($seoCategory->name . ' courses at Brainova School: ' . ($seoCategory->hero_subtitle ?: $seoCategory->tagline)) }}
+    @else
+        Browse online courses and tuition at Brainova School: maths, reading, Scratch coding, logic puzzles, group tuition, 1-on-1 coaching and homeschooling.
+    @endif
 @endsection
+@if ($seoCategory)
+    {{-- /courses?category=x lists the same programs as /programs/x, so point search engines there. --}}
+    @section('canonical', route('frontend.program-category', $seoCategory->slug))
+@endif
 
 @push('css')
 <link rel="stylesheet" href="{{ global_asset('frontend') }}/css/frontend-courses.css">

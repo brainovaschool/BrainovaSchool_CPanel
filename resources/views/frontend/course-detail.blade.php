@@ -5,8 +5,11 @@
     $pageTitle = $course['title'] ?? ___('frontend.Courses');
 @endphp
 
-@section('title')
-    {{ $pageTitle }}
+@section('title_full')
+    {{ $pageTitle }} | Online at Brainova School
+@endsection
+@section('meta_description')
+    {{ \App\Support\Seo::courseDescription($data['course']) }}
 @endsection
 
 @push('css')

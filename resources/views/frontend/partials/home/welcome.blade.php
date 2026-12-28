@@ -1,7 +1,9 @@
 <!-- HOME: welcome band -->
 <section class="bn-welcome">
     <div class="container">
-        <p class="bn-eyebrow">Beyond classrooms</p>
+        {{-- The homepage's only H1. The inline style keeps the exact look of the
+             small line it replaces (headings are heavier and tighter by default). --}}
+        <h1 class="bn-eyebrow" style="font-weight:400;line-height:26px">Brainova School: online tuition and courses, beyond classrooms</h1>
 
         <div class="bn-welcome-strip">
             <span class="bn-welcome-strip__bar" aria-hidden="true"></span>

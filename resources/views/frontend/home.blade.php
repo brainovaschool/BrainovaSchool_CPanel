@@ -1,9 +1,9 @@
 @extends('frontend.master')
 @section('title_full')
-    Brainova School | Online Academic Support, Future Skills & Free Assessment | Beyond Classrooms
+    Brainova School | Online Tuition & Courses, Pre-K to A Levels
 @endsection
 @section('meta_description')
-    Online school from Pre-K to A Levels: Pakistani, Cambridge and Edexcel. Free assessment, live classes and tuition support.
+    Brainova School offers online tuition and courses from Pre-K to A Levels: small live classes, 1-on-1 coaching and a free assessment to find weak topics.
 @endsection
 
 @section('main')

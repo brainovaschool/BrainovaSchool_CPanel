@@ -14,19 +14,25 @@ use Modules\Installer\Http\Controllers\InstallController;
 |
  */
 
-Route::prefix('install')->group(function () {
-    Route::get('/', [InstallController::class, 'index'])->name('service.install');
-    Route::get('check-environment', [InstallController::class, 'CheckEnvironment'])->name('service.checkEnvironment');
-    Route::get('license-verification', [InstallController::class, 'license'])->name('service.license');
-    Route::post('license-verification-post', [InstallController::class, 'post_license'])->name('service.license_post');
-    Route::get('database-setup-connection', [InstallController::class, 'database'])->name('service.database');
-    Route::post('database-setup-connection', [InstallController::class, 'post_database'])->name('service.database_post');
-    Route::get('uninstall', [InstallController::class, 'uninstall'])->name('service.uninstall');
-    Route::get('service/verification', [InstallController::class, 'verify'])->name('service.verify');
-    Route::get('admin-setup', [InstallController::class, 'AdminSetup'])->name('service.user');
-    Route::any('admin-setup-post', [InstallController::class, 'post_user'])->name('service.user_post');
-    Route::get('done', [InstallController::class, 'done'])->name('service.done');
-    Route::get('import-sql', [InstallController::class, 'import_sql'])->name('service.import_sql');
-    Route::post('import-sql', [InstallController::class, 'import_sql_post'])->name('service.import_sql_post');
+// The site is installed, so the installer is switched off: these addresses had no
+// login check and could wipe the database or show its password. The routes and
+// their names must stay, because InstallerMiddleware looks the names up on every
+// page load - they just answer 404 now.
+$blocked = fn () => abort(404);
+
+Route::prefix('install')->group(function () use ($blocked) {
+    Route::get('/', $blocked)->name('service.install');
+    Route::get('check-environment', $blocked)->name('service.checkEnvironment');
+    Route::get('license-verification', $blocked)->name('service.license');
+    Route::post('license-verification-post', $blocked)->name('service.license_post');
+    Route::get('database-setup-connection', $blocked)->name('service.database');
+    Route::post('database-setup-connection', $blocked)->name('service.database_post');
+    Route::get('uninstall', $blocked)->name('service.uninstall');
+    Route::get('service/verification', $blocked)->name('service.verify');
+    Route::get('admin-setup', $blocked)->name('service.user');
+    Route::any('admin-setup-post', $blocked)->name('service.user_post');
+    Route::get('done', $blocked)->name('service.done');
+    Route::get('import-sql', $blocked)->name('service.import_sql');
+    Route::post('import-sql', $blocked)->name('service.import_sql_post');
 });
-Route::get('reinstall', [InstallController::class, 'reinstall'])->name('service.reinstall');
+Route::get('reinstall', $blocked)->name('service.reinstall');
