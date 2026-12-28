@@ -1,9 +1,9 @@
 @extends('frontend.master')
 @section('title_full')
-    Free Online Assessment for Grades 1 to 8 | Brainova School
+    Free Online Assessment for Grades 1 to 10 | Brainova School
 @endsection
 @section('meta_description')
-    Register your child for Brainova School's free online assessment, Grades 1 to 8. We email the link straight away and your child takes it when ready.
+    Register your child for Brainova School's free online assessment, Grades 1 to 10. We email the link straight away and your child takes it when ready.
 @endsection
 
 @section('main')
@@ -38,7 +38,7 @@
                             <div class="section__title mb_40 text-center">
                                 <h3 class="mb-2">Register your child for an assessment</h3>
                                 <p class="mb-0">Fill in a few details and we'll email the assessment link straight away — your child can take it whenever you're ready.</p>
-                                <p class="mb-0 mt_10"><small>Free for Grades 1 to 8. Grades 9 and above (Matric, Intermediate, O/A Levels, Edexcel) coming soon.</small></p>
+                                <p class="mb-0 mt_10"><small>Free for Grades 1 to 10. Grades 11 and above (Intermediate, A Levels) coming soon.</small></p>
                             </div>
                         @endif
 
@@ -79,14 +79,11 @@
                                         @endforeach
                                         {{-- Not yet open for registration - shown so parents know what's
                                              coming, but disabled options are never submitted, so this
-                                             never needs backend validation to match. --}}
-                                        <optgroup label="Secondary level (coming soon)">
-                                            <option disabled>Grade 9 (coming soon)</option>
-                                            <option disabled>Grade 10 (coming soon)</option>
-                                            <option disabled>Matric / SSC (coming soon)</option>
-                                            <option disabled>O Levels / IGCSE (coming soon)</option>
-                                            <option disabled>International GCSE (coming soon)</option>
-                                        </optgroup>
+                                             never needs backend validation to match. Grades 9/10 (and
+                                             their Matric/O-Levels/IGCSE aliases) used to be listed here
+                                             too - now that content exists for them, they're real options
+                                             above instead (driven live by eligibleGrades()), so the
+                                             placeholder duplicates were removed. --}}
                                         <optgroup label="Higher secondary level (coming soon)">
                                             <option disabled>Grade 11 (coming soon)</option>
                                             <option disabled>Grade 12 (coming soon)</option>

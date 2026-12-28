@@ -28,10 +28,13 @@ use Illuminate\Validation\Rule;
 class AssessmentBookingController extends Controller
 {
     // Only subjects that actually have Simple-CSV content built out across
-    // grades 1-8 right now. Add a subject here the moment it's ready - this
+    // grades 1-10 right now. Add a subject here the moment it's ready - this
     // one constant drives the form's checklist AND the server-side
-    // validation, so the two can never drift apart again.
-    const SUBJECTS = ['Mathematics', 'English', 'Science', 'Urdu'];
+    // validation, so the two can never drift apart again. Must match the
+    // Sheet's own `subject` column text exactly (case-sensitive) - this is
+    // compared against live Sheet data in subjectsByGrade()/
+    // subjectAvailableForGrade(), never just against itself.
+    const SUBJECTS = ['Mathematics', 'English', 'Science', 'Urdu', 'Social Studies', 'Islamic Studies'];
     const SYLLABI = ['SNC', 'Matric (SSC)', 'Intermediate (HSSC)', 'Cambridge', 'Pearson Edexcel', 'Oxford', 'Other'];
 
     public function show()
