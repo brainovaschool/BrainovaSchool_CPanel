@@ -19,8 +19,13 @@
     $launchNote      = $isComingSoon ? 'Starts around March 2027.' : null;
 @endphp
 
-@section('title')
-    {{ $category->hero_title ?: $category->name }}
+@section('title_full')
+    {{ $activeFocusModel ? $activeFocusModel->name . ' | ' . $category->name : $category->name . ' | Online Programs' }} | Brainova School
+@endsection
+@section('meta_description')
+    {{ \App\Support\Seo::limit($activeFocusModel
+        ? $activeFocusModel->name . ' (' . $category->name . ') at Brainova School: ' . ($activeFocusModel->description ?: $category->hero_subtitle ?: $category->tagline)
+        : $category->name . ' at Brainova School: ' . ($category->hero_subtitle ?: $category->tagline)) }}
 @endsection
 
 @push('css')

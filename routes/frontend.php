@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Frontend\FrontendController;
 use App\Http\Controllers\Frontend\AssessmentBookingController;
 use App\Http\Controllers\Frontend\MeetingBookingController;
+use App\Http\Controllers\Frontend\SitemapController;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 
@@ -16,6 +17,7 @@ Route::middleware(saasMiddleware())->group(function () {
             Route::group(['controller' => FrontendController::class], function () {
 
                 Route::get('/',            'index')->name('frontend.home');
+                Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('frontend.sitemap');
                 Route::get('/get-classes',      'getClasses');
                 Route::get('/get-sections',     'getSections');
                 Route::get('/get-exam-type',    'getExamType');
