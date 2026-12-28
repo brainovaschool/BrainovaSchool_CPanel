@@ -47,7 +47,7 @@ Route::middleware(saasMiddleware())->group(function () {
                             Route::get('/', 'index')->name('index');
                             Route::post('/search', 'search')->name('search');
                             Route::get('/{category}/course-details', 'courseDetails')->name('course-details')->where('category', 'homeschooling|academics-boost|beyond-academics|beyond-screens');
-                            Route::get('/materials/{material}/preview-url', 'materialPreviewUrl')->name('material-preview-url');
+                            Route::get('/weekly-report', 'weeklyReport')->name('weekly-report');
                         });
                     });
 

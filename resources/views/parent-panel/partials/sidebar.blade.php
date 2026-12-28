@@ -25,10 +25,16 @@
                     </li>
                 @endif
                 @if (hasFeature('academic'))
-                    <li class="sidebar-menu-item {{ set_menu(['parent-panel-course*']) }}">
+                    <li class="sidebar-menu-item {{ set_menu(['parent-panel-course', 'parent-panel-course/*/course-details']) }}">
                         <a href="{{ route('parent-panel-course.index') }}" class="parent-item-content">
                             <i class="las la-graduation-cap"></i>
                             <span class="on-half-expanded">Course Details</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-menu-item {{ set_menu(['parent-panel-course/weekly-report']) }}">
+                        <a href="{{ route('parent-panel-course.weekly-report') }}" class="parent-item-content">
+                            <i class="las la-chart-line"></i>
+                            <span class="on-half-expanded">Weekly Report</span>
                         </a>
                     </li>
                 @endif

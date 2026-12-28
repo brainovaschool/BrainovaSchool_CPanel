@@ -12,15 +12,15 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 
-/** The same Course Details page a student sees for their own enrolled
- *  courses (App\Http\Controllers\StudentPanel\CourseCategoryController) -
- *  reuses its repository and its blade partials (@include'd with
- *  ['readOnly' => true], see student-panel.course-category.
- *  _course-details-block) so a parent sees the exact same Resources
- *  list/scores/submission status, just without any Download link or
- *  submit-work form - a parent can look, not act for their child. Same
- *  "pick a child" session-remembered pattern as ParentPanel's Class
- *  Content/Homework pages (see ClassContentController). */
+/** Parent-facing Course Details + Weekly Report. Reuses the student-facing
+ *  repository's data (CourseCategoryRepository, ProgramClassMarkRepository)
+ *  but renders its OWN views, not the student's lesson-by-lesson Resources
+ *  list - a parent only needs to know which lesson their child is on, how
+ *  they're scoring overall, and (on the separate Weekly Report page) where
+ *  they've struggled in the last 7 days. No lesson plans/presentations/
+ *  worksheets ever reach a parent's screen here. Same "pick a child"
+ *  session-remembered pattern as ParentPanel's Class Content/Homework pages
+ *  (see ClassContentController). */
 class CourseCategoryController extends Controller
 {
     private $repo;
@@ -91,11 +91,19 @@ class CourseCategoryController extends Controller
         return view('parent-panel.course-category.index', compact('data'));
     }
 
+    /** Shared by both child-pickers (Course Details' and Weekly Report's) -
+     *  redirect_to only ever selects between two fixed named routes, never
+     *  a raw URL, so this can't be turned into an open redirect no matter
+     *  what's posted. */
     public function search(Request $request)
     {
         Session::put('student_id', (int) $request->student);
 
-        return redirect()->route('parent-panel-course.index');
+        $target = $request->input('redirect_to') === 'weekly-report'
+            ? route('parent-panel-course.weekly-report')
+            : route('parent-panel-course.index');
+
+        return redirect($target);
     }
 
     public function courseDetails(Request $request, string $category)
@@ -109,28 +117,38 @@ class CourseCategoryController extends Controller
             ? $this->repo->courseDetailsData($student, $category, $programId)
             : ['programs' => collect(), 'selectedProgram' => null, 'progress' => null];
 
+        $selectedProgram = $result['selectedProgram'];
+
+        $data['student']         = $student;
         $data['categorySlug']    = $category;
         $data['categoryTitle']   = CourseCategoryRepository::CATEGORIES[$category];
         $data['courseOptions']   = $result['programs'];
-        $data['selectedProgram'] = $result['selectedProgram'];
+        $data['selectedProgram'] = $selectedProgram;
         $data['progress']        = $result['progress'];
+        // The already-loaded 'programClasses' relation is Approved-only and
+        // sort_order ascending (see courseDetailsData()), so its last entry
+        // is the most recently released lesson - "where the child is" in
+        // the absence of any per-student lesson-viewed tracking. Calling
+        // programClasses() fresh (not the loaded property) re-queries with
+        // no Approved filter, giving the course's TRUE total lesson count
+        // (including ones not released yet) for the "X of Y" coverage line.
+        $data['currentLesson']   = $selectedProgram ? $selectedProgram->programClasses->last() : null;
+        $data['releasedLessons'] = $selectedProgram ? $selectedProgram->programClasses->count() : 0;
+        $data['totalLessons']    = $selectedProgram ? $selectedProgram->programClasses()->count() : 0;
         $data['title']           = $data['categoryTitle'] . ' — Course Details';
 
         return view('parent-panel.course-category.course-details', compact('data'));
     }
 
-    /** Course Details' own Resources preview button - re-derives the
-     *  SELECTED CHILD's enrollment from the database on every call, same
-     *  as the student-facing version does for the logged-in student (see
-     *  CourseCategoryRepository::materialPreviewData()) - a parent has no
-     *  Student record of their own to check instead. */
-    public function materialPreviewUrl($material)
+    public function weeklyReport()
     {
         $student = $this->selectedStudent($this->children());
-        if (!$student) {
-            return response()->json(['type' => 'denied']);
-        }
 
-        return response()->json($this->repo->materialPreviewData($student, (int) $material));
+        $data['students'] = $this->children();
+        $data['student']  = $student;
+        $data['report']   = $student ? $this->repo->parentWeeklyReportData($student) : null;
+        $data['title']    = 'Weekly Report';
+
+        return view('parent-panel.course-category.weekly-report', compact('data'));
     }
 }

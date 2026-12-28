@@ -212,6 +212,18 @@ class CourseCategoryRepository
         return $this->preview->resolve($fileUrl, $row->original_filename ?: $row->label, $row->description);
     }
 
+    /** The Parent Portal's weekly child report - deliberately NOT scoped
+     *  to one category/course like Course Details and Progress & Report
+     *  are (those are picked per-course because a student browses one
+     *  course's lessons at a time), since a parent's report is about the
+     *  CHILD, across every active course they're enrolled in at once. */
+    public function parentWeeklyReportData(Student $student): array
+    {
+        $programs = $student->programs()->active()->orderBy('sort_order')->get();
+
+        return $this->markRepo->weeklyReportForStudent($student, $programs);
+    }
+
     public function progressReportData(Student $student, string $slug, ?int $programId, bool $all = false): array
     {
         $programs = $this->enrolledPrograms($student, $slug, $this->category($slug));

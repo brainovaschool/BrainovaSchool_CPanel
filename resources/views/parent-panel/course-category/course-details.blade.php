@@ -1,11 +1,9 @@
 {{--
-    Parent-facing Course Details - same page/partials a student sees for
-    their own course (student-panel.course-category._course-details-block),
-    read-only: no Download link anywhere and no submit-work form, since a
-    parent is only looking, not acting for their child (see $readOnly/
-    $previewRouteName in that partial). Everything else - lessons,
-    Resources list, scores, submission status, in-browser preview - is
-    identical.
+    Parent-facing Course Details - deliberately its OWN view, not the
+    student's lesson-by-lesson Resources list (lesson plans, presentations,
+    worksheets etc. never reach a parent's screen): just which lesson their
+    child is on and how they're scoring overall. See
+    _progress-summary-block.blade.php for the actual content.
 --}}
 @extends('parent-panel.partials.master')
 
@@ -16,10 +14,7 @@
 @section('content')
 <div class="page-content">
     <div class="sp-cat-page">
-        @include('student-panel.course-category._course-details-block', [
-            'readOnly' => true,
-            'previewRouteName' => 'parent-panel-course.material-preview-url',
-        ])
+        @include('parent-panel.course-category._progress-summary-block')
     </div>
 </div>
 @endsection

@@ -511,6 +511,76 @@ class ProgramClassMarkRepository
         );
     }
 
+    /** A parent's weekly child report: across every one of the student's
+     *  active enrolled programs, this method pulls whatever gradable items
+     *  were actually graded in the last 7 days (not a calendar week - a
+     *  rolling window, so the report is never empty just because today
+     *  happens to be a Monday) and sorts them worst-first so the lowest-
+     *  scoring ones can be flagged as "weak areas". Each program block also
+     *  carries its all-time progressForStudent() so the report can show
+     *  overall standing (ahead/on_track/needs_support) even in a week with
+     *  nothing newly graded. Only items with a max_marks set are included -
+     *  same rule progressForStudent() applies - since a percentage can't be
+     *  formed without one. */
+    public function weeklyReportForStudent(Student $student, $programs): array
+    {
+        $programBlocks = [];
+        $allWeekRows   = [];
+
+        foreach ($programs as $program) {
+            $overall = $this->progressForStudent($program, $student);
+
+            $marks = ProgramClassMark::where('student_id', $student->id)
+                ->whereNotNull('marks')
+                ->where('graded_at', '>=', now()->subDays(7))
+                ->whereHas('programClass', fn ($q) => $q->where('program_id', $program->id)->approved())
+                ->with('programClass')
+                ->get();
+
+            $weekRows = [];
+            foreach ($marks as $mark) {
+                $item = $mark->programClass->gradableItems()[$mark->assessment_type] ?? null;
+                if (!$item || !$item['max_marks']) {
+                    continue;
+                }
+
+                $weekRows[] = [
+                    'program'   => $program,
+                    'lesson'    => $mark->programClass,
+                    'itemTitle' => $item['title'],
+                    'marks'     => $mark->marks,
+                    'maxMarks'  => $item['max_marks'],
+                    'pct'       => round($mark->marks / $item['max_marks'] * 100, 1),
+                    'gradedAt'  => $mark->graded_at,
+                ];
+            }
+
+            usort($weekRows, fn ($a, $b) => $a['pct'] <=> $b['pct']);
+
+            $programBlocks[] = [
+                'program'    => $program,
+                'overall'    => $overall,
+                'weekRows'   => $weekRows,
+                'weekAvgPct' => count($weekRows) ? round(collect($weekRows)->avg('pct'), 1) : null,
+            ];
+
+            $allWeekRows = array_merge($allWeekRows, $weekRows);
+        }
+
+        usort($allWeekRows, fn ($a, $b) => $a['pct'] <=> $b['pct']);
+
+        return [
+            'programs'        => $programBlocks,
+            // Worst 3 across every course, not just the worst per course -
+            // a parent with one struggling course shouldn't have it diluted
+            // by picking one "weak area" from each of several courses that
+            // are all doing fine.
+            'weakAreas'       => array_slice($allWeekRows, 0, 3),
+            'weekGradedCount' => count($allWeekRows),
+            'weekAvgPct'      => count($allWeekRows) ? round(collect($allWeekRows)->avg('pct'), 1) : null,
+        ];
+    }
+
     /** The "Grading" page's data: every lesson with at least one gradable
      *  item, across whichever programs the viewer can see (already
      *  filtered to just one program if they picked one), each with its
