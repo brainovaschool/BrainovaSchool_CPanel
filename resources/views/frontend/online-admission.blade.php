@@ -1,6 +1,9 @@
 @extends('frontend.master')
-@section('title')
-    {{ ___('frontend.online_admission') }}
+@section('title_full')
+    Online Admission | Brainova School
+@endsection
+@section('meta_description')
+    Apply online to Brainova School. Fill in the admission form for guidance on online tuition, courses and homeschooling programmes for your child.
 @endsection
 
 @push('css')
@@ -29,7 +32,7 @@
             <div class="row justify-content-center">
                 <div class="col-lg-6 col-xl-5">
                     <div class="breadcam_wrap text-center">
-                        <h3>{{ ___('frontend.online_admission') }}</h3>
+                        <h1>{{ ___('frontend.online_admission') }}</h1>
                         <div class="custom_breadcam">
                             <a href="{{ url('/') }}" class="breadcrumb-item">{{ ___('frontend.home') }}</a>
                             <a href="#" class="breadcrumb-item">{{ ___('frontend.online_admission') }}</a>

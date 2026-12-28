@@ -407,6 +407,10 @@ class FrontendController extends Controller
     {
         $data['allEvent'] = $this->repo->events();
         $data['event']    = $this->repo->eventDetail($id);
+        if (!$data['event']) {
+            abort(404);
+        }
+
         return view('frontend.event-detail', compact('data'));
     }
 

@@ -8,7 +8,7 @@ class Seo
     /** Plain single-line text: no tags, no double-encoded entities, no line breaks. */
     public static function clean(?string $text): string
     {
-        $text = html_entity_decode(strip_tags((string) $text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = html_entity_decode(strip_tags(str_replace('<', ' <', (string) $text)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         return trim((string) preg_replace('/\s+/u', ' ', $text));
     }

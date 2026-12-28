@@ -2,6 +2,9 @@
 @section('title')
     {{ @$data['page']->defaultTranslate->name }}
 @endsection
+@section('meta_description')
+    {{ \App\Support\Seo::limit(@$data['page']->defaultTranslate->name . ' - Brainova School. ' . @$data['page']->defaultTranslate->content) }}
+@endsection
 
 @section('main')
 
@@ -12,7 +15,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-6 col-xl-5">
                 <div class="breadcam_wrap text-center">
-                    <h3>{{ @$data['page']->defaultTranslate->name }}</h3>
+                    <h1>{{ @$data['page']->defaultTranslate->name }}</h1>
                     <div class="custom_breadcam">
                         <a href="{{url('/')}}" class="breadcrumb-item">{{ ___('frontend.home') }}</a>
                         <a href="#" class="breadcrumb-item">{{ @$data['page']->defaultTranslate->name }}</a>

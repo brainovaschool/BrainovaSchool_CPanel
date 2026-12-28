@@ -3,6 +3,9 @@
 @section('title')
     {{ $bnHeading }}
 @endsection
+@section('meta_description')
+    {{ ($data['type'] ?? 'news') === 'blog' ? 'Articles from Brainova School for parents and students on learning, study skills and future skills.' : 'News, workshops and announcements from Brainova School, the online school from Pre-K to A Levels.' }}
+@endsection
 
 @section('main')
 
@@ -12,7 +15,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-6 col-xl-5">
                 <div class="breadcam_wrap text-center">
-                    <h3>{{ $bnHeading }}</h3>
+                    <h1>{{ $bnHeading }}</h1>
                     <div class="custom_breadcam">
                         <a href="{{url('/')}}" class="breadcrumb-item">{{ ___('frontend.home') }}</a>
                         <a href="#" class="breadcrumb-item">{{ $bnHeading }}</a>

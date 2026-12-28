@@ -13,6 +13,28 @@
 @endsection
 
 @push('css')
+@php
+    // Course details and breadcrumb trail for search engines.
+    $seoUrl = route('frontend.course-detail', $course->slug);
+    $seoCourse = ['@context' => 'https://schema.org', '@graph' => [
+        [
+            '@type'       => 'Course',
+            'name'        => \App\Support\Seo::clean($course->title),
+            'description' => \App\Support\Seo::courseDescription($course),
+            'url'         => $seoUrl,
+            'provider'    => ['@id' => url('/') . '#organization'],
+        ],
+        [
+            '@type'           => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => url('/')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Courses', 'item' => route('frontend.courses')],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => \App\Support\Seo::clean($course->title), 'item' => $seoUrl],
+            ],
+        ],
+    ]];
+@endphp
+<script type="application/ld+json">{!! json_encode($seoCourse, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 <link rel="stylesheet" href="{{ global_asset('frontend') }}/css/frontend-courses.css">
 @endpush
 
@@ -49,7 +71,7 @@
                     @endif
 
                     <span class="event_tag">{{ $course['badge'] ?? 'Program' }}</span>
-                    <h4 class="event_page_title">{{ $course['title'] ?? '' }}</h4>
+                    <h1 class="event_page_title" style="font-size:24px">{{ $course['title'] ?? '' }}</h1>
 
                     <div class="event_wrap_location_time mb_40">
                         <h4>Program details</h4>

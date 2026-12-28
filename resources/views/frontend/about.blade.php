@@ -1,6 +1,6 @@
 @extends('frontend.master')
-@section('title')
-    {{ ___('frontend.about_US') }}
+@section('title_full')
+    About Brainova School | Online School, Pre-K to A Levels
 @endsection
 @section('meta_description')
     Learn about Brainova — an online school built around real business thinking, small live classes and a curriculum that goes Beyond Classrooms.
@@ -11,7 +11,7 @@
     <div class="breadcrumb_area">
         <div class="container">
             <div class="breadcam_wrap text-center">
-                <h3>About Brainova</h3>
+                <h1>About Brainova</h1>
                 <p>An online school that goes beyond classrooms &mdash; where curiosity sparks intelligence,
                     and intelligence drives innovation.</p>
             </div>

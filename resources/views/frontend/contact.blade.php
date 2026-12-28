@@ -15,7 +15,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-6 col-xl-5">
                 <div class="breadcam_wrap text-center">
-                    <h3>{{ ___('frontend.contact_us') }}</h3>
+                    <h1>{{ ___('frontend.contact_us') }}</h1>
                     <p>Questions about admissions, programs, a free demo class or a visit?<br>We’re glad to help.</p>
                     <div class="custom_breadcam">
                         <a href="{{url('/')}}" class="breadcrumb-item">{{ ___('frontend.home') }}</a>

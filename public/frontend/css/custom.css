@@ -740,6 +740,8 @@ body::after {
 }
 .breadcrumb_area::before { display: none !important; }
 .breadcrumb_area .breadcam_wrap { max-width: 720px; margin: 0 auto; }
+.breadcrumb_area .breadcam_wrap h1 { font-weight: 700; text-transform: capitalize; }
+.breadcrumb_area .breadcam_wrap h1,
 .breadcrumb_area .breadcam_wrap h3 {
     font-size: 30px;
     line-height: 1.2;
@@ -761,6 +763,7 @@ body::after {
 .breadcrumb_area .breadcam_wrap > span { display: none; }
 @media (max-width: 767.98px) {
     .breadcrumb_area { padding: 28px 0 16px; }
+    .breadcrumb_area .breadcam_wrap h1,
     .breadcrumb_area .breadcam_wrap h3 { font-size: 24px; }
 }
 
