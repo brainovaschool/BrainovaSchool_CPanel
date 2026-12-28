@@ -1,6 +1,9 @@
 @extends('frontend.master')
-@section('title')
-    Our Approach
+@section('title_full')
+    Our Approach to Online Learning | Brainova School
+@endsection
+@section('meta_description')
+    How Brainova School teaches online: inquiry and project-based learning, small live groups, technology as a tutor, and progress shared with parents.
 @endsection
 
 @section('main')
@@ -8,7 +11,7 @@
 <div class="breadcrumb_area">
     <div class="container">
         <div class="breadcam_wrap text-center">
-            <h3>Our Approach</h3>
+            <h1>Our Approach</h1>
             <p>The pedagogy, values and curriculum thinking behind every Brainova program.</p>
         </div>
     </div>

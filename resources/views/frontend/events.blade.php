@@ -2,6 +2,9 @@
 @section('title')
     {{ ___('frontend.Events') }}
 @endsection
+@section('meta_description')
+    Open days, workshops and upcoming events at Brainova School, the online school from Pre-K to A Levels.
+@endsection
 
 @section('main')
 
@@ -11,7 +14,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-8 col-xl-8">
                 <div class="breadcam_wrap text-center">
-                    <h3>{{ ___('frontend.Events') }}</h3>
+                    <h1>{{ ___('frontend.Events') }}</h1>
                     <p>Open days, workshops and what’s coming up at Brainova.</p>
                     <div class="custom_breadcam">
                         <a href="{{url('/')}}" class="breadcrumb-item">{{ ___('frontend.home') }}</a>

@@ -1,6 +1,6 @@
 <!doctype html>
  <!-- class="rtl" dir="rtl" => will add on rtl mode  -->
-<html class="no-js" class="{{ @findDirectionOfLang() }}" dir="{{ @findDirectionOfLang() }}" lang="zxx">
+<html class="no-js" class="{{ @findDirectionOfLang() }}" dir="{{ @findDirectionOfLang() }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     <meta charset="utf-8">

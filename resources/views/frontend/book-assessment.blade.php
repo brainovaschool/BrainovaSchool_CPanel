@@ -10,7 +10,7 @@
             <div class="row justify-content-center">
                 <div class="col-lg-6 col-xl-5">
                     <div class="breadcam_wrap text-center">
-                        <h3>Book an Assessment</h3>
+                        <h1>Book an Assessment</h1>
                         <div class="custom_breadcam">
                             <a href="{{ url('/') }}" class="breadcrumb-item">{{ ___('frontend.home') }}</a>
                             <a href="#" class="breadcrumb-item">Book an Assessment</a>

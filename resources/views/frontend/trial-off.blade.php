@@ -10,7 +10,7 @@
             <div class="row justify-content-center">
                 <div class="col-lg-6 col-xl-5">
                     <div class="breadcam_wrap text-center">
-                        <h3>{{ setting('free_trial_page_title') ?: 'Demo Class' }}</h3>
+                        <h1>{{ setting('free_trial_page_title') ?: 'Demo Class' }}</h1>
                         <div class="custom_breadcam">
                             <a href="{{ url('/') }}" class="breadcrumb-item">{{ ___('frontend.home') }}</a>
                             <a href="#" class="breadcrumb-item">{{ setting('free_trial_page_title') ?: 'Demo Class' }}</a>

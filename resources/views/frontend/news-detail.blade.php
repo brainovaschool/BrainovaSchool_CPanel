@@ -1,6 +1,9 @@
 @extends('frontend.master')
-@section('title')
-    {{ ___('frontend.news_details') }}
+@section('title_full')
+    {{ @$data['news']->defaultTranslate->title }} | Brainova School
+@endsection
+@section('meta_description')
+    {{ \App\Support\Seo::limit(@$data['news']->defaultTranslate->title . ': ' . @$data['news']->defaultTranslate->description) }}
 @endsection
 
 @section('main')
@@ -39,7 +42,7 @@
                             </div>
                         </div>
                     </div>
-                    <h3 class="event_d_title mb_15">{{ $data['news']->defaultTranslate->title }}</h3>
+                    <h1 class="event_d_title mb_15">{{ $data['news']->defaultTranslate->title }}</h1>
                     <div class="event_lists ck-ditor-img mb_40">
                         {!! $data['news']->defaultTranslate->description !!}
                     </div>
