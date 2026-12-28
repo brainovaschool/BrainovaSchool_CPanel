@@ -16,6 +16,15 @@
     $sp_options  = $data['courseOptions'] ?? collect();
     $sp_selected = $data['selectedProgram'] ?? null;
     $sp_progress = $data['progress'] ?? null;
+    // Set by the Parent Portal's own Course Details page (same partial,
+    // @include'd with ['readOnly' => true]) - a parent can look, not act
+    // for their child, so every Download link/button and the submit-work
+    // form disappear; Preview still works, just via the parent's own
+    // preview-url route (its controller re-checks the SELECTED CHILD's
+    // enrollment, not the logged-in user's own - a parent has no
+    // Student record of their own).
+    $sp_readOnly = $readOnly ?? false;
+    $sp_previewRouteName = $previewRouteName ?? 'student-panel-course.material-preview-url';
 @endphp
 
 <div class="cc-cd">
@@ -140,11 +149,11 @@
                     <ul class="cc-cd-res-list">
                         @foreach ($sp_overviewMaterials as $m)
                             <li class="cc-cd-res-item">
-                                <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route('student-panel-course.material-preview-url', $m->id) }}">
+                                <button type="button" class="cc-cd-res-btn" aria-pressed="false" data-preview-url="{{ route($sp_previewRouteName, $m->id) }}">
                                     <span class="cc-cd-ico">{{ $m->storage_key ? '📄' : ($m->url ? '🔗' : '📝') }}</span>
                                     <span class="cc-cd-res-name">{{ \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($m->label) }}</span>
                                 </button>
-                                @if (($m->storage_key || $m->url) && $m->allow_download)
+                                @if (($m->storage_key || $m->url) && $m->allow_download && !$sp_readOnly)
                                     <a class="cc-cd-download-btn" href="{{ $m->downloadUrl() }}" target="_blank" rel="noopener">Download</a>
                                 @endif
                             </li>

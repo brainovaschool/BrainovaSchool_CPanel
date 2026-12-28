@@ -10,6 +10,8 @@
     computed (see _course-details-block.blade.php).
 --}}
 @php
+    $sp_readOnly = $sp_readOnly ?? false;
+    $sp_previewRouteName = $sp_previewRouteName ?? 'student-panel-course.material-preview-url';
     $sp_row = $sp_progress['lessonRows'][$pc->id]['items'] ?? [];
     // "Curriculum overview" is a whole-course resource, shown once at the
     // top of the page (see _course-details-block.blade.php), not here - a
@@ -37,8 +39,8 @@
         $sp_resourceRows[] = [
             'icon'            => $sp_m->storage_key ? '📄' : ($sp_m->url ? '🔗' : '📝'),
             'name'            => \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($sp_m->label),
-            'preview_url'     => route('student-panel-course.material-preview-url', $sp_m->id),
-            'download_url'    => ($sp_m->storage_key || $sp_m->url) && $sp_m->allow_download ? $sp_m->downloadUrl() : null,
+            'preview_url'     => route($sp_previewRouteName, $sp_m->id),
+            'download_url'    => (!$sp_readOnly && ($sp_m->storage_key || $sp_m->url) && $sp_m->allow_download) ? $sp_m->downloadUrl() : null,
             'gradable'        => $sp_m->isGradable(),
             'mark'            => $sp_mMark,
             'max_marks'       => $sp_m->max_marks,
@@ -56,7 +58,7 @@
             'icon'            => $sp_icon,
             'name'            => \App\Models\WebsiteSetup\ProgramClassMaterial::displayLabel($pc->{$sp_type . '_title'}),
             'preview_url'     => null,
-            'download_url'    => $pc->hasFile($sp_type) ? $pc->fileDownloadUrl($sp_type) : $pc->{$sp_type . '_link_url'},
+            'download_url'    => $sp_readOnly ? null : ($pc->hasFile($sp_type) ? $pc->fileDownloadUrl($sp_type) : $pc->{$sp_type . '_link_url'}),
             'gradable'        => true,
             'mark'            => $sp_eMark,
             'max_marks'       => $pc->{$sp_type . '_max_marks'},
@@ -150,7 +152,7 @@
                                                 @if ($sp_r['download_url'])
                                                     <a class="cc-cd-download-btn" href="{{ $sp_r['download_url'] }}" target="_blank" rel="noopener">Download</a>
                                                 @endif
-                                                @if ($sp_r['gradable'] && (!$sp_r['mark'] || !$sp_r['mark']->isGraded()))
+                                                @if ($sp_r['gradable'] && (!$sp_r['mark'] || !$sp_r['mark']->isGraded()) && !$sp_readOnly)
                                                     <details class="cc-cd-upload-details">
                                                         <summary class="cc-cd-upload-summary" title="{{ $sp_r['mark'] && $sp_r['mark']->isSubmitted() ? 'Replace your submission' : 'Submit your work' }}"><i class="fa-solid fa-circle-up"></i></summary>
                                                         <form action="{{ route('student-panel-course.submit') }}" method="post" enctype="multipart/form-data" class="cc-cd-submit-form">

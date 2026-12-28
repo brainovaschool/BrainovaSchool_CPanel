@@ -8,6 +8,7 @@ use App\Http\Controllers\Library\IssueBookController;
 use App\Http\Controllers\ParentPanel\ProfileController;
 use App\Http\Controllers\ParentPanel\HomeworkController;
 use App\Http\Controllers\ParentPanel\ClassContentController;
+use App\Http\Controllers\ParentPanel\CourseCategoryController;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use App\Http\Controllers\ParentPanel\DashboardController;
 use App\Http\Controllers\ParentPanel\MarksheetController;
@@ -38,6 +39,15 @@ Route::middleware(saasMiddleware())->group(function () {
                             Route::get('/', 'index')->name('index');
                             Route::post('/search', 'search')->name('search');
                             Route::get('/{id}', 'show')->name('show');
+                        });
+                    });
+
+                    Route::group(['middleware' => ['FeatureCheck:academic']], function () {
+                        Route::controller(CourseCategoryController::class)->prefix('parent-panel-course')->name('parent-panel-course.')->group(function () {
+                            Route::get('/', 'index')->name('index');
+                            Route::post('/search', 'search')->name('search');
+                            Route::get('/{category}/course-details', 'courseDetails')->name('course-details')->where('category', 'homeschooling|academics-boost|beyond-academics|beyond-screens');
+                            Route::get('/materials/{material}/preview-url', 'materialPreviewUrl')->name('material-preview-url');
                         });
                     });
 

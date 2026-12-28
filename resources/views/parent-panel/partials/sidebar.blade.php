@@ -24,6 +24,14 @@
                         </a>
                     </li>
                 @endif
+                @if (hasFeature('academic'))
+                    <li class="sidebar-menu-item {{ set_menu(['parent-panel-course*']) }}">
+                        <a href="{{ route('parent-panel-course.index') }}" class="parent-item-content">
+                            <i class="las la-graduation-cap"></i>
+                            <span class="on-half-expanded">Course Details</span>
+                        </a>
+                    </li>
+                @endif
                 @if (hasFeature('routine') && authHasPermission('parent_class_routine_view'))
                     <li class="sidebar-menu-item {{ set_menu(['parent-panel-class-routine*']) }}">
                         <a href="{{ route('parent-panel-class-routine.index') }}" class="parent-item-content">
