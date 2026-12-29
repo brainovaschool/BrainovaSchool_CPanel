@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\StudentInfo\ParentGuardian;
 use App\Models\StudentInfo\Student;
 use App\Models\WebsiteSetup\Program;
+use App\Models\WebsiteSetup\ProgramCategory;
 use App\Repositories\StudentPanel\CourseCategoryRepository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -147,8 +148,35 @@ class CourseCategoryController extends Controller
         $data['students'] = $this->children();
         $data['student']  = $student;
         $data['report']   = $student ? $this->repo->parentWeeklyReportData($student) : null;
-        $data['title']    = 'Weekly Report';
+        $data['title']    = 'Progress & Report';
 
         return view('parent-panel.course-category.weekly-report', compact('data'));
+    }
+
+    /** Learning Hub > Overview - the same catalog browse the student-facing
+     *  Learning Hub has (CourseCategoryController@learningHubOverview there):
+     *  every active course across all 4 categories, not gated to enrollment,
+     *  so it doesn't need a selected child at all. */
+    public function learningHubOverview(Request $request)
+    {
+        $categories = ProgramCategory::whereIn('key', ['homeschooling', 'academics_boost', 'beyond_academics', 'beyond_screens'])
+            ->orderBy('sort_order')->get()->keyBy('key');
+
+        $selectedKey = $request->query('category');
+        $selected    = $selectedKey ? $categories->get($selectedKey) : null;
+
+        $data['categories']       = $categories;
+        $data['selectedKey']      = $selected ? $selectedKey : null;
+        $data['selectedCategory'] = $selected;
+        $data['programs']         = Program::active()
+            ->when($selected, fn ($q) => $q->where('program_category_id', $selected->id))
+            ->when(!$selected, fn ($q) => $q->whereIn('program_category_id', $categories->pluck('id')))
+            ->with(['upload', 'category'])
+            ->orderBy('sort_order')
+            ->get();
+
+        $data['title'] = 'Learning Hub — Overview';
+
+        return view('parent-panel.course-category.learning-hub-overview', compact('data'));
     }
 }

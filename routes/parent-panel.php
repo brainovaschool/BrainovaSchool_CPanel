@@ -46,6 +46,7 @@ Route::middleware(saasMiddleware())->group(function () {
                         Route::controller(CourseCategoryController::class)->prefix('parent-panel-course')->name('parent-panel-course.')->group(function () {
                             Route::get('/', 'index')->name('index');
                             Route::post('/search', 'search')->name('search');
+                            Route::get('/learning-hub/overview', 'learningHubOverview')->name('learning-hub-overview');
                             Route::get('/{category}/course-details', 'courseDetails')->name('course-details')->where('category', 'homeschooling|academics-boost|beyond-academics|beyond-screens');
                             Route::get('/weekly-report', 'weeklyReport')->name('weekly-report');
                         });

@@ -94,7 +94,7 @@
 
         <div class="cc-cd-card">
             <p class="cc-cd-label mb-2">Want more detail?</p>
-            <a href="{{ route('parent-panel-course.weekly-report') }}" class="btn btn-sm ot-btn-primary">See Weekly Report</a>
+            <a href="{{ route('parent-panel-course.weekly-report') }}" class="btn btn-sm ot-btn-primary">See Progress & Report</a>
         </div>
     @endif
 </div>

@@ -24,18 +24,29 @@
                         </a>
                     </li>
                 @endif
+                {{-- Learning Hub - same grouping as the student/teacher sidebar:
+                     Overview browses every active course across all 4
+                     categories (not gated to a selected child - a catalog).
+                     Course Details and Progress & Report (renamed from
+                     Weekly Report) stay scoped to whichever child is picked
+                     on those pages, same as before. --}}
                 @if (hasFeature('academic'))
-                    <li class="sidebar-menu-item {{ set_menu(['parent-panel-course', 'parent-panel-course/*/course-details']) }}">
-                        <a href="{{ route('parent-panel-course.index') }}" class="parent-item-content">
+                    <li class="sidebar-menu-item {{ set_menu(['parent-panel-course/learning-hub*', 'parent-panel-course', 'parent-panel-course/*/course-details', 'parent-panel-course/weekly-report']) }}">
+                        <a class="parent-item-content has-arrow">
                             <i class="las la-graduation-cap"></i>
-                            <span class="on-half-expanded">Course Details</span>
+                            <span class="on-half-expanded">Learning Hub</span>
                         </a>
-                    </li>
-                    <li class="sidebar-menu-item {{ set_menu(['parent-panel-course/weekly-report']) }}">
-                        <a href="{{ route('parent-panel-course.weekly-report') }}" class="parent-item-content">
-                            <i class="las la-chart-line"></i>
-                            <span class="on-half-expanded">Weekly Report</span>
-                        </a>
+                        <ul class="child-menu-list">
+                            <li class="sidebar-menu-item {{ set_menu(['parent-panel-course/learning-hub/overview']) }}">
+                                <a href="{{ route('parent-panel-course.learning-hub-overview') }}">Overview</a>
+                            </li>
+                            <li class="sidebar-menu-item {{ set_menu(['parent-panel-course', 'parent-panel-course/*/course-details']) }}">
+                                <a href="{{ route('parent-panel-course.index') }}">Course Details</a>
+                            </li>
+                            <li class="sidebar-menu-item {{ set_menu(['parent-panel-course/weekly-report']) }}">
+                                <a href="{{ route('parent-panel-course.weekly-report') }}">Progress &amp; Report</a>
+                            </li>
+                        </ul>
                     </li>
                 @endif
                 @if (hasFeature('routine') && authHasPermission('parent_class_routine_view'))

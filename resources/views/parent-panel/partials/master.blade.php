@@ -35,6 +35,11 @@
     <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/style.css">
     <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/style2.css">
     <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/custom.css">
+    {{-- Aurora Glass reskin - loaded on backend/student already; the Parent
+         panel never got it, which is why the Theme Colours picker's swatches
+         (--bn-turquoise/--bn-purple) had nothing here to actually recolor:
+         Parent's sidebar/cards/buttons were still the plain style.css look. --}}
+    <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/aurora-glass.css?v={{ @filemtime(public_path('backend/assets/css/aurora-glass.css')) }}">
     <link rel="stylesheet" href="{{ global_asset('backend') }}/assets/css/theme-picker.css?v={{ @filemtime(public_path('backend/assets/css/theme-picker.css')) }}">
     @stack('css')
 </head>
