@@ -150,7 +150,7 @@
                                         @forelse ($data['leave_requests'] ?? [] as $key => $row)
                                             <tr id="row_{{ $row->id }}">
                                                 <td class="serial">{{ ++$key }}</td>
-                                                <td>{{ $row->user->name }}</td>
+                                                <td>{{ optional($row->user)->name }}</td>
                                                 <td>{{ dateFormat($row->start_date) }} - {{ dateFormat($row->end_date) }} / ({{ $row->leave_days }} {{ ___('student.days') }})</td>
 
                                                 <td>{{ $row->leaveType->name }}</td>
