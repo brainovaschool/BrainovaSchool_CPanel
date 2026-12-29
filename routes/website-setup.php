@@ -174,6 +174,7 @@ Route::middleware(saasMiddleware())->group(function () {
                     Route::delete('/delete/{id}',   'delete')->name('delete')->middleware('PermissionCheck:program_delete', 'DemoCheck');
                     Route::post('/bulk-delete',     'bulkDelete')->name('bulk-delete')->middleware('PermissionCheck:program_delete', 'DemoCheck');
                     Route::post('/bulk-status',     'bulkStatus')->name('bulk-status')->middleware('PermissionCheck:program_update', 'DemoCheck');
+                    Route::post('/bulk-resource-visibility', 'bulkResourceVisibility')->name('bulk-resource-visibility')->middleware('PermissionCheck:program_update', 'DemoCheck');
                 });
 
                 // 09 Program CSV Import Brief: one CSV row = one whole

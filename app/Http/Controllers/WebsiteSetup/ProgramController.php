@@ -132,6 +132,32 @@ class ProgramController extends Controller
         return response()->json([$result['message'], 'error', ___('alert.oops'), ___('alert.OK')]);
     }
 
+    /** Same "select several rows, apply one thing to all of them" idea as
+     *  bulkStatus()/bulkDelete() above, but for every Resource across the
+     *  selected courses' lessons/modules/units at once - see
+     *  ProgramRepository::bulkResourceVisibility(). Called from the
+     *  Programs list page's own extra bulk-action row (see
+     *  website-setup.program.index), separate from the shared
+     *  bulk-actions-bar partial since no other list page has this. */
+    public function bulkResourceVisibility(Request $request)
+    {
+        $ids = array_filter((array) $request->input('ids', []));
+        if (empty($ids)) {
+            return response()->json([___('alert.select_at_least_one_row'), 'warning', ___('alert.attention'), ___('alert.OK')]);
+        }
+
+        $request->validate([
+            'field' => 'required|in:students,staff,download,download_staff',
+            'value' => 'required|boolean',
+        ]);
+
+        $result = $this->repo->bulkResourceVisibility($ids, $request->field, $request->boolean('value'));
+        if ($result['status']) {
+            return response()->json([$result['message'], 'success', ___('alert.updated'), ___('alert.OK')]);
+        }
+        return response()->json([$result['message'], 'error', ___('alert.oops'), ___('alert.OK')]);
+    }
+
     /** Focus areas grouped by category id, for the dependent dropdown. */
     private function focusOptions()
     {

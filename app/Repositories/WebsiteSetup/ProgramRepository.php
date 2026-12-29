@@ -4,6 +4,10 @@ namespace App\Repositories\WebsiteSetup;
 
 use App\Enums\Settings;
 use App\Models\WebsiteSetup\Program;
+use App\Models\WebsiteSetup\ProgramClass;
+use App\Models\WebsiteSetup\ProgramClassMaterial;
+use App\Models\WebsiteSetup\ProgramModule;
+use App\Models\WebsiteSetup\ProgramUnit;
 use App\Services\ProgramCsvImportService;
 use App\Traits\CommonHelperTrait;
 use App\Traits\ReturnFormatTrait;
@@ -121,6 +125,39 @@ class ProgramRepository
         try {
             $this->program->whereIn('id', $ids)->update(['status' => $status]);
             return $this->responseWithSuccess(___('alert.updated_successfully'), []);
+        } catch (\Throwable $th) {
+            return $this->responseWithError(___('alert.something_went_wrong_please_try_again'), []);
+        }
+    }
+
+    /** Sets one of a Resource's 4 visibility/download switches for EVERY
+     *  Resource across one or more whole courses at once - a Resource can
+     *  be owned by a lesson, a Module, or a Unit (see ProgramClassMaterial::
+     *  resolveProgram()), so all three owner columns are covered, not just
+     *  lesson-level ones. The alternative to opening each course's own
+     *  Units & Modules page and using its per-lesson/per-module bulk
+     *  buttons (see ProgramClassMaterialController::bulkSetVisibility())
+     *  one course at a time. Turning a switch on/off here only changes
+     *  whether a Resource is OFFERED at all - a student still only ever
+     *  sees it if they're enrolled in that course, and staff only if
+     *  they're assigned to teach it, exactly as the per-resource toggle
+     *  already works; this never touches enrollment/assignment itself. */
+    public function bulkResourceVisibility(array $programIds, string $field, bool $value): array
+    {
+        try {
+            $column = ProgramClassMaterial::visibilityColumn($field);
+
+            $classIds  = ProgramClass::whereIn('program_id', $programIds)->pluck('id');
+            $unitIds   = ProgramUnit::whereIn('program_id', $programIds)->pluck('id');
+            $moduleIds = ProgramModule::whereIn('program_unit_id', $unitIds)->pluck('id');
+
+            $count = ProgramClassMaterial::where(function ($q) use ($classIds, $moduleIds, $unitIds) {
+                $q->whereIn('program_class_id', $classIds)
+                    ->orWhereIn('program_module_id', $moduleIds)
+                    ->orWhereIn('program_unit_id', $unitIds);
+            })->update([$column => $value]);
+
+            return $this->responseWithSuccess($count . ' resource(s) updated across ' . count($programIds) . ' course(s).', []);
         } catch (\Throwable $th) {
             return $this->responseWithError(___('alert.something_went_wrong_please_try_again'), []);
         }

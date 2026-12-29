@@ -76,6 +76,22 @@ class ProgramClassMaterial extends BaseModel
         return null;
     }
 
+    /** The one place the "students/staff/download/download_staff" field
+     *  name used throughout the Resources UI (checkboxes, bulk buttons)
+     *  maps to its real column - shared by ProgramClassMaterialController
+     *  (single-resource toggle, lesson/module bulk) and ProgramRepository
+     *  (whole-course bulk from the Programs list), so the mapping can
+     *  never drift between the two. */
+    public static function visibilityColumn(?string $field): string
+    {
+        return match ($field) {
+            'staff'          => 'visible_to_staff',
+            'download'       => 'allow_download',
+            'download_staff' => 'allow_download_staff',
+            default          => 'is_visible',
+        };
+    }
+
     /** is_visible means "visible to students" (the name predates
      *  visible_to_staff below, kept as-is to avoid a disruptive column
      *  rename) - hidden from students via the toggle on this resource

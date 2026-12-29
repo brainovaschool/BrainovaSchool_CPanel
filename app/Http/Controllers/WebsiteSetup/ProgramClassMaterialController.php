@@ -250,26 +250,9 @@ class ProgramClassMaterialController extends Controller
         return redirect()->back()->with('success', 'Resource removed.');
     }
 
-    /** Maps the 4 independent switches a Resource has to their column:
-     *  'students' (is_visible), 'staff' (visible_to_staff - teacher &
-     *  coordinator), 'download' (allow_download - the student-facing
-     *  Download link/button), or 'download_staff' (allow_download_staff -
-     *  the same link/button, but for staff viewing Course Details) - see
-     *  download() for where each is actually enforced. Independent of
-     *  whether a resource is visible/previewable at all. */
-    private function visibilityColumn(?string $field): string
-    {
-        return match ($field) {
-            'staff'          => 'visible_to_staff',
-            'download'       => 'allow_download',
-            'download_staff' => 'allow_download_staff',
-            default          => 'is_visible',
-        };
-    }
-
     /** Flips one of a Resource's 4 switches without deleting it - see
-     *  visibilityColumn(). Called via fetch() so the checkbox can save
-     *  instantly without a full page reload. */
+     *  ProgramClassMaterial::visibilityColumn(). Called via fetch() so the
+     *  checkbox can save instantly without a full page reload. */
     public function toggleVisibility(Request $request, $material)
     {
         $row = ProgramClassMaterial::with(['programClass.program.teachers', 'module.unit.program.teachers', 'unit.program.teachers'])->find($material);
@@ -278,7 +261,7 @@ class ProgramClassMaterialController extends Controller
         }
         $this->authorizeMaterial($row);
 
-        $column = $this->visibilityColumn($request->input('field'));
+        $column = ProgramClassMaterial::visibilityColumn($request->input('field'));
         $row->$column = !$row->$column;
         $row->save();
 
@@ -324,7 +307,7 @@ class ProgramClassMaterialController extends Controller
             'value' => 'required|boolean',
         ]);
 
-        $column = $this->visibilityColumn($request->field);
+        $column = ProgramClassMaterial::visibilityColumn($request->field);
 
         if ($request->scope === 'lesson') {
             $lesson = ProgramClass::with('program.teachers')->find($request->id);

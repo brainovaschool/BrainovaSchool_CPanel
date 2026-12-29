@@ -41,6 +41,9 @@
                     @if (hasPermission('program_delete') || hasPermission('program_update'))
                         @include('backend.partials.bulk-actions-bar')
                     @endif
+                    @if (hasPermission('program_update'))
+                        @include('website-setup.program._bulk-resource-visibility-bar')
+                    @endif
                     <div class="table-responsive">
                         <table class="table table-bordered class-table">
                             <thead class="thead">
