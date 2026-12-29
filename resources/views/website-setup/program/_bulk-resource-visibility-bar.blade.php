@@ -44,7 +44,19 @@
         }
     }
 
-    $(document).on('change', '.bulk-row-checkbox, #bulkSelectAll', bulkResourceVisToggleBar);
+    // Deferred, not called directly: on a #bulkSelectAll change, the
+    // generic handler in backend.partials.bulk-actions-ajax (bound
+    // AFTER this one, since this partial renders earlier on the page)
+    // is the one that actually sets every row checkbox's checked state
+    // - it never fires a 'change' event per row, only #bulkSelectAll's
+    // own event fires. Reading the row checkboxes synchronously here
+    // would run before that happens and see the stale, pre-update
+    // state. A 0ms timeout runs after every same-tick handler has
+    // finished, so the count is always read after they're all updated -
+    // correct regardless of which script happened to bind first.
+    $(document).on('change', '.bulk-row-checkbox, #bulkSelectAll', function () {
+        setTimeout(bulkResourceVisToggleBar, 0);
+    });
 
     window.bulk_resource_visibility = function (field, value) {
         var ids = bulkResourceVisSelectedIds();
