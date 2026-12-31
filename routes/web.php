@@ -33,6 +33,7 @@ use App\Http\Controllers\Settings\ReligionController;
 use App\Http\Controllers\WebsiteSetup\AboutController;
 use App\Http\Controllers\Settings\BloodGroupController;
 use App\Http\Controllers\Backend\AiHelperTeacherController;
+use App\Http\Controllers\Backend\TeacherClassRoutineController;
 
 /*
 |--------------------------------------------------------------------------
@@ -493,6 +494,11 @@ Route::middleware(saasMiddleware())->group(function () {
                         Route::post('/generate',              'generate')->name('generate');
                         Route::post('/generate-visual',       'generateVisual')->name('generate-visual');
                         Route::post('/generate-slides',       'generateSlides')->name('generate-slides');
+                    });
+
+                    Route::controller(TeacherClassRoutineController::class)->prefix('my-class-routine')->name('teacher-class-routine.')->middleware('PermissionCheck:teacher_class_routine_read')->group(function () {
+                        Route::get('/',             'index')->name('index');
+                        Route::get('/pdf-generate', 'generatePDF')->name('pdf-generate');
                     });
 
                     Route::get('/skill-mastery-report', [\App\Http\Controllers\Backend\SkillMasteryReportController::class, 'index'])->name('skill-mastery-report.index')->middleware('PermissionCheck:skill_mastery_report_read');

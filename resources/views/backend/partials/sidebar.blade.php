@@ -176,8 +176,8 @@
                 {{-- End Academic --}}
 
                 {{-- start routines --}}
-                @if ((hasPermission('class_routine_read') || hasPermission('exam_routine_read')) && hasFeature('routine'))
-                    <li class="sidebar-menu-item {{ set_menu(['class-routine*', 'exam-routine*']) }}">
+                @if ((hasPermission('class_routine_read') || hasPermission('exam_routine_read') || hasPermission('teacher_class_routine_read')) && hasFeature('routine'))
+                    <li class="sidebar-menu-item {{ set_menu(['class-routine*', 'exam-routine*', 'my-class-routine*']) }}">
                         <a class="parent-item-content has-arrow">
                             <i class="las la-calendar-alt"></i>
                             <span class="on-half-expanded">{{ ___('settings.Routines') }}</span>
@@ -193,6 +193,11 @@
                             @if (hasPermission('exam_routine_read'))
                                 <li class="sidebar-menu-item {{ set_menu(['exam-routine*']) }}">
                                     <a href="{{ route('exam-routine.index') }}">{{ ___('settings.exam_routine') }}</a>
+                                </li>
+                            @endif
+                            @if (hasPermission('teacher_class_routine_read'))
+                                <li class="sidebar-menu-item {{ set_menu(['my-class-routine*']) }}">
+                                    <a href="{{ route('teacher-class-routine.index') }}">{{ ___('settings.my_class_routine') }}</a>
                                 </li>
                             @endif
 

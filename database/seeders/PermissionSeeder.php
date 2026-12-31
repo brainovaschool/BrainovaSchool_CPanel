@@ -142,6 +142,7 @@ class PermissionSeeder extends Seeder
             'notice_board'         => ['read' => 'notice_board_read', 'create' => 'notice_board_create', 'update' => 'notice_board_update', 'delete' => 'notice_board_delete'],
             // Teacher tools
             'ai_help_teacher'      => ['read' => 'ai_help_teacher_read'],
+            'teacher_class_routine' => ['read' => 'teacher_class_routine_read'],
             'skill_mastery_report' => ['read' => 'skill_mastery_report_read'],
             // Team Portal / Social Board — individual sidebar items that used to be
             // unconditionally visible to anyone with portal_access, with no way to

@@ -114,6 +114,7 @@ class MigrationRunnerController extends Controller
         'report_class_routine' => ['read' => 'report_class_routine_read'],
         'report_exam_routine' => ['read' => 'report_exam_routine_read'],
         'ai_help_teacher' => ['read' => 'ai_help_teacher_read'],
+        'teacher_class_routine' => ['read' => 'teacher_class_routine_read'],
         'skill_mastery_report' => ['read' => 'skill_mastery_report_read'],
         'portal_employees' => ['read' => 'portal_employees_read'],
         'portal_my_tasks' => ['read' => 'portal_my_tasks_read'],
@@ -5383,6 +5384,21 @@ class MigrationRunnerController extends Controller
             if ($teacherRole) {
                 $teacherPerms = is_array($teacherRole->permissions) ? $teacherRole->permissions : [];
                 $teacherRole->permissions = array_values(array_unique(array_merge($teacherPerms, ['ai_help_teacher_read', 'skill_mastery_report_read'])));
+                $teacherRole->save();
+            }
+        }
+
+        // "My Class Routine" (the teacher-facing counterpart to the
+        // student's own Class Routine page) is brand new - grandfather it
+        // into the Teacher role on the one run that creates this
+        // attribute, same as ai_help_teacher/skill_mastery_report above,
+        // so it isn't invisible to every teacher until an admin thinks to
+        // go check the box herself.
+        if (in_array('teacher_class_routine', $added, true)) {
+            $teacherRole = Role::where('name', 'Teacher')->first();
+            if ($teacherRole) {
+                $teacherPerms = is_array($teacherRole->permissions) ? $teacherRole->permissions : [];
+                $teacherRole->permissions = array_values(array_unique(array_merge($teacherPerms, ['teacher_class_routine_read'])));
                 $teacherRole->save();
             }
         }

@@ -460,6 +460,7 @@ class RoleSeeder extends Seeder
                 'name'        => 'Teacher',
                 'permissions' => [
                     'ai_help_teacher_read',
+                    'teacher_class_routine_read',
                     'skill_mastery_report_read',
                 ]
             ],
