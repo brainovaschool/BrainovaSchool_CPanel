@@ -385,7 +385,7 @@
     </div>
 
     <div class="col-md-6 mb-3">
-        <label class="form-label">Detail Image <small class="text-muted">(1200 x 800 px, optional)</small></label>
+        <label class="form-label">Detail Image <small class="text-muted">(1080 x 1035 px, optional)</small></label>
         <div class="ot_fileUploader left-side mb-2 @error('detail_image') is-invalid @enderror">
             <input class="form-control" type="text" placeholder="Detail Image" readonly id="detailPlaceholder">
             <button class="primary-btn-small-input" type="button">
