@@ -9,6 +9,7 @@ use App\Repositories\Homework\HomeworkRepository;
 use App\Repositories\WebsiteSetup\ProgramClassMarkRepository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /** Split into 3 pages (Overview / Course Details / Progress & Report)
  *  rather than one page with 3 anchor sections. */
@@ -23,11 +24,47 @@ class OverviewController extends Controller
         $this->markRepo     = $markRepo;
     }
 
-    private function guard(): void
+    /** Was Super Admin only - same fix already applied to CoreAcademics/
+     *  BeyondAcademics\OverviewController: a teacher actually assigned
+     *  (Program::teachers()) to a program under Beyond Screens, or a
+     *  Coordinator/"Head" approver reviewing that teacher's submissions,
+     *  needs this too - the Teacher Zone > Courses hub's "Open Course"
+     *  button links straight here (ProgramClassRepository::
+     *  courseDetailsUrl()) regardless of role, so a hard admin-only guard
+     *  just 403'd every teacher who clicked it. Folded into
+     *  scopedProgramIds() itself so every caller gets the check for free. */
+    private function scopedProgramIds(): ?array
     {
-        if (!Auth::check() || (int) Auth::user()->role_id !== 1) {
+        $user = Auth::user();
+        $isAdmin       = $user && (int) $user->role_id === 1;
+        $isTeacher     = !$isAdmin && teachesInCategory('Beyond Screens');
+        $isCoordinator = !$isAdmin && hasPermission('class_content_coordinator_review');
+        $isApprover    = !$isAdmin && hasPermission('class_content_approve');
+
+        if (!$isAdmin && !$isTeacher && !$isCoordinator && !$isApprover) {
             abort(403, ___('alert.You are not authorized to access this page'));
         }
+
+        if ($isAdmin || $isApprover) {
+            return null;
+        }
+
+        $idSet = [];
+        if ($isTeacher) {
+            $staff = $user->staff;
+            $idSet = array_merge($idSet, $staff ? $staff->programs()->pluck('programs.id')->all() : []);
+        }
+        if ($isCoordinator) {
+            $coordinateeIds = $user->staff?->coordinatees->pluck('id')->all() ?? [];
+            if ($coordinateeIds) {
+                $idSet = array_merge($idSet, DB::table('staff_program_enrollments')
+                    ->whereIn('staff_id', $coordinateeIds)
+                    ->pluck('program_id')
+                    ->all());
+            }
+        }
+
+        return array_values(array_unique($idSet));
     }
 
     /** Same category record the public Our Programs page reads for its
@@ -45,15 +82,20 @@ class OverviewController extends Controller
      *  above, the public-style catalog, stays active()-only on purpose.) */
     private function courseOptions(?ProgramCategory $category)
     {
+        $scopedIds = $this->scopedProgramIds();
         return Program::query()
             ->when($category, fn ($q) => $q->where('program_category_id', $category->id))
+            ->when($scopedIds !== null, fn ($q) => $q->whereIn('id', $scopedIds))
             ->orderBy('sort_order')
             ->get(['id', 'title']);
     }
 
     public function overview()
     {
-        $this->guard();
+        // Still runs the page's own admin/teacher/coordinator/approver gate
+        // (aborts 403 otherwise) - its scoped id list just isn't applied
+        // below anymore.
+        $this->scopedProgramIds();
         $category = $this->category();
         $data['category'] = $category;
 
@@ -73,7 +115,6 @@ class OverviewController extends Controller
 
     public function courseDetails(Request $request)
     {
-        $this->guard();
         $category = $this->category();
 
         $data['courseOptions'] = $this->courseOptions($category);
@@ -99,7 +140,6 @@ class OverviewController extends Controller
 
     public function progressReport(Request $request)
     {
-        $this->guard();
         $category = $this->category();
 
         $data['courseOptions'] = $this->courseOptions($category);
