@@ -5189,7 +5189,7 @@ class MigrationRunnerController extends Controller
             'portal_social_month_plan', 'portal_social_page_fixes', 'portal_manager_tasks', 'portal_settings',
             'portal_team_attendance', 'portal_manager_work_logs', 'portal_responsibilities_manage',
             'portal_analytics', 'portal_social_settings', 'portal_growth_pay', 'portal_reel_characters',
-            'portal_reel_settings',
+            'portal_reel_settings', 'ai_help_teacher', 'skill_mastery_report', 'teacher_class_routine',
         ];
 
         foreach (self::PERMISSION_GROUPS as $attribute => $keywords) {
@@ -5447,6 +5447,30 @@ class MigrationRunnerController extends Controller
                 $teacherRole->permissions = array_values(array_unique(array_merge($teacherPerms, ['teacher_class_routine_read'])));
                 $teacherRole->save();
             }
+        }
+
+        // One-time repair: 'ai_help_teacher', 'skill_mastery_report' and
+        // 'teacher_class_routine' were all missing from $nonStrippableGroups
+        // above when each was first added, so the strip loop above
+        // silently wiped their _read keyword back out of the Teacher role
+        // on every /db/migrate run after the one that granted it (same bug
+        // the portal_*/leave_* comment near $nonStrippableGroups
+        // describes) — by the time this fix shipped, Teacher had lost all
+        // three. Runs once, tracked by a Setting flag rather than Teacher's
+        // current permissions, so it repairs this specific past damage
+        // without refighting an admin's own later choice to uncheck any of
+        // these for Teacher (now that all three are listed in
+        // $nonStrippableGroups, nothing will strip them again either way).
+        if (!\App\Models\Setting::where('name', 'teacher_strip_bug_repair_2026_12_31')->exists()) {
+            $teacherRole = Role::where('name', 'Teacher')->first();
+            if ($teacherRole) {
+                $teacherPerms = is_array($teacherRole->permissions) ? $teacherRole->permissions : [];
+                $teacherRole->permissions = array_values(array_unique(array_merge($teacherPerms, [
+                    'ai_help_teacher_read', 'skill_mastery_report_read', 'teacher_class_routine_read',
+                ])));
+                $teacherRole->save();
+            }
+            \App\Models\Setting::create(['name' => 'teacher_strip_bug_repair_2026_12_31', 'value' => ['repaired_at' => now()->toDateTimeString()]]);
         }
 
         // Subscriptions used to show to every logged-in account (the sidebar
