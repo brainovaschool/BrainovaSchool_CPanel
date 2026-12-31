@@ -799,3 +799,20 @@ a.fe-filter-pill:hover {
   padding-top: 0 !important;
   aspect-ratio: 9 / 16;
 }
+
+/* Detail Image is a full marketing poster (1080x1350) - the generic
+   news-banner rule above (fixed max-height + object-fit: cover) was
+   cropping it top and bottom. Show it whole on the course detail page
+   instead of cropped to a landscape strip. */
+.fe-course-detail-page .news_page_info_banner.fe-course-detail-banner {
+  aspect-ratio: auto;
+  max-width: 540px;
+  margin: 0 auto 28px;
+}
+
+.fe-course-detail-page .news_page_info_banner.fe-course-detail-banner img {
+  width: 100%;
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+}
