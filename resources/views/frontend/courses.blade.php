@@ -19,7 +19,7 @@
 @endif
 
 @push('css')
-<link rel="stylesheet" href="{{ global_asset('frontend') }}/css/frontend-courses.css">
+<link rel="stylesheet" href="{{ global_asset('frontend') }}/css/frontend-courses.css?v=20261231">
 @endpush
 
 @section('main')

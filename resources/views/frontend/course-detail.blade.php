@@ -35,7 +35,7 @@
     ]];
 @endphp
 <script type="application/ld+json">{!! json_encode($seoCourse, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
-<link rel="stylesheet" href="{{ global_asset('frontend') }}/css/frontend-courses.css">
+<link rel="stylesheet" href="{{ global_asset('frontend') }}/css/frontend-courses.css?v=20261231">
 @endpush
 
 @section('main')
