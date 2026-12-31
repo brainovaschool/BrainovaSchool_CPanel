@@ -4459,6 +4459,52 @@ class MigrationRunnerController extends Controller
         return response('<pre style="font:14px/1.6 monospace;padding:24px;white-space:pre-wrap;">' . e(implode("\n", $lines)) . '</pre>');
     }
 
+    /** Same diagnostic as inspectCoordinatorPermissions(), for the Teacher
+     *  role / teacher_class_routine_read - used to find out why a given
+     *  teacher still doesn't see "Routines > My Class Routine" even after
+     *  /db/migrate and /db/sync-stale-permission-snapshots have both run. */
+    public function inspectTeacherRoutinePermissions(string $key)
+    {
+        if (!hash_equals(self::KEY, $key)) {
+            abort(404);
+        }
+
+        if (!Auth::check() || (int) Auth::user()->role_id !== 1) {
+            abort(403, 'Log in as the main administrator first, then reload this page.');
+        }
+
+        $lines = [];
+        $roles = Role::where('name', 'Teacher')->get();
+
+        if ($roles->isEmpty()) {
+            $lines[] = 'No Role named "Teacher" exists at all.';
+        } elseif ($roles->count() > 1) {
+            $lines[] = 'WARNING: ' . $roles->count() . ' separate Role rows are all named "Teacher" (ids: ' . $roles->pluck('id')->implode(', ') . ') — a staff member may be attached to a different one than the one the migration updated.';
+        }
+
+        foreach ($roles as $role) {
+            $rolePerms = is_array($role->permissions) ? $role->permissions : [];
+            $lines[] = "\nRole #{$role->id} \"{$role->name}\" (slug: {$role->slug}) permissions:\n  " . (empty($rolePerms) ? '(none)' : implode(', ', $rolePerms));
+            $lines[] = '  has teacher_class_routine_read: ' . (in_array('teacher_class_routine_read', $rolePerms, true) ? 'YES' : 'NO');
+
+            $users = \App\Models\User::where('role_id', $role->id)->get();
+            if ($users->isEmpty()) {
+                $lines[] = '  No User rows have role_id = ' . $role->id . '.';
+                continue;
+            }
+
+            foreach ($users as $u) {
+                $userPerms = is_array($u->permissions) ? $u->permissions : [];
+                $effective = ($userPerms === []) ? $rolePerms : array_values(array_intersect($rolePerms, $userPerms));
+                $lines[] = "\n  User #{$u->id} \"{$u->name}\" <{$u->email}> role_id={$u->role_id}";
+                $lines[] = '    personal permissions snapshot: ' . (empty($userPerms) ? '(none saved — inherits role directly)' : implode(', ', $userPerms));
+                $lines[] = '    EFFECTIVE access to teacher_class_routine_read: ' . (in_array('teacher_class_routine_read', $effective, true) ? 'YES' : 'NO — this is why they can\'t see My Class Routine');
+            }
+        }
+
+        return response('<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">' . e(implode("\n", $lines)) . '</pre>');
+    }
+
     public function inspectCoordinatorPermissions(string $key)
     {
         if (!hash_equals(self::KEY, $key)) {
