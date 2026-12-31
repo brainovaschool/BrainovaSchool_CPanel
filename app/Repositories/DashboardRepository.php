@@ -19,7 +19,6 @@ use App\Models\StudentInfo\SessionClassStudent;
 use App\Models\StudentInfo\Student;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use App\Models\Academic\Subject;
 use App\Models\Academic\SubjectAssignChildren;
 use App\Models\Portal\PortalTask;
 
@@ -54,7 +53,7 @@ class DashboardRepository implements DashboardInterface
                 ->value('cnt');
 
             $data['student'] = $this->countSessionStudentsForTeacherAssignments($staffId, $sessionId);
-            $data['teacher_assigned_subjects'] = $this->teacherAssignedSubjectsForStaff($staffId, $sessionId);
+            $data['teacher_assigned_subjects'] = $this->teacherAssignedSubjectsForStaff($staffId);
         }
 
         // "Upcoming Class" for whichever Programs this staff member teaches
@@ -137,26 +136,23 @@ class DashboardRepository implements DashboardInterface
     }
 
     /**
-     * Distinct subjects this staff member teaches in the current session (subject assign children).
+     * Courses (Website Setup > Programs) this staff member is currently
+     * assigned to teach - Program::teachers(), the same live assignment
+     * ProgramCourseHubController's "My Courses" uses, so removing a
+     * teacher from a program here also clears it from this widget (the
+     * old legacy Subject-assign tables below were never touched by that
+     * screen, so an entry removed there stayed stuck here forever).
      */
-    private function teacherAssignedSubjectsForStaff(int $staffId, $sessionId)
+    private function teacherAssignedSubjectsForStaff(int $staffId)
     {
-        $childTable = (new SubjectAssignChildren())->getTable();
-        $subjectIds = SubjectAssignChildren::query()
-            ->where($childTable . '.staff_id', $staffId)
-            ->join('subject_assigns', 'subject_assigns.id', '=', $childTable . '.subject_assign_id')
-            ->where('subject_assigns.session_id', $sessionId)
-            ->distinct()
-            ->pluck($childTable . '.subject_id');
-
-        if ($subjectIds->isEmpty()) {
-            return collect();
-        }
-
-        return Subject::query()
-            ->whereIn('id', $subjectIds)
-            ->orderBy('name')
-            ->get();
+        return \App\Models\WebsiteSetup\Program::active()
+            ->whereHas('teachers', fn ($q) => $q->where('staff.id', $staffId))
+            ->orderBy('title')
+            ->get()
+            ->map(fn ($program) => (object) [
+                'name' => $program->title,
+                'code' => $program->badge,
+            ]);
     }
 
     /**
