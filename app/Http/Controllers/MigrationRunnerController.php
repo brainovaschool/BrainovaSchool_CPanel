@@ -4505,6 +4505,63 @@ class MigrationRunnerController extends Controller
         return response('<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">' . e(implode("\n", $lines)) . '</pre>');
     }
 
+    /** "My Class Routine" throws array_merge(): Argument #2 must be of
+     *  type array, false given at view('backend.teacher.class-routine',
+     *  $data) - which means TeacherClassRoutineRepository::index()'s own
+     *  try/catch is swallowing a real exception and returning false. Runs
+     *  courseRows()/subjectRows() directly (outside that catch) for one
+     *  named teacher so the real exception message + line surfaces
+     *  instead of being hidden. Pass ?email=someone@example.com. */
+    public function inspectTeacherRoutineError(string $key)
+    {
+        if (!hash_equals(self::KEY, $key)) {
+            abort(404);
+        }
+
+        if (!Auth::check() || (int) Auth::user()->role_id !== 1) {
+            abort(403, 'Log in as the main administrator first, then reload this page.');
+        }
+
+        $email = request()->query('email');
+        if (!$email) {
+            return response('Pass ?email=someone@example.com (a Teacher account) in the URL.');
+        }
+
+        $user = \App\Models\User::where('email', $email)->first();
+        if (!$user) {
+            return response("No user found with email '{$email}'.");
+        }
+
+        $staff = $user->staff;
+        $lines = [];
+        $lines[] = "User #{$user->id} <{$user->email}> role_id={$user->role_id}";
+        $lines[] = 'staff: ' . ($staff ? "Staff #{$staff->id} \"{$staff->first_name} {$staff->last_name}\"" : 'NULL');
+
+        $repo = app(\App\Repositories\Backend\TeacherClassRoutineRepository::class);
+
+        $lines[] = "\ncourseRows():";
+        try {
+            $rows = $repo->courseRows($staff);
+            $lines[] = '  OK — ' . $rows->count() . ' row(s)';
+        } catch (\Throwable $th) {
+            $lines[] = '  THREW: ' . get_class($th) . ': ' . $th->getMessage();
+            $lines[] = '  at ' . $th->getFile() . ':' . $th->getLine();
+            $lines[] = $th->getTraceAsString();
+        }
+
+        $lines[] = "\nsubjectRows():";
+        try {
+            $rows = $repo->subjectRows($staff);
+            $lines[] = '  OK — ' . $rows->count() . ' row(s)';
+        } catch (\Throwable $th) {
+            $lines[] = '  THREW: ' . get_class($th) . ': ' . $th->getMessage();
+            $lines[] = '  at ' . $th->getFile() . ':' . $th->getLine();
+            $lines[] = $th->getTraceAsString();
+        }
+
+        return response('<pre style="font:13px/1.6 monospace;padding:24px;white-space:pre-wrap;">' . e(implode("\n", $lines)) . '</pre>');
+    }
+
     public function inspectCoordinatorPermissions(string $key)
     {
         if (!hash_equals(self::KEY, $key)) {

@@ -41,7 +41,7 @@ class TeacherClassRoutineRepository
      *  (Program::teachers()) - same source ProgramCourseHubController's
      *  "My Courses" and DashboardRepository's "My Assigned Subjects"
      *  widget use, so this stays in step with both. */
-    private function courseRows(?Staff $staff)
+    public function courseRows(?Staff $staff)
     {
         if (!$staff) {
             return collect();
@@ -64,7 +64,7 @@ class TeacherClassRoutineRepository
     /** The "regular school" timetable (Academic > Class Routine) - every
      *  slot across every class/section where ClassRoutineChildren.teacher_id
      *  is this staff member, for the current session. */
-    private function subjectRows(?Staff $staff)
+    public function subjectRows(?Staff $staff)
     {
         if (!$staff) {
             return collect();
