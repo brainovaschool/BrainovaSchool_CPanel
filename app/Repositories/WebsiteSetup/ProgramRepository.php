@@ -28,11 +28,16 @@ class ProgramRepository
         $this->csvImport = $csvImport;
     }
 
-    public function getAll()
+    public function getAll(array $filters = [])
     {
         return $this->program->with(['category', 'focus'])
+            ->when($filters['category'] ?? null, fn ($q, $v) => $q->where('program_category_id', $v))
+            ->when($filters['focus_area'] ?? null, fn ($q, $v) => $q->where('program_focus_id', $v))
+            ->when($filters['class'] ?? null, fn ($q, $v) => $q->where('classes_id', $v))
+            ->when($filters['section'] ?? null, fn ($q, $v) => $q->where('section_id', $v))
+            ->when($filters['subject'] ?? null, fn ($q, $v) => $q->where('subject_id', $v))
             ->orderBy('program_category_id')->orderBy('sort_order')->orderBy('title')
-            ->paginate(Settings::PAGINATE);
+            ->paginate(Settings::PAGINATE)->withQueryString();
     }
 
     public function show($id)

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\WebsiteSetup;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\WebsiteSetup\Program\ProgramRequest;
 use App\Models\Academic\Classes;
+use App\Models\Academic\Section;
+use App\Models\Academic\Subject;
 use App\Models\Role;
 use App\Models\Staff\Staff;
 use App\Models\StudentInfo\Student;
@@ -28,9 +30,16 @@ class ProgramController extends Controller
         $this->categoryRepo = $categoryRepo;
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $data['programs'] = $this->repo->getAll();
+        $filters = $request->only(['category', 'focus_area', 'class', 'section', 'subject']);
+
+        $data['programs']  = $this->repo->getAll($filters);
+        $data['categories'] = $this->categoryRepo->all();
+        $data['focuses']    = $this->focusOptions();
+        $data['classesList'] = $this->classesOptions();
+        $data['sections']   = Section::active()->orderBy('name')->get();
+        $data['subjects']   = Subject::active()->orderBy('name')->get();
         $data['title']    = ___('settings.programs');
         return view('website-setup.program.index', compact('data'));
     }

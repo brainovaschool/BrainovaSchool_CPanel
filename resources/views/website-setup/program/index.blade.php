@@ -38,6 +38,59 @@
                     </div>
                 </div>
                 <div class="card-body">
+                    <form method="get" class="d-flex align-items-end gap-2 flex-wrap mb-3 p-2 border rounded">
+                        <div>
+                            <label class="form-label small mb-1">{{ ___('settings.category') }}</label>
+                            <select name="category" class="form-control form-control-sm" style="max-width:180px">
+                                <option value="">{{ ___('common.all') }}</option>
+                                @foreach ($data['categories'] as $item)
+                                    <option value="{{ $item->id }}" {{ request('category') == $item->id ? 'selected' : '' }}>{{ $item->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1">{{ ___('settings.focus_area') }}</label>
+                            <select name="focus_area" class="form-control form-control-sm" style="max-width:180px">
+                                <option value="">{{ ___('common.all') }}</option>
+                                @foreach ($data['focuses'] as $item)
+                                    <option value="{{ $item->id }}" {{ request('focus_area') == $item->id ? 'selected' : '' }}>{{ $item->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1">{{ ___('settings.class') }}</label>
+                            <select name="class" class="form-control form-control-sm" style="max-width:160px">
+                                <option value="">{{ ___('common.all') }}</option>
+                                @foreach ($data['classesList'] as $item)
+                                    <option value="{{ $item->id }}" {{ request('class') == $item->id ? 'selected' : '' }}>{{ $item->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1">{{ ___('settings.section') }}</label>
+                            <select name="section" class="form-control form-control-sm" style="max-width:160px">
+                                <option value="">{{ ___('common.all') }}</option>
+                                @foreach ($data['sections'] as $item)
+                                    <option value="{{ $item->id }}" {{ request('section') == $item->id ? 'selected' : '' }}>{{ $item->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1">{{ ___('settings.subject') }}</label>
+                            <select name="subject" class="form-control form-control-sm" style="max-width:160px">
+                                <option value="">{{ ___('common.all') }}</option>
+                                @foreach ($data['subjects'] as $item)
+                                    <option value="{{ $item->id }}" {{ request('subject') == $item->id ? 'selected' : '' }}>{{ $item->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            @if (collect(request()->only(['category', 'focus_area', 'class', 'section', 'subject']))->filter(fn ($v) => $v !== null && $v !== '')->isNotEmpty())
+                                <a href="{{ route('program.index') }}" class="btn btn-sm ot-btn-secondary"><i class="fa fa-times"></i> {{ ___('common.clear') }}</a>
+                            @endif
+                            <button type="submit" class="btn btn-sm ot-btn-info"><i class="fa fa-filter"></i> {{ ___('common.filter') }}</button>
+                        </div>
+                    </form>
                     @if (hasPermission('program_delete') || hasPermission('program_update'))
                         @include('backend.partials.bulk-actions-bar')
                     @endif
