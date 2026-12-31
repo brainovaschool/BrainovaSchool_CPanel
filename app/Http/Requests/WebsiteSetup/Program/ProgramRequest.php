@@ -40,6 +40,8 @@ class ProgramRequest extends FormRequest
             'accent'              => 'nullable|string|max:30',
             'image'               => 'nullable|image|mimes:jpeg,jpg,png,webp',
             'image_url'           => 'nullable|url|max:500',
+            'detail_image'        => 'nullable|image|mimes:jpeg,jpg,png,webp',
+            'detail_image_url'    => 'nullable|url|max:500',
             'video_url'           => 'nullable|url|max:500',
             'meta_description'    => 'nullable|string|max:300',
             'overview'            => 'nullable|string|max:4000',

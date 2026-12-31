@@ -55,6 +55,9 @@ class ProgramRepository
             if ($request->hasFile('image')) {
                 $row->upload_id = $this->UploadImageCreate($request->image, 'backend/uploads/programs');
             }
+            if ($request->hasFile('detail_image')) {
+                $row->detail_upload_id = $this->UploadImageCreate($request->detail_image, 'backend/uploads/programs');
+            }
 
             $row->slug = $this->uniqueSlug($request->title);
             $row->save();
@@ -79,6 +82,9 @@ class ProgramRepository
             if ($request->hasFile('image')) {
                 $row->upload_id = $this->UploadImageUpdate($request->image, 'backend/uploads/programs', $row->upload_id);
             }
+            if ($request->hasFile('detail_image')) {
+                $row->detail_upload_id = $this->UploadImageUpdate($request->detail_image, 'backend/uploads/programs', $row->detail_upload_id);
+            }
 
             $row->slug = $this->uniqueSlug($request->title, $row->id);
             $row->save();
@@ -99,6 +105,7 @@ class ProgramRepository
         try {
             $row = $this->program->findOrFail($id);
             $this->UploadImageDelete($row->upload_id);
+            $this->UploadImageDelete($row->detail_upload_id);
             $row->delete();
 
             DB::commit();
@@ -115,6 +122,7 @@ class ProgramRepository
         try {
             foreach ($this->program->whereIn('id', $ids)->get() as $row) {
                 $this->UploadImageDelete($row->upload_id);
+                $this->UploadImageDelete($row->detail_upload_id);
                 $row->delete();
             }
             DB::commit();
@@ -211,6 +219,7 @@ class ProgramRepository
         $row->price               = $request->price;
         $row->accent              = $request->accent ?: 'teal';
         $row->image_url           = $request->image_url;
+        $row->detail_image_url    = $request->detail_image_url;
         $this->fillVideo($row, $request);
         $row->meta_description    = $request->meta_description;
         $row->overview            = $this->linesToArray($request->overview);

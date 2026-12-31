@@ -85,6 +85,13 @@ class Program extends Model
         return $this->belongsTo(Upload::class, 'upload_id', 'id');
     }
 
+    /** The optional, richer image shown on this program's own public Course
+     *  Details page - see getDetailImageAttribute(). */
+    public function detailUpload()
+    {
+        return $this->belongsTo(Upload::class, 'detail_upload_id', 'id');
+    }
+
     public function hasVideo(): bool
     {
         return (bool) $this->video_url;
@@ -232,5 +239,18 @@ class Program extends Model
         }
 
         return $this->image_url ?: null;
+    }
+
+    /** Resolved Course Details-only image: its own uploaded file first,
+     *  then its own external URL, then the regular card image above - so
+     *  Course Details looks exactly as it does today until someone
+     *  actually uploads a detail image for this program. */
+    public function getDetailImageAttribute()
+    {
+        if ($this->detailUpload && $this->detailUpload->path) {
+            return globalAsset($this->detailUpload->path, '1200X800.webp');
+        }
+
+        return $this->detail_image_url ?: $this->image;
     }
 }

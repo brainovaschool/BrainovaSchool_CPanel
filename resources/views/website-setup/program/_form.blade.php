@@ -385,6 +385,29 @@
     </div>
 
     <div class="col-md-6 mb-3">
+        <label class="form-label">Detail Image <small class="text-muted">(1200 x 800 px, optional)</small></label>
+        <div class="ot_fileUploader left-side mb-2 @error('detail_image') is-invalid @enderror">
+            <input class="form-control" type="text" placeholder="Detail Image" readonly id="detailPlaceholder">
+            <button class="primary-btn-small-input" type="button">
+                <label class="btn btn-lg ot-btn-primary" for="detailFileBrouse">{{ ___('common.browse') }}</label>
+                <input type="file" class="d-none form-control" name="detail_image" accept="image/*" id="detailFileBrouse">
+            </button>
+        </div>
+        @error('detail_image')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+        @if ($p && $p->detailUpload)
+            <img src="{{ globalAsset($p->detailUpload->path, '1200X800.webp') }}" alt="" style="max-height:80px;border-radius:8px;margin-top:6px">
+        @endif
+        <small class="text-secondary d-block mt-1">Shown only on this course's own public Course Details page, in place of the image above. Leave blank to keep showing the same image there too.</small>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Detail Image Url <small class="text-muted">(optional)</small></label>
+        <input class="form-control ot-input @error('detail_image_url') is-invalid @enderror" name="detail_image_url"
+            value="{{ old('detail_image_url', $p->detail_image_url ?? '') }}" placeholder="https://…">
+        @error('detail_image_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        <small class="text-secondary">{{ ___('settings.uploaded_image_wins_note') }}</small>
+    </div>
+
+    <div class="col-md-6 mb-3">
         <label class="form-label">Course Video <small class="text-muted">(optional)</small></label>
         <input class="form-control ot-input @error('video_url') is-invalid @enderror" name="video_url"
             value="{{ old('video_url', $p->video_url ?? '') }}"

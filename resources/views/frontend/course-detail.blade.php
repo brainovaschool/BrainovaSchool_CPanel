@@ -64,9 +64,9 @@
         <div class="row">
             <div class="col-xl-8">
                 <div class="news_page_info mb_25">
-                    @if(!empty($course['image']))
+                    @if(!empty($course['detail_image']))
                         <div class="news_page_info_banner fe-course-detail-banner">
-                            <img src="{{ $course['image'] }}" alt="{{ $course['title'] ?? '' }}" class="img-fluid">
+                            <img src="{{ $course['detail_image'] }}" alt="{{ $course['title'] ?? '' }}" class="img-fluid">
                         </div>
                     @endif
 
