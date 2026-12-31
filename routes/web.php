@@ -253,7 +253,6 @@ Route::middleware(saasMiddleware())->group(function () {
             Route::get('/db/seed-coordinator-role/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'seedCoordinatorRole']);
             Route::get('/db/inspect-coordinator-permissions/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectCoordinatorPermissions']);
             Route::get('/db/inspect-teacher-routine-permissions/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectTeacherRoutinePermissions']);
-            Route::get('/db/inspect-teacher-routine-error/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectTeacherRoutineError']);
             Route::get('/db/sync-stale-permission-snapshots/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'syncStalePermissionSnapshots']);
             Route::get('/db/inspect-coordinator-links/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectCoordinatorLinks']);
             Route::get('/db/inspect-student-programs/{key}', [\App\Http\Controllers\MigrationRunnerController::class, 'inspectStudentPrograms']);
