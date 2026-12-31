@@ -157,6 +157,23 @@ class ProgramRepository
                     ->orWhereIn('program_unit_id', $unitIds);
             })->update([$column => $value]);
 
+            // A lesson's own Quiz/Project/Worksheet/Assignment are a
+            // separate student-visibility switch each (ProgramClass::
+            // quiz_visible etc. - see isGradableVisible()), not a Resource
+            // row, so "Hide/Show all from students" only covered uploaded
+            // Materials and left these still showing. Field 'students' is
+            // the only one of the 4 with a matching column here - staff
+            // always see every lesson's quiz/project/worksheet/assignment
+            // regardless (that's an editing view, not gated the same way).
+            if ($field === 'students') {
+                ProgramClass::whereIn('id', $classIds)->update([
+                    'quiz_visible'       => $value,
+                    'project_visible'    => $value,
+                    'worksheet_visible'  => $value,
+                    'assignment_visible' => $value,
+                ]);
+            }
+
             return $this->responseWithSuccess($count . ' resource(s) updated across ' . count($programIds) . ' course(s).', []);
         } catch (\Throwable $th) {
             return $this->responseWithError(___('alert.something_went_wrong_please_try_again'), []);

@@ -327,6 +327,20 @@ class ProgramClassMaterialController extends Controller
 
         $count = ProgramClassMaterial::whereIn('program_class_id', $classIds)->update([$column => (bool) $request->value]);
 
+        // Same gap as ProgramRepository::bulkResourceVisibility() (the
+        // course-wide counterpart on the Programs list): a lesson's own
+        // Quiz/Project/Worksheet/Assignment are gated by their own
+        // ProgramClass::*_visible column, not a Resource row, so "Hide/
+        // Show all from students" skipped them entirely before this.
+        if ($request->field === 'students') {
+            ProgramClass::whereIn('id', $classIds)->update([
+                'quiz_visible'       => (bool) $request->value,
+                'project_visible'    => (bool) $request->value,
+                'worksheet_visible'  => (bool) $request->value,
+                'assignment_visible' => (bool) $request->value,
+            ]);
+        }
+
         return response()->json(['message' => $count . ' resource(s) updated.', 'updated' => $count]);
     }
 
