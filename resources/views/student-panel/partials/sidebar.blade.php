@@ -45,20 +45,6 @@
                     </ul>
                 </li>
 
-                <li class="sidebar-menu-item {{ set_menu(['student-panel-ai-help*']) }}">
-                    <a href="{{ route('student-panel-ai-help.index') }}" class="parent-item-content">
-                        <i class="las la-robot"></i>
-                        <span class="on-half-expanded">{{ ___('settings.ai_help_student') }}</span>
-                    </a>
-                </li>
-                @if (auth()->user()->student && App\Models\LearningEngine\FeatureAccess::isVisibleFor('avatar', auth()->user()->student->id))
-                    <li class="sidebar-menu-item {{ set_menu(['student-panel-avatar*']) }}">
-                        <a href="{{ route('student-panel-avatar.index') }}" class="parent-item-content">
-                            <i class="las la-user-astronaut"></i>
-                            <span class="on-half-expanded">My Avatar</span>
-                        </a>
-                    </li>
-                @endif
                 @if (auth()->user()->student && App\Models\LearningEngine\AvatarItem::islandVisibleFor(auth()->user()->student->id))
                     <li class="sidebar-menu-item {{ set_menu(['student-panel-island*']) }}">
                         <a href="{{ route('student-panel-island.index') }}" class="parent-item-content">
@@ -67,12 +53,6 @@
                         </a>
                     </li>
                 @endif
-                <li class="sidebar-menu-item {{ set_menu(['student-panel-dashboard/guide']) }}">
-                    <a href="{{ route('student-panel-dashboard.guide') }}" class="parent-item-content">
-                        <i class="las la-question-circle"></i>
-                        <span class="on-half-expanded">{{ ___('settings.help_guide') }}</span>
-                    </a>
-                </li>
                 @if (hasFeature('academic') && authHasPermission('student_panel_subject_list_view'))
                     <li class="sidebar-menu-item {{ set_menu(['student-panel-subject-list*']) }}">
                         <a href="{{ route('student-panel-subject-list.index') }}" class="parent-item-content">
