@@ -3,6 +3,7 @@
 @php
     $course = $data['course'] ?? [];
     $pageTitle = $course['title'] ?? ___('frontend.Courses');
+    $pillarName = is_object($course) ? ($course->focus->name ?? $course->category->name ?? ___('frontend.Courses')) : ___('frontend.Courses');
 @endphp
 
 @section('title_full')
@@ -46,7 +47,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-8 col-xl-8">
                 <div class="breadcam_wrap text-center">
-                    <h3>{{ ___('frontend.Courses') }}</h3>
+                    <h3>{{ $pillarName }}</h3>
                     <div class="custom_breadcam">
                         <a href="{{ url('/') }}" class="breadcrumb-item">{{ ___('frontend.home') }}</a>
                         <a href="{{ route('frontend.courses') }}" class="breadcrumb-item">{{ ___('frontend.Courses') }}</a>
@@ -80,7 +81,7 @@
                                 <li><strong>Age:</strong> {{ $course['age_range'] }}</li>
                             @endif
                             @if(!empty($course['grade']))
-                                <li><strong>Grade:</strong> {{ $course['grade'] }}</li>
+                                <li><strong>Grade:</strong> {{ trim(preg_replace('/^\s*grades?\s*:?\s*/i', '', $course['grade'])) }}</li>
                             @endif
                             @if(!empty($course['lessons']))
                                 <li><strong>Lessons:</strong> {{ $course['lessons'] }}</li>
@@ -92,7 +93,7 @@
                                 <li><strong>Schedule:</strong> {{ trim(($course['class_days'] ?? '') . (!empty($course['class_days']) && !empty($course['class_time']) ? ', ' : '') . ($course['class_time'] ?? '')) }}</li>
                             @endif
                             @if(!empty($course['enrolled']))
-                                <li><strong>Enrollment:</strong> {{ $course['enrolled'] }}</li>
+                                <li><strong>Enrollment:</strong> {{ trim(preg_replace('/\s*[|,]?\s*fee\s*:.*/i', '', $course['enrolled'])) }}</li>
                             @endif
                             @if(!empty($course['price']))
                                 <li><strong>Fee:</strong> {{ $course['price'] }}</li>
@@ -224,33 +225,34 @@
             <div class="col-xl-4">
                 <div class="news_page_right_sidebar mb_25">
                     @if ($course->showsVideo())
-                        <div class="fe-course-sidebar-video mb_30">
+                        <div class="fe-course-sidebar-video mb_30 text-center">
                             <h4 class="font_24 f_w_400 mb_15">Watch the program</h4>
                             @include('class-content._video-embed', ['video' => $course])
                         </div>
                     @endif
 
-                    @if(!empty($course['price']))
-                        <div class="fe-course-sidebar-price mb_30">
-                            <h4 class="font_24 f_w_400 mb_15">Online learning program</h4>
-                            <p class="fe-course-sidebar-price__val mb-0">{{ $course['price'] }}</p>
-                            <p class="small text-muted mt-2 mb-0">Confirm fee and availability with admissions.</p>
-                        </div>
-                    @endif
+                    <div class="fe-course-sidebar-card">
+                        @if(!empty($course['price']))
+                            <div class="fe-course-sidebar-price mb_30">
+                                <h4 class="font_24 f_w_400 mb_15">Online learning program</h4>
+                                <p class="fe-course-sidebar-price__val mb-0">{{ $course['price'] }}</p>
+                                <p class="small text-muted mt-2 mb-0">Confirm fee and availability with admissions.</p>
+                            </div>
+                        @endif
 
-                    @if(!empty($course['highlights']) && is_array($course['highlights']))
-                        <h4 class="font_24 f_w_400 mb_15">Highlights</h4>
-                        <div class="event_page_info_details mb_30">
-                            <ul class="event_page_lists">
-                                @foreach ($course['highlights'] as $item)
-                                    <li>{{ $item }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
+                        @if(!empty($course['highlights']) && is_array($course['highlights']))
+                            <h4 class="font_24 f_w_400 mb_15">Highlights</h4>
+                            <div class="event_page_info_details mb_30">
+                                <ul class="event_page_lists">
+                                    @foreach (array_slice($course['highlights'], 0, 4) as $item)
+                                        <li>{{ $item }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
 
-                    <p class="description_1 mb_20">{{ $data['trust']['body'] ?? '' }}</p>
-                    <a href="{{ route('frontend.contact') }}" class="theme_btn small_btn3 min_windth_150 text-center w-100 d-inline-flex justify-content-center">{{ ___('frontend.contact_us') }}</a>
+                        <a href="{{ route('frontend.contact') }}" class="theme_btn small_btn3 min_windth_150 text-center w-100 d-inline-flex justify-content-center">{{ ___('frontend.contact_us') }}</a>
+                    </div>
                 </div>
             </div>
         </div>

@@ -816,3 +816,18 @@ a.fe-filter-pill:hover {
   max-height: none;
   object-fit: contain;
 }
+
+/* Sidebar "Online learning program" card - matches the left-hand Program
+   details box (.event_wrap_location_time: #f7f7f7, radius 4px, 36px/48px
+   padding) so both boxes line up visually. */
+.fe-course-sidebar-card {
+  background: #f7f7f7;
+  border-radius: 4px;
+  padding: 36px 48px;
+}
+
+@media (max-width: 991.98px) {
+  .fe-course-sidebar-card {
+    padding: 25px;
+  }
+}
