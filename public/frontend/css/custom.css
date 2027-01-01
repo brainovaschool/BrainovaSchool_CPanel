@@ -1994,3 +1994,16 @@ body::after {
     object-fit: cover;
     overflow: hidden;
 }
+
+/* --- Parents found the site's body text small. style.css's base `p`
+       rule (16px/26px) is what most paragraph/description text on the
+       site inherits (course overviews, news, event details, etc, since
+       .description_1 and friends mostly don't set their own size) -
+       nudged up slightly, here rather than in style.css so it survives
+       any future re-export of that theme file. Headings/buttons/labels
+       are untouched; this is only the main reading copy. --- */
+body,
+p {
+    font-size: 17px;
+    line-height: 1.6;
+}
