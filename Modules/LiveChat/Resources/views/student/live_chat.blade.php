@@ -95,7 +95,7 @@
                 <div class="col-12 col-lg-8 col-xl-8">
                     <div class="chat-body h-100">
                         <div class="lc-empty-panel" id="lc-empty-panel">
-                            <img class="lc-brainova-logo" src="{{ asset('images/brainova-live-chat-logo.png') }}"
+                            <img class="lc-brainova-logo" src="{{ global_asset('images/brainova-live-chat-logo.png') }}"
                                 width="280" height="auto" alt="Brainova">
                             <div class="lc-brainova-tag">Live chat</div>
                             <h4 id="lc-empty-teacher-name" class="lc-empty-teacher-name"

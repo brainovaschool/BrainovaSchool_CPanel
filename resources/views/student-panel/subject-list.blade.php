@@ -41,7 +41,7 @@
                                             —
                                             @endif
                                         </td>
-                                        <td>{{ $row['teacherName'] ?: '—' }} @if ($row['teacherEmail'])<br><small>{{ $row['teacherEmail'] }}</small>@endif</td>
+                                        <td>{{ $row['teacherName'] ?: '—' }}</td>
 
                                     </tr>
                                 @endforeach
