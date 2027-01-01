@@ -141,7 +141,7 @@
                         ])
 
                         @foreach ($feUnits as $feUnit)
-                            <details class="fe-curriculum-unit" open>
+                            <details class="fe-curriculum-unit"@if ($loop->first) open @endif>
                                 <summary class="fe-curriculum-unit-summary">
                                     <span class="fe-curriculum-unit-label">Unit {{ $loop->iteration }}</span>
                                     <span>{{ $feUnit->title }}</span>
@@ -157,7 +157,7 @@
                                     @foreach ($feUnit->modules as $feModule)
                                         @php $feModuleLessons = $feLessons->where('program_module_id', $feModule->id)->values(); @endphp
                                         @if ($feModuleLessons->isNotEmpty())
-                                            <details class="fe-curriculum-module" open>
+                                            <details class="fe-curriculum-module">
                                                 <summary class="fe-curriculum-module-summary">{{ $feModule->title }}</summary>
                                                 <ul class="fe-curriculum-lesson-list">
                                                     @foreach ($feModuleLessons as $feLesson)
@@ -200,7 +200,10 @@
 
                         <style>
                             .fe-curriculum-unit { background: #fff; border: 1px solid #e5e7eb; border-left: 4px solid var(--theme-color, #0097b2); border-radius: 10px; margin-bottom: 1rem; }
-                            .fe-curriculum-unit-summary { cursor: pointer; padding: 0.85rem 1rem; font-weight: 700; display: flex; align-items: center; gap: 0.6rem; }
+                            .fe-curriculum-unit-summary { cursor: pointer; padding: 0.85rem 1rem; font-weight: 700; display: flex; align-items: center; gap: 0.6rem; list-style: none; }
+                            .fe-curriculum-unit-summary::-webkit-details-marker { display: none; }
+                            .fe-curriculum-unit-summary::after { content: '\f107'; font-family: 'Font Awesome 6 Free'; font-weight: 900; margin-left: auto; color: #94a3b8; transition: transform 0.15s; }
+                            details[open] > .fe-curriculum-unit-summary::after { transform: rotate(180deg); }
                             .fe-curriculum-unit-label { font-size: 0.7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #0e7490; background: #ecfeff; border: 1px solid #a5f3fc; border-radius: 999px; padding: 0.15rem 0.6rem; }
                             .fe-curriculum-unit-body { padding: 0 1rem 1rem; }
                             .fe-curriculum-module { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; margin: 0.75rem 0; }
